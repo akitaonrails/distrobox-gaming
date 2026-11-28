@@ -9,10 +9,10 @@
 # See docs/project-midas.md.
 
 dg_midas_repo: murkantor/Project-Midas
-dg_midas_version: "1.0.1"
-dg_midas_asset_name: "ProjectMidas-v{{ dg_midas_version }}-linux.7z"
-dg_midas_asset_url: "https://github.com/{{ dg_midas_repo }}/releases/download/v{{ dg_midas_version }}/{{ dg_midas_asset_name }}"
-dg_midas_asset_sha256: 5e143fe5b0affb20c0223fe3dfeeea293ce5f1db881ef003f65404f3d67675f8
+dg_midas_version: "1.0.2b"
+dg_midas_asset_name: "ProjectMidas-v{{ dg_midas_version }}-linux.zip"
+dg_midas_asset_url: "https://github.com/{{ dg_midas_repo }}/releases/download/{{ dg_midas_version }}/{{ dg_midas_asset_name }}"
+dg_midas_asset_sha256: 22bcdb5204aa4ae04a7f8d569aab8b1b64e4dd46ee89f98740b1d12540545685
 
 # The good NTSC-U dump is the v64 (byteswapped) original; Midas reads v64 by
 # content. The non-originals roms_mid/n64 copy is a bad dump (different hash)
@@ -25,7 +25,7 @@ dg_midas_packages: [p7zip, lib32-libpulse]
 
 dg_midas_cache_dir: "{{ dg_box_home }}/cache/project-midas"
 dg_midas_release_dir: "{{ dg_box_home }}/tools/project-midas/releases/{{ dg_midas_version }}"
-dg_midas_app_dir: "{{ dg_midas_release_dir }}/linux"
+dg_midas_app_dir: "{{ dg_midas_release_dir }}/ProjectMidas-v{{ dg_midas_version }}-linux"
 dg_midas_launcher: "{{ dg_box_home }}/bin/goldeneye-midas"
 # Stable user data (Data/ with saves+profiles, midas.ini, controller layouts)
 # shared across releases via symlinks from each versioned release dir.

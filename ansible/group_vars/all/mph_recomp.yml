@@ -13,10 +13,10 @@ dg_mph_repo: mstan/MetroidPrimeHuntersRecomp
 # .sha256 sidecar). v0.7.3-alpha (2026-09-10) is the newest with one. The
 # release also ships a matching .sha256 — verify against it when bumping. All
 # dg_mph_flags below were re-checked against v0.7.3's --help and remain valid.
-dg_mph_version: v0.7.3-alpha
-dg_mph_asset_name: "MetroidPrimeHuntersRecomp-linux-v0.7.3-x86_64.AppImage"
+dg_mph_version: v0.8.2
+dg_mph_asset_name: "MetroidPrimeHuntersRecomp-linux-{{ dg_mph_version }}-x86_64.AppImage"
 dg_mph_asset_url: "https://github.com/{{ dg_mph_repo }}/releases/download/{{ dg_mph_version }}/{{ dg_mph_asset_name }}"
-dg_mph_asset_sha256: 241b14208df59050a372acece6c159856812275ce21a35a4e19296f51b3e7dfb
+dg_mph_asset_sha256: acbaf1163a5415fccc85770beaa699bfb6073caf89f30b402fed43b084d4e28f
 
 dg_mph_install_dir: "{{ dg_box_home }}/Games/mph-recomp"
 dg_mph_appimage: "{{ dg_mph_install_dir }}/MetroidPrimeHuntersRecomp.AppImage"

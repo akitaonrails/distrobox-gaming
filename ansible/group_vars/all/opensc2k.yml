@@ -2,11 +2,11 @@
 # OpenSC2K's Linux release includes Godot, native libraries, and a SoundFont.
 # The first launch imports assets from the user's own SimCity 2000 Special
 # Edition for Windows 95 (1996). See docs/opensc2k.md.
-dg_opensc2k_repo: nicholas-ochoa/OpenSC2K
-dg_opensc2k_version: "0.3.0"
+dg_opensc2k_repo: OpenSC2K/OpenSC2K
+dg_opensc2k_version: "0.4.0"
 dg_opensc2k_archive_name: "OpenSC2K-{{ dg_opensc2k_version }}-linux-x64.tar.gz"
 dg_opensc2k_archive_url: "https://github.com/{{ dg_opensc2k_repo }}/releases/download/v{{ dg_opensc2k_version }}/{{ dg_opensc2k_archive_name }}"
-dg_opensc2k_archive_sha256: ae590f1972bab10de02334219426c9916de6e2c528fa65709d2b22bdf1bd952c
+dg_opensc2k_archive_sha256: 54e0003fa1f1ad9960b9178bc29d50fec537616379d61bf7588c9b2f08cfb9f4
 dg_opensc2k_root: "{{ dg_box_home }}/tools/opensc2k"
 dg_opensc2k_cache_dir: "{{ dg_box_home }}/cache/opensc2k"
 dg_opensc2k_install_dir: "{{ dg_opensc2k_root }}/OpenSC2K-{{ dg_opensc2k_version }}-linux-x64"

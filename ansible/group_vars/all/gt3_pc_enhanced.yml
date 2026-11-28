@@ -15,10 +15,10 @@
 # the disc. Nothing from the disc is redistributed. See docs/gt3-pc-enhanced.md.
 
 dg_gt3pc_repo: Silentwarior112/GT3-PC-ENHANCED
-dg_gt3pc_version: "1.0.1"
+dg_gt3pc_version: "1.0.3"
 dg_gt3pc_asset_name: "GT3-PC-ENHANCED_{{ dg_gt3pc_version }}.zip"
 dg_gt3pc_asset_url: "https://github.com/{{ dg_gt3pc_repo }}/releases/download/{{ dg_gt3pc_version }}/{{ dg_gt3pc_asset_name }}"
-dg_gt3pc_asset_sha256: 2dadc4abad5b902aee7dc309e38c3f1b575714d6ac9f037f0d8fcdaef9d791f9
+dg_gt3pc_asset_sha256: c7765fd5e8b143bef7c970281a5c5a28a65d9453ce14c6e0012e119fa5372a83
 dg_gt3pc_archive: "{{ dg_roms_final_root }}/PC/releases/GT3-PC-ENHANCED-{{ dg_gt3pc_version }}.zip"
 
 # The same owned NTSC-U disc GT3 Revisited reads (SCUS-97102 / PBPX-95503).

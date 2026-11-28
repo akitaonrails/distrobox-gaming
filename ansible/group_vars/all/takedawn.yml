@@ -5,10 +5,10 @@
 # line protocol and no display needed. See docs/takedawn.md.
 
 dg_takedawn_repo: xenophobentx/takedawn
-dg_takedawn_version: 0.2.1
+dg_takedawn_version: 0.3.1
 dg_takedawn_asset_name: "Takedawn-{{ dg_takedawn_version }}-linux-x86_64.AppImage"
 dg_takedawn_asset_url: "https://github.com/{{ dg_takedawn_repo }}/releases/download/v{{ dg_takedawn_version }}/{{ dg_takedawn_asset_name }}"
-dg_takedawn_asset_sha256: 255d5fa586285f34f2a6635ffb1d119cfe7924007421a500839f8db91015ff78
+dg_takedawn_asset_sha256: 605ad3047c011bdd25d234b8b033959afff57162bc30f32d0ae8c4f86a271729
 
 # Takedawn accepts only the North America (NTSC-U) retail disc: title id
 # 0x4541005B, default.xbe 4,308,992 bytes sha256 9f497acd…d13f9,

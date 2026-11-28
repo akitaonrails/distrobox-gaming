@@ -7,10 +7,10 @@
 # See docs/fm4-hl360.md.
 
 dg_hl360_repo: 0herculabs/hl360-forza4
-dg_hl360_version: v0.3.10
+dg_hl360_version: v0.3.11
 dg_hl360_asset_name: "FM4-{{ dg_hl360_version }}-windows-x64.zip"
 dg_hl360_asset_url: "https://github.com/{{ dg_hl360_repo }}/releases/download/{{ dg_hl360_version }}/{{ dg_hl360_asset_name }}"
-dg_hl360_asset_sha256: 20733dd305e05562c4086b9b239e9313ce338cbdc0774a83823280cee2de6c44
+dg_hl360_asset_sha256: 47ef90b4481b6bf2067d997fc2995b02cdc0aabe91125f657667e5365cf59bae
 dg_hl360_asset_path: "{{ dg_roms_final_root }}/PC/releases/{{ dg_hl360_asset_name }}"
 
 # Supported inputs (upstream): Forza Motorsport 4 (USA) Rev 1, multilanguage

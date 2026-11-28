@@ -5,11 +5,11 @@
 # See docs/daytona-recomp.md.
 
 dg_daytona_recomp_repo: springah/daytona_recomp
-dg_daytona_recomp_version: v1.1.7
+dg_daytona_recomp_version: v1.1.9
 dg_daytona_recomp_asset_name: "Daytona-USA-Deck-{{ dg_daytona_recomp_version }}.tar.gz"
 dg_daytona_recomp_asset_url: >-
   https://github.com/{{ dg_daytona_recomp_repo }}/releases/download/{{ dg_daytona_recomp_version }}/{{ dg_daytona_recomp_asset_name }}
-dg_daytona_recomp_asset_sha256: a212cc5e0d5c935fa904423bbf78848c9df02991b6cbd93ee5346690e2744f2e
+dg_daytona_recomp_asset_sha256: 49938caabdc39f3ce585f95c7a8c825b84ff68f71c3c3294ce4bad41e92fbd1c
 dg_daytona_recomp_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_daytona_recomp_asset_name }}"
 
 # Owned Xbox 360 XBLA LIVE/STFS package (Title ID 58410B1D, read-only).
