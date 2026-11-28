@@ -90,6 +90,74 @@
     state: link
     force: true
 
+- name: Stage pinned PowerShell 7 LTS zip in PC/releases for Proton setup
+  ansible.builtin.get_url:
+    url: "{{ dg_fm4sr_pwsh_url }}"
+    dest: "{{ dg_fm4sr_pwsh_archive }}"
+    checksum: "sha256:{{ dg_fm4sr_pwsh_sha256 }}"
+    mode: "0644"
+
+- name: Stage pinned busybox-w32 binary in PC/releases as tar.exe for Proton setup
+  ansible.builtin.get_url:
+    url: "{{ dg_fm4sr_busybox_url }}"
+    dest: "{{ dg_fm4sr_busybox_archive }}"
+    checksum: "sha256:{{ dg_fm4sr_busybox_sha256 }}"
+    mode: "0644"
+
+- name: Check if FM4 Static Recomp Proton prefix is initialized
+  ansible.builtin.stat:
+    path: "{{ dg_fm4sr_compatdata }}/pfx/drive_c/windows/system32"
+  register: _fm4sr_pfx_sys32
+
+- name: Initialize FM4 Static Recomp Proton prefix when missing
+  ansible.builtin.command:
+    argv:
+      - "{{ dg_fm4sr_proton }}"
+      - run
+      - cmd
+      - /c
+      - exit
+      - "0"
+  environment:
+    STEAM_COMPAT_CLIENT_INSTALL_PATH: "{{ dg_fm4sr_steam_root }}"
+    STEAM_COMPAT_DATA_PATH: "{{ dg_fm4sr_compatdata }}"
+    SteamAppId: "0"
+    SteamGameId: "0"
+  when: not _fm4sr_pfx_sys32.stat.exists
+
+- name: Ensure PowerShell 7 directory exists inside Proton prefix
+  ansible.builtin.file:
+    path: "{{ dg_fm4sr_compatdata }}/pfx/drive_c/Program Files/PowerShell/7"
+    state: directory
+    mode: "0755"
+
+- name: Extract PowerShell 7 LTS into Proton prefix
+  ansible.builtin.unarchive:
+    src: "{{ dg_fm4sr_pwsh_archive }}"
+    dest: "{{ dg_fm4sr_compatdata }}/pfx/drive_c/Program Files/PowerShell/7"
+    remote_src: true
+    creates: "{{ dg_fm4sr_compatdata }}/pfx/drive_c/Program Files/PowerShell/7/pwsh.exe"
+
+- name: Check for Wine's stub powershell.exe inside Proton prefix
+  ansible.builtin.stat:
+    path: "{{ dg_fm4sr_compatdata }}/pfx/drive_c/windows/system32/WindowsPowerShell/v1.0/powershell.exe"
+  register: _fm4sr_wine_ps_stub
+
+- name: Move Wine's stub powershell.exe aside so launcher falls back to pwsh.exe
+  ansible.builtin.command:
+    argv:
+      - mv
+      - "{{ dg_fm4sr_compatdata }}/pfx/drive_c/windows/system32/WindowsPowerShell/v1.0/powershell.exe"
+      - "{{ dg_fm4sr_compatdata }}/pfx/drive_c/windows/system32/WindowsPowerShell/v1.0/powershell.exe.wine-stub"
+  when: _fm4sr_wine_ps_stub.stat.exists
+
+- name: Install busybox-w32 as tar.exe inside Proton prefix for LLVM extraction
+  ansible.builtin.copy:
+    src: "{{ dg_fm4sr_busybox_archive }}"
+    dest: "{{ dg_fm4sr_compatdata }}/pfx/drive_c/windows/system32/tar.exe"
+    remote_src: true
+    mode: "0755"
+
 - name: Install the host-side GE-Proton FM4 Static Recomp launcher
   ansible.builtin.template:
     src: fm4-static-recomp.sh.j2

@@ -29,5 +29,11 @@ export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
 export WINEDLLOVERRIDES="windows.gaming.input=d${WINEDLLOVERRIDES:+;$WINEDLLOVERRIDES}"
 
 mkdir -p "$STEAM_COMPAT_DATA_PATH"
+# Guard against Proton updates restoring Wine's stub powershell.exe (issue #26).
+_PS_STUB="$STEAM_COMPAT_DATA_PATH/pfx/drive_c/windows/system32/WindowsPowerShell/v1.0/powershell.exe"
+_PWSH="$STEAM_COMPAT_DATA_PATH/pfx/drive_c/Program Files/PowerShell/7/pwsh.exe"
+if [ -f "$_PWSH" ] && [ -f "$_PS_STUB" ]; then
+  mv "$_PS_STUB" "${_PS_STUB}.wine-stub"
+fi
 cd "$APP"
 exec "$PROTON" run "$APP/FM4StaticRecompLauncher.exe" "$@"

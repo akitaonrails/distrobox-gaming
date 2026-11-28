@@ -30,3 +30,19 @@ dg_fm4sr_compatdata: "{{ dg_box_home }}/compatdata/fm4-static-recomp"
 dg_fm4sr_proton: "{{ ansible_facts.env.HOME }}/.steam/steam/compatibilitytools.d/GE-Proton11-1/proton"
 dg_fm4sr_steam_root: "{{ ansible_facts.env.HOME }}/.steam/steam"
 dg_fm4sr_launcher: "{{ dg_box_home }}/bin/fm4-static-recomp"
+
+# Proton setup prerequisites (upstream issue #26): Wine's powershell.exe stub
+# prints nothing (causing "The licences could not be read") and Wine lacks
+# Windows' tar.exe (needed to unpack LLVM). Provision PowerShell 7 LTS +
+# busybox-w32 as tar.exe inside the Proton prefix.
+dg_fm4sr_pwsh_version: "7.4.22"
+dg_fm4sr_pwsh_asset_name: "PowerShell-{{ dg_fm4sr_pwsh_version }}-win-x64.zip"
+dg_fm4sr_pwsh_url: >-
+  https://github.com/PowerShell/PowerShell/releases/download/v{{ dg_fm4sr_pwsh_version }}/{{ dg_fm4sr_pwsh_asset_name }}
+dg_fm4sr_pwsh_sha256: 5f89f51860a1a3b07937945663afd7cbd44387361ff9985f5758939cb9bd6359
+dg_fm4sr_pwsh_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_fm4sr_pwsh_asset_name }}"
+
+dg_fm4sr_busybox_asset_name: "busybox64-w32-95343c87.exe"
+dg_fm4sr_busybox_url: "https://frippery.org/files/busybox/busybox64.exe"
+dg_fm4sr_busybox_sha256: 95343c871869cc0ab57ecec26b2f9af0370eb9c954f7e5ddd017163e4e0d09a0
+dg_fm4sr_busybox_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_fm4sr_busybox_asset_name }}"

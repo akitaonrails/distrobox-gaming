@@ -20,6 +20,7 @@ cd ansible && ansible-playbook install-fm4-static-recomp.yml
 | Install root | `{{ dg_box_home }}/tools/fm4-static-recomp/` (`releases/v0.3.3/`, `current/`, persistent `data/`) |
 | Saves | `tools/fm4-static-recomp/data/profiles/` — backed up by `backup-saves` under `fm4-static-recomp` |
 | Launcher | `{{ dg_box_home }}/bin/fm4-static-recomp` (host-side GE-Proton11-1 → `FM4StaticRecompLauncher.exe`) |
+| Proton setup tools | PowerShell `7.4.22` LTS (`pwsh.exe`, with Wine's stub `powershell.exe` moved aside) + `busybox-w32` as `tar.exe` inside the prefix (upstream issue [#26](https://github.com/i2kiselev/fm4-static-recomp/issues/26)) |
 | Desktop entry | **Forza Motorsport 4 (Static Recomp)** (`fm4-static-recomp.desktop`) |
 
 ## First-Time Setup (Interactive GUI Step)
