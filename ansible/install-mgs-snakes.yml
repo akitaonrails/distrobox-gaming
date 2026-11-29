@@ -1,0 +1,7 @@
+---
+- name: "Install Metal Gear Solid: The Twin Snakes Recomp (gminustwo/mgs-snakes)"
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  roles:
+    - install_mgs_snakes

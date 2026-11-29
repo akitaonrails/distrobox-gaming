@@ -1,0 +1,126 @@
+---
+# Metal Gear Solid: The Twin Snakes — gminustwo/mgs-snakes (native Linux AppImage).
+# See group_vars/all/mgs_snakes.yml and docs/mgs-snakes.md.
+
+- name: Revert Twin Snakes Recomp when requested
+  when: dg_mgs_snakes_revert | bool
+  block:
+    - name: Remove Twin Snakes Recomp launcher, desktop entry, and install dir (registered saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths:
+          - "{{ dg_mgs_snakes_launcher }}"
+          - "{{ dg_mgs_snakes_root }}"
+          - "{{ dg_desktop_render_dir }}/mgs-snakes.desktop"
+    - name: Refresh host launchers after removing Twin Snakes Recomp
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      changed_when: true
+    - name: Report Twin Snakes Recomp reverted
+      ansible.builtin.debug:
+        msg: "Twin Snakes Recomp removed. Disc images and saves under {{ dg_mgs_snakes_user_dir }} are preserved."
+
+- name: Install Twin Snakes Recomp
+  when: not (dg_mgs_snakes_revert | bool)
+  block:
+    - name: Check the owned Twin Snakes USA Disc 1 and Disc 2 ISOs
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ dg_mgs_snakes_disc1 }}"
+        - "{{ dg_mgs_snakes_disc2 }}"
+      register: _mgs_snakes_discs
+
+    - name: Require both Twin Snakes USA ISOs
+      ansible.builtin.assert:
+        that: item.stat.isreg | default(false)
+        fail_msg: >-
+          Missing Twin Snakes disc image at {{ item.item }}.
+          Requires USA (GGSEA4, rev 0) Disc 1 and Disc 2. See docs/mgs-snakes.md.
+        quiet: true
+      loop: "{{ _mgs_snakes_discs.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Verify USA GGSEA4 rev 0 headers on Disc 1 and Disc 2
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import sys
+            for path, expected_disc in [(sys.argv[1], 0), (sys.argv[2], 1)]:
+                with open(path, 'rb') as f:
+                    h = f.read(16)
+                if h[:6] != b'GGSEA4' or h[6] != expected_disc or h[7] != 0:
+                    raise SystemExit(f'Unsupported Twin Snakes disc header in {path}: id={h[:6]!r} disc={h[6]} rev={h[7]}')
+          - "{{ dg_mgs_snakes_disc1 }}"
+          - "{{ dg_mgs_snakes_disc2 }}"
+      changed_when: false
+
+    - name: Create Twin Snakes Recomp directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_mgs_snakes_root }}"
+        - "{{ dg_mgs_snakes_user_dir }}"
+        - "{{ dg_mgs_snakes_archive | dirname }}"
+        - "{{ dg_mgs_snakes_launcher | dirname }}"
+        - "{{ dg_desktop_render_dir }}"
+
+    - name: Stage the pinned Twin Snakes Recomp AppImage in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_mgs_snakes_asset_url }}"
+        dest: "{{ dg_mgs_snakes_archive }}"
+        checksum: "sha256:{{ dg_mgs_snakes_asset_sha256 }}"
+        mode: "0644"
+
+    - name: Install the verified Twin Snakes Recomp AppImage
+      ansible.builtin.copy:
+        src: "{{ dg_mgs_snakes_archive }}"
+        dest: "{{ dg_mgs_snakes_appimage }}"
+        remote_src: true
+        mode: "0755"
+
+    - name: Seed maxed-out 4K settings.ini when absent (preserves later in-game edits)
+      ansible.builtin.copy:
+        dest: "{{ dg_mgs_snakes_user_dir }}/settings.ini"
+        content: "{{ dg_mgs_snakes_settings }}"
+        mode: "0644"
+        force: false
+
+    - name: Deploy the Twin Snakes Recomp launcher
+      ansible.builtin.template:
+        src: mgs-snakes.sh.j2
+        dest: "{{ dg_mgs_snakes_launcher }}"
+        mode: "0755"
+
+    - name: Render the Twin Snakes Recomp desktop entry
+      ansible.builtin.template:
+        src: mgs-snakes.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/mgs-snakes.desktop"
+        mode: "0644"
+
+    - name: Publish the Twin Snakes Recomp host desktop entry
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _mgs_snakes_host_launchers
+      changed_when: >-
+        'installed ' in _mgs_snakes_host_launchers.stdout or
+        'removed stale ' in _mgs_snakes_host_launchers.stdout
+
+    - name: Report Twin Snakes Recomp install
+      ansible.builtin.debug:
+        msg: >-
+          Twin Snakes Recomp {{ dg_mgs_snakes_version }} installed at {{ dg_mgs_snakes_appimage }};
+          launcher {{ dg_mgs_snakes_launcher }}. User data/saves in {{ dg_mgs_snakes_user_dir }}.
+          Revert: -e dg_mgs_snakes_revert=true.

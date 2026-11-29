@@ -1,0 +1,22 @@
+#!/usr/bin/env sh
+# Metal Gear Solid: The Twin Snakes Recomp (gminustwo/mgs-snakes).
+# Native Linux x86_64 AppImage (Aurora/Vulkan + SDL3).
+set -eu
+
+APP="{{ dg_mgs_snakes_appimage }}"
+if [ ! -x "$APP" ]; then
+  printf '%s\n' 'Twin Snakes Recomp is not installed. Run: cd ansible && ansible-playbook install-mgs-snakes.yml' >&2
+  exit 1
+fi
+
+if [ -e /.dockerenv ]; then
+  export APPIMAGE_EXTRACT_AND_RUN=1
+fi
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/nvidia_icd.json}"
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+# Aurora sets SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS via SDL_SetHint and aborts
+# if the env var is already set in the environment.
+unset SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS
+
+exec "$APP" "$@"

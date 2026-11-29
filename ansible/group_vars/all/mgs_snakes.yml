@@ -1,0 +1,46 @@
+---
+# Metal Gear Solid: The Twin Snakes — native PC static recompilation
+# (gminustwo/mgs-snakes). Prebuilt native Linux x86_64 AppImage (Aurora/Vulkan
+# + SDL3). Ships no game data; reads the owned USA GameCube discs (GGSEA4,
+# revision 0, Disc 1 and Disc 2) in place. See docs/mgs-snakes.md.
+
+dg_mgs_snakes_repo: gminustwo/mgs-snakes
+dg_mgs_snakes_version: v1.0.0
+dg_mgs_snakes_asset_name: "TwinSnakesRecomp-{{ dg_mgs_snakes_version }}-x86_64.AppImage"
+dg_mgs_snakes_asset_url: >-
+  https://github.com/{{ dg_mgs_snakes_repo }}/releases/download/{{ dg_mgs_snakes_version }}/{{ dg_mgs_snakes_asset_name }}
+dg_mgs_snakes_asset_sha256: e5c655b05f4c679190d7231012e16ec4fa5998d89af4aa0931953e2eaedb3b45
+dg_mgs_snakes_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_mgs_snakes_asset_name }}"
+
+# Owned USA (GGSEA4, rev 0) Disc 1 and Disc 2 ISOs (read-only).
+dg_mgs_snakes_disc1: "{{ dg_roms_final_root }}/gamecube/Metal Gear Solid - The Twin Snakes (USA) (Disc 1).iso"
+dg_mgs_snakes_disc2: "{{ dg_roms_final_root }}/gamecube/Metal Gear Solid - The Twin Snakes (USA) (Disc 2).iso"
+
+dg_mgs_snakes_root: "{{ dg_box_home }}/tools/mgs-snakes"
+dg_mgs_snakes_appimage: "{{ dg_mgs_snakes_root }}/TwinSnakesRecomp.AppImage"
+dg_mgs_snakes_user_dir: "{{ ansible_facts.env.HOME }}/.local/share/Twin Snakes Recomp"
+dg_mgs_snakes_launcher: "{{ dg_box_home }}/bin/mgs-snakes"
+dg_mgs_snakes_revert: false
+
+# Maxed-out 4K baseline for RTX 5090 (seeded once with force: false so later
+# F1 / Back+Start in-game menu edits survive reruns):
+# - resolution=4 (4K EFB), aspect=1 (16:9 widened), hud_edges=1, no_letterbox=1
+# - msaa=4 (4x MSAA), anisotropy=16 (16x AF), precompile_shaders=1
+# - fps=60 (engine ceiling; game logic is tied to 60 fps)
+# - button_layout=mgs2 (Master Collection layout), button_prompts=auto
+dg_mgs_snakes_settings: |
+  launcher=0
+  check_updates=0
+  disc_path={{ dg_mgs_snakes_disc1 }}
+  disc2_path={{ dg_mgs_snakes_disc2 }}
+  fullscreen=1
+  resolution=4
+  aspect=1
+  hud_edges=1
+  no_letterbox=1
+  msaa=4
+  anisotropy=16
+  fps=60
+  precompile_shaders=1
+  button_layout=mgs2
+  button_prompts=auto

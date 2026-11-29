@@ -325,6 +325,11 @@ dg_ogm_games:
     category: recomp
     sgdb_query: "Castlevania: Rondo of Blood"
     github: "{{ dg_rondo_repo }}"
+  - desktop_id: mgs-snakes
+    id: mgs-snakes
+    category: recomp
+    sgdb_query: "Metal Gear Solid: The Twin Snakes"
+    github: "{{ dg_mgs_snakes_repo }}"
   - desktop_id: gaming-super-hang-on-ultimate
     id: super-hang-on-ultimate
     category: recomp

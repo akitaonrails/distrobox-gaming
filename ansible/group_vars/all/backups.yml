@@ -216,6 +216,11 @@ dg_save_sets:
   - { name: fm4-static-recomp,      src: "tools/fm4-static-recomp/data/profiles" }
   # Super Mario Galaxy (Nebula v2 native Linux portable): saves & settings live in data/.
   - { name: nebula-galaxy,          src: "tools/nebula/native/data" }
+  # Metal Gear Solid: The Twin Snakes Recomp (host AppImage): saves, states, settings, input.
+  - { name: mgs-snakes,             src: ["{{ ansible_facts.env.HOME }}/.local/share/Twin Snakes Recomp/saves",
+                                          "{{ ansible_facts.env.HOME }}/.local/share/Twin Snakes Recomp/states",
+                                          "file:{{ ansible_facts.env.HOME }}/.local/share/Twin Snakes Recomp/settings.ini",
+                                          "file:{{ ansible_facts.env.HOME }}/.local/share/Twin Snakes Recomp/input.json"] }
   - { name: sega-rally-2,        src: ["file:Games/pc-racing/sega-rally-2/SR2_SAVE.DAT",
                                         "file:Games/pc-racing/sega-rally-2/SR2.CFG",
                                         "file:Games/pc-racing/sega-rally-2/SR2.DSP"] }
