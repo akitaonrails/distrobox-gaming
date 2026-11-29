@@ -1,11 +1,15 @@
 #!/usr/bin/env sh
+# Super Mario Galaxy native Linux port (Nebula v2, Vulkan + bundled SDL3).
 set -eu
 
-if [ ! -f "{{ dg_nebula_exe }}" ]; then
-  printf '%s\n' 'Nebula is not installed.' >&2
+if [ ! -x "{{ dg_nebula_bin }}" ]; then
+  printf '%s\n' 'Nebula is not installed. Run: cd ansible && ansible-playbook install-nebula.yml' >&2
   exit 1
 fi
-cd "{{ dg_nebula_install_dir }}"
-exec /usr/bin/distrobox-enter -n "{{ dg_box_name }}" -- env \
-  WINEPREFIX="{{ dg_nebula_prefix }}/pfx" WINEDEBUG=-all \
-  wine "{{ dg_nebula_exe }}" "$@"
+
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/nvidia_icd.json}"
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
+
+exec "{{ dg_nebula_bin }}" "$@"

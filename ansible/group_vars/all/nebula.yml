@@ -1,20 +1,28 @@
 ---
-# Super Mario Galaxy recompilation. The local disc is an NKit ISO, so extract
-# its game partition before passing it to Nebula's Windows-only setup.
+# Super Mario Galaxy native Linux port via Nebula (keepvaibin/nebula).
+# Starting with v2.0.0-beta.1, upstream ships a native Linux x64 Vulkan + SDL3
+# build (Nebula-Beta-Linux-x64.tar.gz) — no Wine or local C++ compile needed.
+# The local disc image is an NKit ISO, so the role extracts its Wii partition
+# with NKit CLI once, passes it to Nebula's unattended portable installer, and
+# removes the temporary extraction. See docs/nebula-galaxy.md.
+
 dg_nebula_repo: keepvaibin/nebula
-dg_nebula_version: 1.0.2
-dg_nebula_setup_url: "https://github.com/{{ dg_nebula_repo }}/releases/download/v{{ dg_nebula_version }}/Nebula-Setup.exe"
-dg_nebula_setup_sha256: d216f131cf4ad0169e96f1b8c4e892b82e94b3985887d744616076dacad25c28
+dg_nebula_version: "2.0.0-beta.1"
+dg_nebula_tarball_url: "https://github.com/{{ dg_nebula_repo }}/releases/download/v{{ dg_nebula_version }}/Nebula-Beta-Linux-x64.tar.gz"
+dg_nebula_tarball: "{{ dg_roms_final_root }}/PC/releases/Nebula-v{{ dg_nebula_version }}-Linux-x64.tar.gz"
+dg_nebula_tarball_sha256: fd114facddd1725a3bb923050895ddef43482e8613a978a47d78c749ea72b364
+
 dg_nebula_nkit_version: 3.1.0
 dg_nebula_nkit_url: "https://github.com/Nanook/NKit/releases/download/v{{ dg_nebula_nkit_version }}/NKit_linux-x64_CLI_{{ dg_nebula_nkit_version }}.zip"
 dg_nebula_nkit_sha256: f541d05361e8911d0f2236c0813a136e320798d7398488ae2a7cf97b9fe9d4ac
+
 dg_nebula_game_image: "{{ dg_emudeck_root }}/roms_heavy/wii/Super Mario Galaxy (USA) (En,Fr,Es)/Super Mario Galaxy (USA) (En,Fr,Es).iso"
 dg_nebula_cache_dir: "{{ dg_box_home }}/cache/nebula"
 dg_nebula_nkit_dir: "{{ dg_nebula_cache_dir }}/nkit-{{ dg_nebula_nkit_version }}"
 dg_nebula_extract_root: "{{ dg_nebula_cache_dir }}/extracted"
 dg_nebula_extracted_game_dir: "{{ dg_nebula_extract_root }}/{{ dg_nebula_game_image | basename | regex_replace('[.]iso$', '') }}/DATA"
-dg_nebula_prefix: "{{ dg_box_home }}/tools/nebula/.compatdata"
-dg_nebula_install_dir: "{{ dg_nebula_prefix }}/pfx/drive_c/Nebula"
-dg_nebula_exe: "{{ dg_nebula_install_dir }}/versions/{{ dg_nebula_version }}/Nebula.exe"
-dg_nebula_compile_jobs: 4
+dg_nebula_stage_dir: "{{ dg_nebula_cache_dir }}/release-{{ dg_nebula_version }}"
+dg_nebula_install_dir: "{{ dg_box_home }}/tools/nebula/native"
+dg_nebula_exe: "{{ dg_nebula_install_dir }}/versions/{{ dg_nebula_version }}/nebula"
+dg_nebula_bin: "{{ dg_nebula_install_dir }}/nebula-launch"
 dg_nebula_launcher: "{{ dg_box_home }}/bin/nebula-galaxy"

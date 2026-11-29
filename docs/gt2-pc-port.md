@@ -1,10 +1,10 @@
 # Gran Turismo 2 — native PC port (GT2-PC-Port-Mod-Kit)
 
 [CurtisSlone/GT2-PC-Port-Mod-Kit](https://github.com/CurtisSlone/GT2-PC-Port-Mod-Kit)
-`0.3.0` runs **Gran Turismo 2 natively from a byte-matched decompilation** of
-the game's code on the PSX Runtime — not an emulator. GT2's own logic and
-renderer, on the GPU: widescreen, sub-pixel vertices, perspective-correct
-textures, longer draw distance. Windows x64 exes run through GE-Proton.
+`0.5.1` runs **Gran Turismo 2 natively on Linux** via `UGT2R-x86_64.AppImage`
+and `gt2-tools` — a byte-matched decompilation on the PSX Runtime (not an
+emulator). No Wine/GE-Proton or AntiMicroX bridge is needed; native Linux
+gamepad input works directly through the AppImage.
 Managed by `install_gt2_pc` / `install-gt2-pc-port.yml`.
 
 ## Game data (user-provided, exact)

@@ -1,36 +1,28 @@
 ---
-- name: Check the pinned Nebula artifacts
+- name: Check the pinned Nebula native Linux artifacts
   ansible.builtin.stat:
     path: "{{ item }}"
   loop:
     - "{{ dg_nebula_exe }}"
-    - "{{ dg_nebula_install_dir }}/versions/{{ dg_nebula_version }}/RMGE01_game.dll"
-    - "{{ dg_nebula_install_dir }}/versions/{{ dg_nebula_version }}/RMGE01_home_button.dll"
-    - "{{ dg_nebula_install_dir }}/versions/{{ dg_nebula_version }}/RMGE01_dsp.dll"
-    - "{{ dg_nebula_install_dir }}/content/game.pak"
+    - "{{ dg_nebula_bin }}"
+    - "{{ dg_nebula_install_dir }}/current.json"
   register: _nebula_existing_artifacts
-
-- name: Check the current Nebula version record
-  ansible.builtin.stat:
-    path: "{{ dg_nebula_install_dir }}/current.json"
-  register: _nebula_current_file
 
 - name: Read the current Nebula version record
   ansible.builtin.slurp:
     src: "{{ dg_nebula_install_dir }}/current.json"
   register: _nebula_existing_current
-  when: _nebula_current_file.stat.isreg | default(false)
+  when: _nebula_existing_artifacts.results[2].stat.isreg | default(false)
 
-- name: Determine whether Nebula is already installed
+- name: Determine whether Nebula is already installed at the pinned version
   ansible.builtin.set_fact:
     _nebula_ready: >-
       {{
-        (_nebula_existing_artifacts.results | selectattr('stat.isreg', 'defined') | selectattr('stat.isreg') | list | length == 5)
-        and (_nebula_current_file.stat.isreg | default(false))
+        (_nebula_existing_artifacts.results | selectattr('stat.isreg', 'defined') | selectattr('stat.isreg') | list | length == 3)
         and ((_nebula_existing_current.content | b64decode | from_json).version == dg_nebula_version)
       }}
 
-- name: Install Nebula from the owned game image
+- name: Install native Linux Nebula from the owned game image
   when: not _nebula_ready | bool
   block:
     - name: Check the Super Mario Galaxy image
@@ -58,15 +50,17 @@
           - "{{ dg_nebula_game_image }}"
       changed_when: false
 
-    - name: Create Nebula cache and prefix directories
+    - name: Create Nebula cache and staging directories
       ansible.builtin.file:
         path: "{{ item }}"
         state: directory
         mode: "0755"
       loop:
+        - "{{ dg_roms_final_root }}/PC/releases"
         - "{{ dg_nebula_cache_dir }}"
         - "{{ dg_nebula_nkit_dir }}"
-        - "{{ dg_nebula_prefix }}"
+        - "{{ dg_nebula_stage_dir }}"
+        - "{{ dg_nebula_install_dir }}"
 
     - name: Download the pinned NKit CLI
       ansible.builtin.get_url:
@@ -82,12 +76,19 @@
         remote_src: true
         creates: "{{ dg_nebula_nkit_dir }}/nkit"
 
-    - name: Download the pinned Nebula setup
+    - name: Stage the pinned Nebula Linux tarball in PC/releases
       ansible.builtin.get_url:
-        url: "{{ dg_nebula_setup_url }}"
-        dest: "{{ dg_nebula_cache_dir }}/Nebula-Setup.exe"
-        checksum: "sha256:{{ dg_nebula_setup_sha256 }}"
+        url: "{{ dg_nebula_tarball_url }}"
+        dest: "{{ dg_nebula_tarball }}"
+        checksum: "sha256:{{ dg_nebula_tarball_sha256 }}"
         mode: "0644"
+
+    - name: Unpack the Nebula Linux installer tarball
+      ansible.builtin.unarchive:
+        src: "{{ dg_nebula_tarball }}"
+        dest: "{{ dg_nebula_stage_dir }}"
+        remote_src: true
+        creates: "{{ dg_nebula_stage_dir }}/Nebula-{{ dg_nebula_version }}-linux-x64/install.sh"
 
     - name: Extract the NKit game files without changing the source image
       ansible.builtin.command:
@@ -101,51 +102,26 @@
           - "{{ dg_nebula_game_image }}"
         creates: "{{ dg_nebula_extracted_game_dir }}/sys/main.dol"
 
-    - name: Require the extracted disc structure
-      ansible.builtin.stat:
-        path: "{{ dg_nebula_extracted_game_dir }}/{{ item }}"
-      loop:
-        - sys/main.dol
-        - sys/boot.bin
-        - files/ModuleData/product.sel
-      register: _nebula_extracted_files
-
-    - name: Confirm the extracted game files are complete
-      ansible.builtin.assert:
-        that: _nebula_extracted_files.results | selectattr('stat.isreg', 'defined') | selectattr('stat.isreg') | list | length == 3
-
-    - name: Compile and install Nebula with distrobox Wine
+    - name: Run Nebula unattended portable Linux installer
       ansible.builtin.command:
         argv:
-          - /usr/bin/distrobox-enter
-          - -n
-          - "{{ dg_box_name }}"
-          - --
-          - env
-          - "WINEPREFIX={{ dg_nebula_prefix }}/pfx"
-          - WINEDEBUG=-all
-          - wine
-          - "{{ dg_nebula_cache_dir }}/Nebula-Setup.exe"
-          - --unattended
-          - --root
-          - 'C:\Nebula'
-          - --input
-          - "Z:{{ dg_nebula_extracted_game_dir }}"
-          - --jobs
-          - "{{ dg_nebula_compile_jobs }}"
-          - --accept-build-tools-license
-      register: _nebula_setup
-      failed_when: false
+          - sh
+          - "{{ dg_nebula_stage_dir }}/Nebula-{{ dg_nebula_version }}-linux-x64/install.sh"
+          - --disc
+          - "{{ dg_nebula_extracted_game_dir }}"
+          - --portable
+          - "{{ dg_nebula_install_dir }}"
+          - --yes
+      environment:
+        NEBULA_TERMINAL: "1"
 
-    - name: Check the compiled Nebula artifacts
+    - name: Check the installed Nebula native Linux artifacts
       ansible.builtin.stat:
         path: "{{ item }}"
       loop:
         - "{{ dg_nebula_exe }}"
-        - "{{ dg_nebula_install_dir }}/versions/{{ dg_nebula_version }}/RMGE01_game.dll"
-        - "{{ dg_nebula_install_dir }}/versions/{{ dg_nebula_version }}/RMGE01_home_button.dll"
-        - "{{ dg_nebula_install_dir }}/versions/{{ dg_nebula_version }}/RMGE01_dsp.dll"
-        - "{{ dg_nebula_install_dir }}/content/game.pak"
+        - "{{ dg_nebula_bin }}"
+        - "{{ dg_nebula_install_dir }}/current.json"
       register: _nebula_artifacts
 
     - name: Read the installed Nebula version
@@ -153,18 +129,21 @@
         src: "{{ dg_nebula_install_dir }}/current.json"
       register: _nebula_current
 
-    - name: Require a complete compiled Nebula installation
+    - name: Require a complete native Nebula installation
       ansible.builtin.assert:
         that:
-          - _nebula_artifacts.results | selectattr('stat.isreg', 'defined') | selectattr('stat.isreg') | list | length == 5
+          - _nebula_artifacts.results | selectattr('stat.isreg', 'defined') | selectattr('stat.isreg') | list | length == 3
           - (_nebula_current.content | b64decode | from_json).version == dg_nebula_version
-        fail_msg: Nebula setup did not produce a complete installation; check its setup log in the isolated Wine prefix.
+        fail_msg: Nebula native Linux installer did not produce a complete installation.
 
   always:
-    - name: Remove the temporary extracted game copy
+    - name: Remove temporary NKit extraction and installer stage
       ansible.builtin.file:
-        path: "{{ dg_nebula_extract_root }}"
+        path: "{{ item }}"
         state: absent
+      loop:
+        - "{{ dg_nebula_extract_root }}"
+        - "{{ dg_nebula_stage_dir }}"
 
 - name: Remove any extraction left by an earlier completed Nebula install
   ansible.builtin.file:

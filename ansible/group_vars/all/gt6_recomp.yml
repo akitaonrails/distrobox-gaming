@@ -5,11 +5,11 @@
 # See docs/gt6-recomp.md.
 
 dg_gt6_recomp_repo: PrimeTimerer/Project-Grand-Tourer-Advanced
-dg_gt6_recomp_version: v20261128-0704
-dg_gt6_recomp_asset_name: GT6_PC_20261128-0704.zip
+dg_gt6_recomp_version: v20261128-2136
+dg_gt6_recomp_asset_name: GT6_PC_20261128-2136.zip
 dg_gt6_recomp_asset_url: >-
   https://github.com/{{ dg_gt6_recomp_repo }}/releases/download/{{ dg_gt6_recomp_version }}/{{ dg_gt6_recomp_asset_name }}
-dg_gt6_recomp_asset_sha256: 5e8b7af0579bb35b988fa5fa84b91b095fa275e99fe7cb899549344314e7811b
+dg_gt6_recomp_asset_sha256: e80f818a84cda7ebece2d3efb65da2d68562dbd61d1bb3389f85c78bc0ca231b
 dg_gt6_recomp_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_gt6_recomp_asset_name }}"
 
 # Owned European disc (BCES01893, read-only) and official update PKGs (01.01-01.22).

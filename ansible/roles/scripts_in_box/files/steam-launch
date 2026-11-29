@@ -63,4 +63,8 @@ if [ "${1:-}" = "--diagnose" ]; then
   exit 0
 fi
 
-exec steam "$@"
+# Disable Steam's steam_monitor crash watchdog (-nocrashmonitor): inside the
+# SteamRT3 pressure-vessel runtime, StopCrashMonitor's `killall steam_monitor`
+# fails to stop it on clean quit, causing Steam to auto-restart on both crashes
+# and manual exits.
+exec steam -nocrashmonitor "$@"

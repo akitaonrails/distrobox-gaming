@@ -1,10 +1,10 @@
 ---
 # Resident Evil Code: Veronica X HD, US PSN base release (NPUB30467).
 dg_cv_repo: kastieloficial/RE-Code-Veronica-PS3-HD-Recomp-PC
-dg_cv_version: v2.2.5
-dg_cv_asset_name: CodeVeronica-PC-v2.2.5.zip
+dg_cv_version: v2.2.7
+dg_cv_asset_name: CodeVeronica-PC-v2.2.7.zip
 dg_cv_asset_url: "https://github.com/{{ dg_cv_repo }}/releases/download/{{ dg_cv_version }}/{{ dg_cv_asset_name }}"
-dg_cv_asset_sha256: acf846a0fd79c26cbecafec11428590d3aebae72232ff411c78cd0fdf29c4785
+dg_cv_asset_sha256: 564396fdc7000ff2823ab0d9215e42c7816a6895caa4bece8c63fe7c756249ad
 dg_cv_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_cv_asset_name }}"
 dg_cv_pkg: "{{ dg_roms_final_root }}/ps3/Resident.Evil.Code.Veronica.X.HD.PSN.PS3-DUPLEX/Resident.Evil.Code.Veronica.X.HD.NPUB30467.Install.pkg"
 dg_cv_game_dir: "{{ dg_rpcs3_dev_hdd0_game }}/NPUB30467"

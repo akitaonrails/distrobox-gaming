@@ -214,6 +214,8 @@ dg_save_sets:
   # Forza Motorsport 4 Static Recomp (i2kiselev): back up launcher profiles (saves) only,
   # not the compiled toolchain, shader cache, or extracted discs in data/.
   - { name: fm4-static-recomp,      src: "tools/fm4-static-recomp/data/profiles" }
+  # Super Mario Galaxy (Nebula v2 native Linux portable): saves & settings live in data/.
+  - { name: nebula-galaxy,          src: "tools/nebula/native/data" }
   - { name: sega-rally-2,        src: ["file:Games/pc-racing/sega-rally-2/SR2_SAVE.DAT",
                                         "file:Games/pc-racing/sega-rally-2/SR2.CFG",
                                         "file:Games/pc-racing/sega-rally-2/SR2.DSP"] }

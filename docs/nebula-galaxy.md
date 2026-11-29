@@ -1,6 +1,14 @@
 # Super Mario Galaxy via Nebula
 
-Updated 2026-10-23 to v1.0.1. The unattended setup recompiled all 788 generated units, `current.json` reports `1.0.1` with `1.0.0` retained as the previous version, and the playbook removed its temporary 3.2 GB game extraction. Gameplay remains unverified after this update; the earlier Wine NAND preflight issue may still apply.
+Updated 2026-11-29 to **v2.0.0-beta.1** (native Linux x64 Vulkan + SDL3). Upstream now ships a prebuilt native Linux tarball (`Nebula-Beta-Linux-x64.tar.gz`) built from SMGCommunity's Petari decompilation, replacing the earlier Windows/Wine v1.x compile flow and its Wine `ISFS result -102` blocker.
+
+The optional `install_nebula` role stages `Nebula-v2.0.0-beta.1-Linux-x64.tar.gz` in `ROMS_FINAL/PC/releases/`, extracts the owned USA NKit ISO (`RMGE01` rev 0) into a temporary directory via NKit CLI, runs `install.sh --disc <extracted> --portable {{ dg_box_home }}/tools/nebula/native --yes`, and cleans up the temporary extraction. Saves and logs stay under `tools/nebula/native/data/`.
+
+From `ansible/`, run `ansible-playbook install-nebula.yml` or `ansible-playbook site.yml --tags nebula`. The launcher appears as **Super Mario Galaxy · Nebula** and executes `tools/nebula/native/nebula-launch` directly on the host with NVIDIA Vulkan and SDL3.
+
+---
+
+### Historical v1.x Notes (Wine, superseded)
 
 The optional `install_nebula` role installs [Nebula](https://github.com/keepvaibin/nebula) v1.0.1 beside Dolphin. Nebula recompiles the owned USA Wii disc (RMGE01, revision 0) into native Windows modules. The current release is Windows-only, so this experimental installation uses the gaming distrobox's Wine and an isolated prefix. It does not change the original disc image or Dolphin configuration.
 
