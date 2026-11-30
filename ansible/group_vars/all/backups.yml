@@ -221,6 +221,9 @@ dg_save_sets:
                                           "{{ ansible_facts.env.HOME }}/.local/share/Twin Snakes Recomp/states",
                                           "file:{{ ansible_facts.env.HOME }}/.local/share/Twin Snakes Recomp/settings.ini",
                                           "file:{{ ansible_facts.env.HOME }}/.local/share/Twin Snakes Recomp/input.json"] }
+  # TriAevum — Echoes of Time (OoT 3D native Linux AppImage): saves and config only.
+  - { name: triaevum,               src: ["{{ ansible_facts.env.HOME }}/.local/share/TriAevum/data/savedata",
+                                          "{{ ansible_facts.env.HOME }}/.local/share/TriAevum/data/config"] }
   - { name: sega-rally-2,        src: ["file:Games/pc-racing/sega-rally-2/SR2_SAVE.DAT",
                                         "file:Games/pc-racing/sega-rally-2/SR2.CFG",
                                         "file:Games/pc-racing/sega-rally-2/SR2.DSP"] }

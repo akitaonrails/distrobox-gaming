@@ -1,43 +1,25 @@
 ---
-# TriAevum — a native PC AOT recompilation of Zelda: Ocarina of Time 3D (the
-# 3DS remake), NRI/Vulkan renderer, single-screen UI. Opt-in role
-# install_triaevum. See docs/triaevum.md.
-#
-# Windows x64 only (the project doesn't target Linux), so it runs under Wine.
-# The crash-fix is that its NRI backend enumerates the GPU via DXGI/D3D12, which
-# Wine's BUILT-IN vkd3d can't map to a Vulkan device -> we drop GE-Proton's DXVK
-# + vkd3d-proton DLLs into the prefix (overridden native). It renders on the RTX
-# via winevulkan (VK_ICD pinned to nvidia). Your OoT 3D .cci is already
-# decrypted (Forge needs a decrypted ROM; ours qualifies), so no key step.
+# TriAevum — Echoes of Time: native PC AOT recompilation of The Legend of Zelda:
+# Ocarina of Time 3D (coccofresco/TriAevum), NRI/Vulkan renderer, single-screen UI.
+# Migrated from Wine to the official native Linux x86_64 AppImage (v0.8.0-beta.2),
+# fixing the read-only NAS write failure and avoiding Wine/vkd3d-proton overhead.
+# Opt-in role install_triaevum. See docs/triaevum.md.
 
+dg_triaevum_repo: coccofresco/TriAevum
 dg_triaevum_version: "v0.8.0-beta.2"
-dg_triaevum_zip_url: "https://github.com/coccofresco/TriAevum/releases/download/{{ dg_triaevum_version }}/TriAevum-{{ dg_triaevum_version }}-Windows-x64.zip"
-dg_triaevum_zip_sha256: "2ea1761b4c00a597bd55bf87a836f831a929d99c940264647d52611b9bab1ddf"
-# NOTE: alpha.2c is the first build to also ship a native Linux flatpak
-# (TriAevum-*-Linux-x86_64.flatpak). We stay on the Wine path here for
-# continuity; migrating to the native flatpak is a possible follow-up.
+dg_triaevum_asset_name: "TriAevum-{{ dg_triaevum_version }}-Linux-x86_64.AppImage"
+dg_triaevum_asset_url: "https://github.com/{{ dg_triaevum_repo }}/releases/download/{{ dg_triaevum_version }}/{{ dg_triaevum_asset_name }}"
+dg_triaevum_asset_sha256: "aea791af2bbb15829af9ce4923ef8b25831e423afcc76305c1587f0d0b543f3a"
+dg_triaevum_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_triaevum_asset_name }}"
 
-# NAS-staged release + install/working dir (holds the Forge-prepared data/).
-dg_triaevum_root: "{{ dg_roms_final_root }}/PC/ports/triaevum"
-dg_triaevum_zip: "{{ dg_triaevum_root }}/TriAevum-{{ dg_triaevum_version }}-Windows-x64.zip"
-dg_triaevum_install_dir: "{{ dg_triaevum_root }}/extracted"
-dg_triaevum_forge_exe: TriAevumForge.exe
-dg_triaevum_game_exe: TriAevum.exe
-
-# Wine prefix + launcher.
-dg_triaevum_prefix: "{{ dg_box_home }}/wineprefixes/triaevum"
+dg_triaevum_install_dir: "{{ dg_box_home }}/tools/triaevum"
+dg_triaevum_appimage: "{{ dg_triaevum_install_dir }}/TriAevum.AppImage"
+dg_triaevum_user_dir: "{{ ansible_facts.env.HOME }}/.local/share/TriAevum"
+dg_triaevum_legacy_savedata: "{{ dg_roms_final_root }}/PC/ports/triaevum/extracted/data/savedata"
 dg_triaevum_launcher: "{{ dg_box_home }}/bin/triaevum"
 dg_triaevum_nvidia_icd: /usr/share/vulkan/icd.d/nvidia_icd.json
 
-# GE-Proton supplies the DXVK (dxgi,d3d11) + vkd3d-proton (d3d12,d3d12core) DLLs.
-# A glob picks the newest installed GE-Proton if this exact one is gone.
-dg_triaevum_geproton_glob: "{{ dg_box_home }}/.local/share/Steam/compatibilitytools.d/GE-Proton*"
-dg_triaevum_dll_overrides: "dxgi,d3d11,d3d12,d3d12core=n,b"
-
-# The decrypted OoT 3D ROM Forge imports (the same dump Azahar runs — verified
-# decrypted despite the legacy crypto flag). USA. Used only for the one-time
-# Forge GUI setup; not read at play time.
+# The decrypted OoT 3D ROM Forge imports (the same dump Azahar runs).
+# Used for the one-time Forge GUI preparation (triaevum setup / --forge).
 dg_triaevum_rom: "{{ dg_rom_heavy_root }}/n3ds/Legend of Zelda The - Ocarina of Time 3D (USA) (EnFrEs) (Rev 1)/Legend of Zelda, The - Ocarina of Time 3D (USA) (En,Fr,Es) (Rev 1).cci"
-
-dg_triaevum_packages: [wine, sdl2]
 dg_triaevum_revert: false

@@ -4,14 +4,20 @@
 recompilation of *The Legend of Zelda: Ocarina of Time 3D*** (the 3DS remake),
 with a modern NRI/Vulkan renderer, cel/toon shading, real widescreen, 60/90 FPS
 visual interpolation, a single-screen TopScreen HUD, and (the author's words)
-"a lot of grass". Opt-in role; currently pinned to `v0.8.0-beta.1.2`.
+"a lot of grass". Opt-in role; currently pinned to **`v0.8.0-beta.2` (native Linux AppImage)**.
 
-The current install uses the Windows x64 alpha under **Wine 11 + DXVK/vkd3d-proton** on the RTX. It works, but
-it is early (upstream has only tested through the title/file-select on USA).
+## Native Linux Migration (2026-11-30)
 
-Release sweep 2026-10-23: `v0.8.0-beta.1.2` now ships Linux AppImage and Windows builds, but upstream requires a fresh Forge installation and explicit `data/savedata` migration. The current in-place role cannot perform that safely, so the alpha remains active pending a separate versioned migration and gameplay check.
+Migrated off the old Wine + NAS-extracted alpha (which broke after the restricted
+`gaming` container made `ROMS_FINAL` read-only: `Failed opening file logs\OOT3D Native Game.log: permission denied`, and whose old extractor missed the `TriAevum-v0.8.0-beta.*` zip subfolder) onto the official native Linux x86_64 AppImage:
 
-## The one thing that made it work
+- **AppImage**: `TriAevum-v0.8.0-beta.2-Linux-x86_64.AppImage`, SHA256-pinned in `ansible/group_vars/all/triaevum.yml`, staged in `ROMS_FINAL/PC/releases/`, installed to `{{ dg_box_home }}/tools/triaevum/TriAevum.AppImage`.
+- **User data & saves**: `~/.local/share/TriAevum/` (writable host home; legacy NAS `data/savedata` carried over automatically on first install; `data/savedata` and `data/config` registered in `dg_save_sets` under `triaevum`).
+- **One-time Forge prep**: launch **TriAevum - Ocarina of Time 3D** (or `triaevum setup` / `--forge`) and point Forge at your decrypted OoT 3D `.cci` (`dg_triaevum_rom`) to prepare assets and shaders.
+
+---
+
+## Historical Wine Notes (alpha, superseded)
 
 TriAevum's NRI backend enumerates the GPU via **DXGI/D3D12**, and Wine's
 *built-in* vkd3d can't map the DXGI adapter to a Vulkan device — it crashes with
