@@ -26,9 +26,10 @@ fi
 make -j"$(nproc)"
 make check
 
-# Install runtime binary, recompiled game library, UI fonts, icon, and licenses.
+# Install runtime binary, recompiled game library + GAMELIB_ID stamp, UI fonts, icon, and licenses.
 install -Dm0755 build/bros35 "$APP_DIR/bros35"
 install -Dm0755 build/bros35game.so "$APP_DIR/bros35game.so"
+install -Dm0644 build/bros35game.so.id "$APP_DIR/bros35game.so.id"
 install -Dm0644 docs/icon/icon_1024.png "$APP_DIR/icon.png"
 install -Dm0644 third_party/fonts/PressStart2P/PressStart2P-Regular.ttf "$APP_DIR/PressStart2P-Regular.ttf"
 install -Dm0644 third_party/fonts/PressStart2P/OFL.txt "$APP_DIR/PressStart2P-OFL.txt"

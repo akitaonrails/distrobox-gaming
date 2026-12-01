@@ -24,6 +24,7 @@ data_dir="{{ dg_bros35_data_dir }}"
 if [ "${1:-}" = status ]; then
   test -x "$bin"
   test -f "$gamelib"
+  test -f "${gamelib}.id"
   test -f "$data_dir/extracted/exefs/main"
   test -d "$data_dir/extracted/romfs"
   test -f "$data_dir/bros35.ini"

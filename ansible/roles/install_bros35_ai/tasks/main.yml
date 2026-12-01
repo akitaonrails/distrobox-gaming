@@ -31,7 +31,7 @@
   when: not (dg_bros35_revert | bool)
   block:
     - name: Check for a running bros35 session
-      ansible.builtin.command: pgrep -f '[/]bros35([[:space:]]|$)'
+      ansible.builtin.command: pgrep -x bros35
       register: _bros35_running
       failed_when: false
       changed_when: false
@@ -125,6 +125,7 @@
         ref="{{ dg_bros35_version }} {{ dg_bros35_commit }}"
         if [ -x "{{ dg_bros35_app_dir }}/bros35" ] &&
            [ -f "{{ dg_bros35_app_dir }}/bros35game.so" ] &&
+           [ -f "{{ dg_bros35_app_dir }}/bros35game.so.id" ] &&
            [ -f "{{ dg_bros35_app_dir }}/.dg-build-ref" ] &&
            [ "$(cat "{{ dg_bros35_app_dir }}/.dg-build-ref")" = "$ref" ]; then
           echo current
