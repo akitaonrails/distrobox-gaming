@@ -1,0 +1,11 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Name=Super Mario Bros. 35 (AI)
+Exec={{ dg_bros35_launcher }}
+Terminal=false
+Type=Application
+Icon={{ dg_bros35_app_dir }}/icon.png
+Comment=Offline Super Mario Bros. 35 static recompilation with 34 parallel AI opponents
+Categories=Game;
+Keywords=mario;smb35;bros35;ai;battle royale;switch;recomp;nintendo;
+{{ ogm_metadata('bros35-ai') }}

@@ -1,0 +1,52 @@
+---
+# Kid Icarus: Uprising Recompiled (Angle-Brackets/UprisingRecompiled).
+# Native self-bootstrapping AOT (Cranelift x86_64) & Vulkan 1.3 port of the
+# Nintendo 3DS game (USA 1.0, Title ID 0004000000030100, CTR-P-AKDE).
+# Runs natively on the host with --data pointing into dg_box_home so saves,
+# settings, mods, and AOT/pipeline caches stay self-contained across upgrades.
+# See docs/uprising-recomp.md.
+
+dg_uprising_repo: Angle-Brackets/UprisingRecompiled
+dg_uprising_version: v0.3.2
+dg_uprising_asset_name: "uprising-recompiled-linux-x64-{{ dg_uprising_version }}.tar.gz"
+dg_uprising_asset_url: >-
+  https://github.com/{{ dg_uprising_repo }}/releases/download/{{ dg_uprising_version }}/uprising-recompiled-linux-x64.tar.gz
+dg_uprising_asset_sha256: b1ee03ee82993e73b9de26bcb897ebc61b332655e547ca7a7fd7f80732c8d65c
+dg_uprising_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_uprising_asset_name }}"
+
+# Owned decrypted USA 1.0 Kid Icarus: Uprising .cci dump (Title ID 0004000000030100).
+dg_uprising_rom: >-
+  {{ dg_rom_heavy_root }}/n3ds/Kid Icarus - Uprising (USA) (EnFrEs)/Kid Icarus - Uprising (USA) (En,Fr,Es).cci
+dg_uprising_title_id: "0004000000030100"
+
+# Self-contained layout under dg_box_home/tools/uprising-recomp.
+dg_uprising_root: "{{ dg_box_home }}/tools/uprising-recomp"
+dg_uprising_release_dir: "{{ dg_uprising_root }}/releases/{{ dg_uprising_version }}"
+dg_uprising_current: "{{ dg_uprising_root }}/current"
+dg_uprising_data_dir: "{{ dg_uprising_root }}/data"
+dg_uprising_rom_link: "{{ dg_uprising_data_dir }}/game/kid_icarus_uprising.cci"
+dg_uprising_launcher: "{{ dg_box_home }}/bin/uprising-recomp"
+dg_uprising_revert: false
+
+# Maxed-out RTX 5090 + 4K 240 Hz baseline (seeded once with force: false):
+# - 16x internal resolution (6400x3840 supersampled to 4K) + 16x AF on Vulkan 1.3
+# - Unified 16:9 single-screen layout (auto) + wide16x9 projection + 4x vector HD fonts
+# - 240 FPS TwinTape 3D frame interpolation with VSync (1x console physics & audio)
+# - Borderless fullscreen, pause_unfocused=false for dual-monitor couch play,
+#   Xbox glyph labels + native evdev/HID gamepad + gyro enabled.
+dg_uprising_graphics:
+  renderer: vulkan
+  resolution: 16
+  anisotropy: 16
+  window_mode: borderless
+  fullscreen: true
+  vsync: true
+  fps_limit: fps240
+  frame_interpolation: true
+  layout: auto
+  top_shape: wide16x9
+  filter: smooth
+  texture_packs: true
+  pause_unfocused: false
+  pad_labels: xbox
+  pad_gyro: true

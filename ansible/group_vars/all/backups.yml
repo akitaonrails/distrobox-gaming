@@ -214,6 +214,16 @@ dg_save_sets:
   # Forza Motorsport 4 Static Recomp (i2kiselev): back up launcher profiles (saves) only,
   # not the compiled toolchain, shader cache, or extracted discs in data/.
   - { name: fm4-static-recomp,      src: "tools/fm4-static-recomp/data/profiles" }
+  # Kid Icarus: Uprising Recompiled: 3DS save archive (user/savedata/0004000000030100),
+  # save states, and settings.toml (excludes AOT/Vulkan caches and ROM symlink).
+  - { name: uprising-recomp,        src: ["tools/uprising-recomp/data/user",
+                                          "tools/uprising-recomp/data/states",
+                                          "file:tools/uprising-recomp/data/settings.toml"] }
+  # Super Mario Bros. 35 (bros35-ai): Switch save folder, offline Coin Ranking,
+  # and bros35.ini (excludes extracted exefs/romfs and Vulkan shader caches).
+  - { name: bros35-ai,              src: ["tools/bros35-ai/data/save",
+                                          "file:tools/bros35-ai/data/ranking.txt",
+                                          "file:tools/bros35-ai/data/bros35.ini"] }
   # Super Mario Galaxy (Nebula v2 native Linux portable): saves & settings live in data/.
   - { name: nebula-galaxy,          src: "tools/nebula/native/data" }
   # Metal Gear Solid: The Twin Snakes Recomp (host AppImage): saves, states, settings, input.

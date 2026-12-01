@@ -1,0 +1,202 @@
+---
+# bros35-ai (akitaonrails/bros35-ai) — Super Mario Bros. 35 static recompilation
+# with 34 parallel local AI opponents.
+# Stages the pinned source tarball in ROMS_FINAL/PC/ports/bros35-ai/, extracts
+# exefs/ and romfs/ once from the owned Switch NSP via hactool, lifts and builds
+# bros35 + bros35game.so inside the gaming distrobox, runs make check, seeds
+# maxed-out 4K Vulkan settings, and deploys the launcher + desktop entry.
+
+- name: Revert bros35-ai when requested
+  when: dg_bros35_revert | bool
+  block:
+    - name: Remove bros35-ai launcher, build cache, desktop entry, and install tree (registered saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        dg_revert_paths:
+          - "{{ dg_bros35_launcher }}"
+          - "{{ dg_bros35_build_root }}"
+          - "{{ dg_bros35_root }}"
+          - "{{ dg_desktop_render_dir }}/bros35-ai.desktop"
+
+    - name: Refresh host launchers after removing bros35-ai
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      changed_when: true
+
+- name: Install bros35-ai
+  when: not (dg_bros35_revert | bool)
+  block:
+    - name: Check for a running bros35 session
+      ansible.builtin.command: pgrep -f '[/]bros35([[:space:]]|$)'
+      register: _bros35_running
+      failed_when: false
+      changed_when: false
+
+    - name: Require bros35 to be closed before updating
+      ansible.builtin.assert:
+        that: _bros35_running.rc == 1
+        fail_msg: "Close Super Mario Bros. 35 (bros35-ai) before re-running the installer."
+
+    - name: Create bros35-ai directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_bros35_archive | dirname }}"
+        - "{{ dg_bros35_root }}"
+        - "{{ dg_bros35_app_dir }}"
+        - "{{ dg_bros35_data_dir }}/save"
+        - "{{ dg_bros35_data_dir }}/cache"
+        - "{{ dg_bros35_build_root }}"
+        - "{{ dg_box_home }}/bin"
+
+    - name: Check whether extracted Switch exefs/ and romfs/ are already present
+      ansible.builtin.stat:
+        path: "{{ dg_bros35_extracted_dir }}/.dg-extracted-v0"
+      register: _bros35_extracted_marker
+
+    - name: Verify the owned Super Mario Bros. 35 Switch NSP when extraction is needed
+      when: not _bros35_extracted_marker.stat.exists
+      block:
+        - name: Stat and SHA256-check the owned Super Mario Bros. 35 NSP
+          ansible.builtin.stat:
+            path: "{{ dg_bros35_nsp }}"
+            checksum_algorithm: sha256
+          register: _bros35_nsp_stat
+
+        - name: Require the expected Super Mario Bros. 35 NSP
+          ansible.builtin.assert:
+            that:
+              - _bros35_nsp_stat.stat.isreg | default(false)
+              - _bros35_nsp_stat.stat.checksum | default('') == dg_bros35_nsp_sha256
+            fail_msg: >-
+              Expected Super Mario Bros. 35 NSP at {{ dg_bros35_nsp }}
+              (sha256 {{ dg_bros35_nsp_sha256 }}).
+
+        - name: Verify Switch prod.keys exists for hactool NSP extraction
+          ansible.builtin.stat:
+            path: "{{ dg_bros35_prod_keys }}"
+          register: _bros35_keys_stat
+
+        - name: Require Switch prod.keys for hactool
+          ansible.builtin.assert:
+            that: _bros35_keys_stat.stat.isreg | default(false)
+            fail_msg: "Missing Switch prod.keys at {{ dg_bros35_prod_keys }}."
+
+        - name: Extract exefs/ and romfs/ from the owned NSP via hactool
+          ansible.builtin.shell: |
+            {{ dg_in_box }} sh -lc '
+              set -eu
+              command -v hactool >/dev/null 2>&1 || { echo "hactool missing inside gaming box" >&2; exit 1; }
+              tmp=$(mktemp -d)
+              trap "rm -rf \"$tmp\"" EXIT
+              hactool -t pfs0 --pfs0dir="$tmp" "{{ dg_bros35_nsp }}" >/dev/null
+              tik=$(ls "$tmp"/*.tik | head -n 1)
+              nca=$(ls -S "$tmp"/*.nca | head -n 1)
+              tkey=$(python3 -c "import sys; b=open(sys.argv[1],\"rb\").read(); print(b[0x180:0x190].hex())" "$tik")
+              rm -rf "{{ dg_bros35_extracted_dir }}"
+              mkdir -p "{{ dg_bros35_extracted_dir }}/exefs" "{{ dg_bros35_extracted_dir }}/romfs"
+              hactool --disablekeywarns -k "{{ dg_bros35_prod_keys }}" --titlekey="$tkey" \
+                --exefsdir="{{ dg_bros35_extracted_dir }}/exefs" \
+                --romfsdir="{{ dg_bros35_extracted_dir }}/romfs" \
+                "$nca" >/dev/null
+              test -f "{{ dg_bros35_extracted_dir }}/exefs/main"
+              test -f "{{ dg_bros35_extracted_dir }}/exefs/main.npdm"
+              touch "{{ dg_bros35_extracted_dir }}/.dg-extracted-v0"
+            '
+          args:
+            chdir: "{{ dg_box_home }}"
+
+    - name: Stage the pinned bros35-ai source archive in PC/ports/bros35-ai
+      ansible.builtin.get_url:
+        url: "{{ dg_bros35_archive_url }}"
+        dest: "{{ dg_bros35_archive }}"
+        checksum: "sha256:{{ dg_bros35_archive_sha256 }}"
+        mode: "0644"
+
+    - name: Check whether the native bros35-ai build is current
+      ansible.builtin.shell: |
+        set -eu
+        ref="{{ dg_bros35_version }} {{ dg_bros35_commit }}"
+        if [ -x "{{ dg_bros35_app_dir }}/bros35" ] &&
+           [ -f "{{ dg_bros35_app_dir }}/bros35game.so" ] &&
+           [ -f "{{ dg_bros35_app_dir }}/.dg-build-ref" ] &&
+           [ "$(cat "{{ dg_bros35_app_dir }}/.dg-build-ref")" = "$ref" ]; then
+          echo current
+        else
+          echo rebuild
+        fi
+      register: _bros35_build_state
+      changed_when: false
+
+    - name: Build and verify bros35-ai when not current
+      when: _bros35_build_state.stdout != 'current'
+      block:
+        - name: Install bros35-ai build dependencies inside the gaming box
+          ansible.builtin.shell: >-
+            {{ dg_in_box }} sudo pacman -S --needed --noconfirm
+            {{ dg_bros35_pacman_packages | join(' ') }}
+          args:
+            chdir: "{{ dg_box_home }}"
+          register: _bros35_pacman
+          changed_when: "'installing' in _bros35_pacman.stdout or 'upgrading' in _bros35_pacman.stdout"
+
+        - name: Extract the pinned bros35-ai source tree
+          ansible.builtin.unarchive:
+            src: "{{ dg_bros35_archive }}"
+            dest: "{{ dg_bros35_build_root }}"
+            remote_src: true
+            creates: "{{ dg_bros35_src }}/Makefile"
+
+        - name: Deploy the bros35-ai build script
+          ansible.builtin.template:
+            src: build.sh.j2
+            dest: "{{ dg_bros35_build_root }}/build.sh"
+            mode: "0755"
+
+        - name: Lift Switch AArch64 code, compile bros35 + bros35game.so, and run make check
+          ansible.builtin.command:
+            cmd: "{{ dg_in_box }} bash {{ dg_bros35_build_root }}/build.sh"
+            chdir: "{{ dg_box_home }}"
+          changed_when: true
+
+        - name: Record the installed bros35-ai revision
+          ansible.builtin.copy:
+            dest: "{{ dg_bros35_app_dir }}/.dg-build-ref"
+            content: "{{ dg_bros35_version }} {{ dg_bros35_commit }}\n"
+            mode: "0644"
+
+    - name: Seed maxed-out 4K Vulkan and AI lobby settings without overwriting player changes
+      ansible.builtin.template:
+        src: bros35.ini.j2
+        dest: "{{ dg_bros35_data_dir }}/bros35.ini"
+        force: false
+        mode: "0644"
+
+    - name: Deploy re-entrant bros35-ai launcher
+      ansible.builtin.template:
+        src: bros35-ai.sh.j2
+        dest: "{{ dg_bros35_launcher }}"
+        mode: "0755"
+
+    - name: Render bros35-ai desktop entry
+      ansible.builtin.template:
+        src: bros35-ai.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/bros35-ai.desktop"
+        mode: "0644"
+
+    - name: Publish bros35-ai desktop entry
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _bros35_host_launchers
+      changed_when: >-
+        'installed ' in _bros35_host_launchers.stdout or
+        'removed stale ' in _bros35_host_launchers.stdout

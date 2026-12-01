@@ -1,0 +1,7 @@
+---
+- name: Install bros35-ai (akitaonrails/bros35-ai)
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  roles:
+    - install_bros35_ai

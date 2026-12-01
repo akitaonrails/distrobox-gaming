@@ -1,0 +1,180 @@
+---
+# Kid Icarus: Uprising Recompiled (Angle-Brackets/UprisingRecompiled).
+# Verifies the decrypted USA 1.0 3DS ROM (0004000000030100), stages the pinned
+# native Linux x86_64 release in ROMS_FINAL/PC/releases/, links the ROM in place
+# (no 2 GiB copy), seeds maxed-out 4K/240 FPS Vulkan settings, pre-compiles the
+# native x86_64 AOT cache headlessly, and publishes the host launcher + desktop entry.
+
+- name: Revert Kid Icarus Uprising Recompiled when requested
+  when: dg_uprising_revert | bool
+  block:
+    - name: Remove Uprising Recompiled launcher, desktop entry, and install tree (registered saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        dg_revert_paths:
+          - "{{ dg_uprising_launcher }}"
+          - "{{ dg_uprising_root }}"
+          - "{{ dg_desktop_render_dir }}/uprising-recomp.desktop"
+
+    - name: Refresh host launchers after removing Uprising Recompiled
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      changed_when: true
+
+- name: Install Kid Icarus Uprising Recompiled
+  when: not (dg_uprising_revert | bool)
+  block:
+    - name: Check for a running Uprising Recompiled session
+      ansible.builtin.command: pgrep -f '[/]uprising-recompiled([[:space:]]|$)'
+      register: _uprising_running
+      failed_when: false
+      changed_when: false
+
+    - name: Require Uprising Recompiled to be closed before updating
+      ansible.builtin.assert:
+        that: _uprising_running.rc == 1
+        fail_msg: "Close Kid Icarus: Uprising Recompiled before re-running the installer."
+
+    - name: Check the owned Kid Icarus Uprising USA 3DS dump
+      ansible.builtin.stat:
+        path: "{{ dg_uprising_rom }}"
+      register: _uprising_rom
+
+    - name: Require the owned Kid Icarus Uprising USA 3DS dump
+      ansible.builtin.assert:
+        that: _uprising_rom.stat.isreg | default(false)
+        fail_msg: >-
+          Missing {{ dg_uprising_rom }}. Set dg_uprising_rom to your decrypted
+          USA 1.0 Kid Icarus: Uprising .cci, .3ds, or .cia dump (Title ID 0004000000030100).
+
+    - name: Validate NCSD/NCCH Title ID and decryption flag on the 3DS dump
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import json, struct, sys
+            path = sys.argv[1]
+            with open(path, "rb") as f:
+                hdr = f.read(0x400)
+                if hdr[0x100:0x104] == b"NCSD":
+                    off = struct.unpack("<I", hdr[0x120:0x124])[0] * 0x200
+                    f.seek(off)
+                    ncch = f.read(0x200)
+                else:
+                    ncch = hdr[:0x200]
+            assert ncch[0x100:0x104] == b"NCCH", "Not an NCSD/NCCH 3DS game image"
+            prog_id = f"{struct.unpack('<Q', ncch[0x118:0x120])[0]:016x}"
+            prod = ncch[0x150:0x160].rstrip(b"\x00").decode("ascii", "replace")
+            decrypted = bool(ncch[0x188 + 7] & 0x04)
+            print(json.dumps({"program_id": prog_id, "product_code": prod, "decrypted": decrypted}))
+          - "{{ dg_uprising_rom }}"
+      register: _uprising_probe
+      changed_when: false
+
+    - name: Require decrypted USA 1.0 Kid Icarus Uprising (0004000000030100)
+      ansible.builtin.assert:
+        that:
+          - (_uprising_probe.stdout | from_json).program_id == dg_uprising_title_id
+          - (_uprising_probe.stdout | from_json).decrypted | bool
+        fail_msg: >-
+          {{ dg_uprising_rom }} is not a decrypted USA Kid Icarus: Uprising dump
+          (got {{ _uprising_probe.stdout }}). Decrypt it first or point dg_uprising_rom
+          at the decrypted USA 1.0 .cci/.3ds image.
+
+    - name: Create Uprising Recompiled directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_uprising_archive | dirname }}"
+        - "{{ dg_uprising_release_dir }}"
+        - "{{ dg_uprising_data_dir }}/game"
+        - "{{ dg_uprising_data_dir }}/user"
+        - "{{ dg_uprising_data_dir }}/states"
+        - "{{ dg_uprising_data_dir }}/mods"
+        - "{{ dg_box_home }}/bin"
+
+    - name: Stage the pinned Uprising Recompiled Linux tarball in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_uprising_asset_url }}"
+        dest: "{{ dg_uprising_archive }}"
+        checksum: "sha256:{{ dg_uprising_asset_sha256 }}"
+        mode: "0644"
+
+    - name: Extract the pinned Uprising Recompiled release
+      ansible.builtin.unarchive:
+        src: "{{ dg_uprising_archive }}"
+        dest: "{{ dg_uprising_release_dir }}"
+        remote_src: true
+        creates: "{{ dg_uprising_release_dir }}/uprising-recompiled"
+
+    - name: Point current/ symlink at the active Uprising Recompiled release
+      ansible.builtin.file:
+        src: "{{ dg_uprising_release_dir }}"
+        dest: "{{ dg_uprising_current }}"
+        state: link
+        force: true
+
+    - name: Link the verified USA 1.0 .cci dump into data/game without copying 2 GiB
+      ansible.builtin.file:
+        src: "{{ dg_uprising_rom }}"
+        dest: "{{ dg_uprising_rom_link }}"
+        state: link
+        force: true
+        follow: false
+
+    - name: Seed maxed-out 4K 240 Hz Vulkan settings without overwriting player changes
+      ansible.builtin.template:
+        src: settings.toml.j2
+        dest: "{{ dg_uprising_data_dir }}/settings.toml"
+        force: false
+        mode: "0644"
+
+    - name: Pre-compile and verify the native x86_64 AOT cache headlessly
+      ansible.builtin.command:
+        argv:
+          - "{{ dg_uprising_current }}/uprising-recompiled"
+          - --data
+          - "{{ dg_uprising_data_dir }}"
+          - "{{ dg_uprising_rom_link }}"
+          - --headless
+          - "1"
+          - --mute
+        creates: "{{ dg_uprising_data_dir }}/.dg-aot-{{ dg_uprising_version }}"
+      register: _uprising_aot
+
+    - name: Record pre-compiled AOT cache marker for {{ dg_uprising_version }}
+      ansible.builtin.file:
+        path: "{{ dg_uprising_data_dir }}/.dg-aot-{{ dg_uprising_version }}"
+        state: touch
+        mode: "0644"
+      when: _uprising_aot.changed
+
+    - name: Deploy host-native Uprising Recompiled launcher
+      ansible.builtin.template:
+        src: uprising-recomp.sh.j2
+        dest: "{{ dg_uprising_launcher }}"
+        mode: "0755"
+
+    - name: Render Uprising Recompiled desktop entry
+      ansible.builtin.template:
+        src: uprising-recomp.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/uprising-recomp.desktop"
+        mode: "0644"
+
+    - name: Publish Uprising Recompiled desktop entry
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _uprising_host_launchers
+      changed_when: >-
+        'installed ' in _uprising_host_launchers.stdout or
+        'removed stale ' in _uprising_host_launchers.stdout

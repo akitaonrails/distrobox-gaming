@@ -32,6 +32,7 @@ SOURCE_PINNED = {
     "gaming-dkc3-recomp": "commit pin",
     "gaming-sonic2-2013": "source build",
     "pc-outrun-2006": "nightly.link artifact pinned by commit",
+    "bros35-ai": "dg_bros35_commit",
 }
 AUTO_LATEST = {
     # role installs whatever the API reports as latest, on purpose
@@ -119,6 +120,7 @@ PIN_VARS = {
     "r4-remix": ("r4_remix.yml", "dg_r4_remix_version"),
     "pgr4-recomp": ("pgr4_recomp.yml", "dg_pgr4_version"),
     "fm4-static-recomp": ("fm4_static_recomp.yml", "dg_fm4sr_version"),
+    "uprising-recomp": ("uprising_recomp.yml", "dg_uprising_version"),
     "virtua-fighter": ("model1.yml", "dg_model1_vf_version"),
     "virtua-racing": ("model1.yml", "dg_model1_vr_version"),
 }

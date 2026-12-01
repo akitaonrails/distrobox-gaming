@@ -1,0 +1,44 @@
+#!/usr/bin/env sh
+set -eu
+
+if [ ! -e /.dockerenv ]; then
+  if [ "${1:-}" != status ] && [ "${1:-}" != "--help" ] && [ "${1:-}" != "-h" ]; then
+    python3 - <<'PY' 2>/dev/null || true
+import socket, os, glob
+sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+xdg = os.environ.get("XDG_RUNTIME_DIR", "/run/user/{{ dg_host_uid }}")
+paths = [f"{xdg}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{xdg}/hypr/*/.socket.sock")
+if paths:
+    s = socket.socket(socket.AF_UNIX); s.connect(paths[0])
+    s.sendall(b'eval hl.dispatch(hl.dsp.focus({ monitor = "{{ dg_bros35_main_output }}" }))'); s.recv(256); s.close()
+PY
+  fi
+  cd '{{ dg_box_home }}'
+  exec distrobox-enter -n {{ dg_box_name }} -- sh "$0" "$@"
+fi
+
+bin="{{ dg_bros35_app_dir }}/bros35"
+gamelib="{{ dg_bros35_app_dir }}/bros35game.so"
+data_dir="{{ dg_bros35_data_dir }}"
+
+if [ "${1:-}" = status ]; then
+  test -x "$bin"
+  test -f "$gamelib"
+  test -f "$data_dir/extracted/exefs/main"
+  test -d "$data_dir/extracted/romfs"
+  test -f "$data_dir/bros35.ini"
+  printf 'bros35-ai ready: %s (data: %s)\n' "$bin" "$data_dir"
+  exit 0
+fi
+
+if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
+  exec "$bin" "$@"
+fi
+
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
+export __NV_PRIME_RENDER_OFFLOAD="${__NV_PRIME_RENDER_OFFLOAD:-1}"
+export __GLX_VENDOR_LIBRARY_NAME="${__GLX_VENDOR_LIBRARY_NAME:-nvidia}"
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS="${SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS:-1}"
+
+cd "$data_dir"
+exec "$bin" --data-root="$data_dir" --play "$@"

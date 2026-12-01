@@ -1,0 +1,11 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Name=Kid Icarus: Uprising Recompiled
+Exec={{ dg_uprising_launcher }}
+Terminal=false
+Type=Application
+Icon=applications-games
+Comment=Native x86_64 AOT & Vulkan 1.3 recompilation of Kid Icarus: Uprising (16:9 4K/240 FPS)
+Categories=Game;
+Keywords=kid icarus;uprising;3ds;recomp;nintendo;zakuro;
+{{ ogm_metadata('uprising-recomp') }}

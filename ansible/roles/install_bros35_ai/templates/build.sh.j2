@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SRC="{{ dg_bros35_src }}"
+EXTRACTED="{{ dg_bros35_extracted_dir }}"
+APP_DIR="{{ dg_bros35_app_dir }}"
+
+cd "$SRC"
+
+# Set up lifter Python venv (lz4, capstone, unicorn) if not already ready.
+if [ ! -x tools/venv/bin/python ]; then
+  python3 -m venv tools/venv
+fi
+if ! tools/venv/bin/python -c "import lz4, capstone, unicorn" >/dev/null 2>&1; then
+  tools/venv/bin/pip install --quiet --upgrade pip
+  tools/venv/bin/pip install --quiet lz4 capstone unicorn
+fi
+
+# Point extracted/ at the hactool-unpacked Switch exefs/ + romfs/ during lift/check.
+ln -sfn "$EXTRACTED" "$SRC/extracted"
+
+# Lift Switch AArch64 -> C once, build native runtime + game shared library, and run test suite.
+if [ ! -f generated/gamelib_tables.c ] && [ -z "$(ls -A generated 2>/dev/null || true)" ]; then
+  make gen
+fi
+make -j"$(nproc)"
+make check
+
+# Install runtime binary, recompiled game library, UI fonts, icon, and licenses.
+install -Dm0755 build/bros35 "$APP_DIR/bros35"
+install -Dm0755 build/bros35game.so "$APP_DIR/bros35game.so"
+install -Dm0644 docs/icon/icon_1024.png "$APP_DIR/icon.png"
+install -Dm0644 third_party/fonts/PressStart2P/PressStart2P-Regular.ttf "$APP_DIR/PressStart2P-Regular.ttf"
+install -Dm0644 third_party/fonts/PressStart2P/OFL.txt "$APP_DIR/PressStart2P-OFL.txt"
+install -Dm0644 third_party/fonts/Rubik/Rubik-SemiBold.ttf "$APP_DIR/Rubik-SemiBold.ttf"
+install -Dm0644 third_party/fonts/Rubik/OFL.txt "$APP_DIR/Rubik-OFL.txt"
+install -Dm0644 README.md "$APP_DIR/README.md"
+install -Dm0644 LICENSE "$APP_DIR/LICENSE"

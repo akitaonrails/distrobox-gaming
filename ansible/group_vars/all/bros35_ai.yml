@@ -1,0 +1,66 @@
+---
+# bros35-ai (akitaonrails/bros35-ai) — offline 34-bot AI opponent fork of
+# gminustwo/bros35 (Super Mario Bros. 35 static AArch64-to-C recompilation +
+# Maxwell-to-GLSL Vulkan 1.3 renderer).
+# Built from pinned source inside the gaming distrobox against your owned
+# Super Mario Bros. 35 Switch NSP (0100277011F1A000 v0, decrypted via hactool).
+# See docs/bros35-ai.md.
+
+dg_bros35_repo: akitaonrails/bros35-ai
+dg_bros35_version: v1.0.3
+dg_bros35_commit: 581d715f445010c7bd44be4d7759efe725ea6697
+dg_bros35_short_commit: "581d715f"
+dg_bros35_archive_url: "https://codeload.github.com/{{ dg_bros35_repo }}/tar.gz/{{ dg_bros35_commit }}"
+dg_bros35_archive: "{{ dg_roms_final_root }}/PC/ports/bros35-ai/bros35-ai-{{ dg_bros35_short_commit }}.tar.gz"
+dg_bros35_archive_sha256: 6197b0281644ffaa3e10cb565a49145af2842aad37ffbadda216ffac23dac85c
+
+# Owned Super Mario Bros. 35 Switch base NSP (v1.0.0 / v0, Title ID 0100277011F1A000)
+# and Switch prod.keys used once by hactool to extract exefs/ and romfs/.
+dg_bros35_nsp: >-
+  {{ dg_roms_final_root }}/switch/Super-Mario-Bros-35-Switch-NSP-Base-Game/Super Mario Bros. 35 [0100277011F1A000][v0].nsp
+dg_bros35_nsp_sha256: 186f5b9e7d26ed236d365b8b4d104767701d0362c85d24bc64b5acdf5cf87671
+dg_bros35_prod_keys: "{{ dg_eden_data_dir }}/keys/prod.keys"
+
+# Self-contained layout under dg_box_home/tools/bros35-ai.
+dg_bros35_root: "{{ dg_box_home }}/tools/bros35-ai"
+dg_bros35_app_dir: "{{ dg_bros35_root }}/app"
+dg_bros35_data_dir: "{{ dg_bros35_root }}/data"
+dg_bros35_extracted_dir: "{{ dg_bros35_data_dir }}/extracted"
+dg_bros35_build_root: "{{ dg_box_home }}/.cache/bros35-ai-build"
+dg_bros35_src: "{{ dg_bros35_build_root }}/bros35-ai-{{ dg_bros35_commit }}"
+dg_bros35_launcher: "{{ dg_box_home }}/bin/bros35-ai"
+dg_bros35_main_output: DP-1
+dg_bros35_revert: false
+
+dg_bros35_pacman_packages:
+  - clang
+  - lld
+  - make
+  - pkgconf
+  - python
+  - sdl3
+  - ffmpeg
+  - vulkan-headers
+  - vulkan-icd-loader
+  - shaderc
+  - zstd
+
+# Maxed-out RTX 5090 + 4K baseline (seeded once with force: false):
+# - Native 4K (2160p), SMAA anti-aliasing, 16x AF, fullscreen, shader preloading
+# - Fixed 60 FPS (authentic Switch Mario physics + 60 Hz 34-bot AI tick) + V-Sync
+# - Controller labels mode (A confirms on Xbox/8BitDo), rumble + HD rumble on,
+#   Amateur mix 34-bot lobby difficulty (adjustable in-game via F1 / L3+R3).
+dg_bros35_settings:
+  fullscreen: 1
+  resolution: 2160p
+  frame_rate: 60
+  vsync: 1
+  antialias: smaa
+  aniso: 16
+  upscaler: fsr1
+  preload_shaders: 1
+  aspect: unlocked
+  face_buttons: labels
+  button_icons: auto
+  ai_difficulty: amateur
+  player_name: Akita

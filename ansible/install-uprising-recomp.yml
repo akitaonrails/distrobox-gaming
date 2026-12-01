@@ -1,0 +1,7 @@
+---
+- name: Install Kid Icarus Uprising Recompiled (Angle-Brackets/UprisingRecompiled)
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  roles:
+    - install_uprising_recomp

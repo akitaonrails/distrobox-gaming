@@ -1,0 +1,26 @@
+#!/usr/bin/env sh
+set -eu
+
+bin="{{ dg_uprising_current }}/uprising-recompiled"
+data_dir="{{ dg_uprising_data_dir }}"
+rom_link="{{ dg_uprising_rom_link }}"
+
+if [ "${1:-}" = status ]; then
+  test -x "$bin"
+  test -f "$rom_link"
+  test -f "$data_dir/settings.toml"
+  ls "$data_dir/cache"/aot_*.aot >/dev/null 2>&1
+  printf 'Kid Icarus: Uprising Recompiled ready: %s (data: %s)\n' "$bin" "$data_dir"
+  exit 0
+fi
+
+if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
+  exec "$bin" "$@"
+fi
+
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
+export __NV_PRIME_RENDER_OFFLOAD="${__NV_PRIME_RENDER_OFFLOAD:-1}"
+export __GLX_VENDOR_LIBRARY_NAME="${__GLX_VENDOR_LIBRARY_NAME:-nvidia}"
+
+cd "{{ dg_uprising_current }}"
+exec "$bin" --data "$data_dir" "$@"

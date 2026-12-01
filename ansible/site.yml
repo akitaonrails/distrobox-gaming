@@ -105,6 +105,8 @@
     - { role: install_rea_nintendo,            tags: [rea_nintendo, never] }
     - { role: install_redline_recomp,          tags: [redline, never] }
     - { role: install_daytona_recomp,          tags: [daytona_recomp, never] }
+    - { role: install_uprising_recomp,         tags: [uprising_recomp, never] }
+    - { role: install_bros35_ai,               tags: [bros35_ai, never] }
     - { role: install_pgr4_recomp,             tags: [pgr4_recomp, never] }
     - { role: install_supermodel,              tags: [supermodel, never] }
     - { role: install_vf1_recomp,              tags: [vf1_recomp, never] }

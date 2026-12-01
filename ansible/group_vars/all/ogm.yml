@@ -845,6 +845,18 @@ dg_ogm_games:
     category: recomp
     sgdb_query: "Project Gotham Racing 2"
     github: "{{ dg_pgr2_repo }}"
+  - desktop_id: uprising-recomp
+    id: uprising-recomp
+    name: "Kid Icarus: Uprising Recompiled"
+    category: recomp
+    sgdb_query: "Kid Icarus: Uprising"
+    github: "{{ dg_uprising_repo }}"
+  - desktop_id: bros35-ai
+    id: bros35-ai
+    name: "Super Mario Bros. 35 (AI)"
+    category: recomp
+    sgdb_query: "Super Mario Bros. 35"
+    github: "{{ dg_bros35_repo }}"
   # Wanszai arcade-to-PC wrappers under Wine (ridge_racer.yml / sega_rally.yml
   # / model1.yml).
   - desktop_id: ridge-racer
