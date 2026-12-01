@@ -24,11 +24,29 @@ export __GLX_VENDOR_LIBRARY_NAME=nvidia
 export PROTON_ENABLE_NVAPI=1
 export DXVK_ENABLE_NVAPI=1
 export PROTON_HIDE_NVIDIA_GPU=0
+export PROTON_USE_XALIA=0
 export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
+export SDL_JOYSTICK_WGI=0
 # Disable Wine's Windows.Gaming.Input so XInput handles the 8BitDo pad cleanly.
 export WINEDLLOVERRIDES="windows.gaming.input=d${WINEDLLOVERRIDES:+;$WINEDLLOVERRIDES}"
 
 mkdir -p "$STEAM_COMPAT_DATA_PATH"
+# Reset any stale wineserver / orphaned winedevice.exe left behind in this
+# prefix when no FM4 process is running, so winebus.sys freshly enumerates the
+# current wireless gamepad instead of holding deleted evdev/hidraw handles.
+if ! pgrep -f 'FM4StaticRecompLauncher\.exe|fm4_static_recomp\.exe' >/dev/null 2>&1; then
+  _WINESERVER="$(dirname "$PROTON")/files/bin/wineserver"
+  if [ -x "$_WINESERVER" ] && [ -d "$STEAM_COMPAT_DATA_PATH/pfx" ]; then
+    WINEPREFIX="$STEAM_COMPAT_DATA_PATH/pfx" "$_WINESERVER" -k >/dev/null 2>&1 || true
+  fi
+  for _p in /proc/[0-9]*; do
+    _pid="${_p#/proc/}"
+    [ "$_pid" = "$$" ] && continue
+    if [ -r "$_p/environ" ] && grep -azqx "STEAM_COMPAT_DATA_PATH=$STEAM_COMPAT_DATA_PATH" "$_p/environ" 2>/dev/null; then
+      kill -TERM "$_pid" 2>/dev/null || true
+    fi
+  done
+fi
 # Guard against Proton updates restoring Wine's stub powershell.exe (issue #26).
 _PS_STUB="$STEAM_COMPAT_DATA_PATH/pfx/drive_c/windows/system32/WindowsPowerShell/v1.0/powershell.exe"
 _PWSH="$STEAM_COMPAT_DATA_PATH/pfx/drive_c/Program Files/PowerShell/7/pwsh.exe"

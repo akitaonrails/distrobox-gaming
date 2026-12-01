@@ -52,7 +52,16 @@ Apply):
 
 ## Gamepad Policy
 
-Native XInput support works out of the box with the 8BitDo Ultimate 2; the
-launcher sets `WINEDLLOVERRIDES="windows.gaming.input=d"` (avoiding Wine's
-broken `Windows.Gaming.Input` enumeration) and
-`SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1`.
+Native XInput support works out of the box with the 8BitDo Ultimate 2 (`2dc8:310b`);
+the launcher sets `WINEDLLOVERRIDES="windows.gaming.input=d"`,
+`SDL_JOYSTICK_WGI=0`, `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1`, and
+`PROTON_USE_XALIA=0` (preventing Proton's Xalia daemon from grabbing controller
+input in the launcher). Before starting a new session (when neither the launcher
+nor the game is running), the wrapper also resets any stale `wineserver` or
+orphaned `winedevice.exe` left behind in the prefix so `winebus.sys` freshly
+enumerates the active controller.
+
+If the wireless 8BitDo sleeps or reconnects while `FM4StaticRecompLauncher.exe`
+is sitting open, Wine's `winebus.sys` can drop the hotplug event — close and
+relaunch **Forza Motorsport 4 (Static Recomp)** with the pad awake to re-enumerate
+it.

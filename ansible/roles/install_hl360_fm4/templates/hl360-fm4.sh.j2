@@ -28,14 +28,32 @@ if [ "$APP" = fm4.exe ] && [ ! -f "{{ dg_hl360_game_dir }}/default.xex" ]; then
   exit 1
 fi
 
+if [ ! -x "$PROTON" ]; then
+  printf 'Configured GE-Proton build missing at %s.\n' "$PROTON" >&2
+  exit 1
+fi
+
 # Proton needs STEAM_COMPAT_DATA_PATH to exist before it creates pfx.lock;
 # without it every launch died with FileNotFoundError (pfx.lock).
-mkdir -p "{{ dg_hl360_compatdata }}"
-
+export STEAM_COMPAT_CLIENT_INSTALL_PATH="{{ dg_hl360_steam_root }}"
+export STEAM_COMPAT_DATA_PATH="{{ dg_hl360_compatdata }}"
+export SteamAppId=0
+export SteamGameId=0
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/nvidia_icd.json}"
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export PROTON_ENABLE_NVAPI=1
+export DXVK_ENABLE_NVAPI=1
+export PROTON_HIDE_NVIDIA_GPU=0
+export PROTON_USE_XALIA=0
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
+export SDL_JOYSTICK_WGI=0
 # Gamepad: the port asks Windows.Gaming.Input first. Wine's WGI *lists* the
 # controller but never fires the GamepadAdded events the port waits for, so it
 # reports no pad. Disabling the DLL makes the port take its own SDL/XInput
 # fallback, which works here (verified: 8BitDo Ultimate 2, vid 2dc8 pid 310b).
-exec env FM4_APP="$APP" distrobox-enter -n {{ dg_box_name }} -- sh -c \
-  'cd "$0" && export STEAM_COMPAT_CLIENT_INSTALL_PATH="{{ dg_hl360_steam_root }}" STEAM_COMPAT_DATA_PATH="{{ dg_hl360_compatdata }}" SteamAppId=0 SteamGameId=0 VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/nvidia_icd.json}" WINEDLLOVERRIDES="windows.gaming.input=d${WINEDLLOVERRIDES:+;$WINEDLLOVERRIDES}" && exec "'"$PROTON"'" run "./$FM4_APP" "$@"' \
-  "$A" "$@"
+export WINEDLLOVERRIDES="windows.gaming.input=d${WINEDLLOVERRIDES:+;$WINEDLLOVERRIDES}"
+
+mkdir -p "$STEAM_COMPAT_DATA_PATH"
+cd "$A"
+exec "$PROTON" run "./$APP" "$@"

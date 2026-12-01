@@ -214,20 +214,20 @@
 - name: Extract Disc 1 with fm4tool
   ansible.builtin.command:
     argv:
-      - distrobox-enter
-      - -n
-      - "{{ dg_box_name }}"
-      - --
-      - sh
-      - -c
-      - >-
-        cd "{{ dg_hl360_app_dir }}"
-        && STEAM_COMPAT_CLIENT_INSTALL_PATH="{{ dg_hl360_steam_root }}"
-        STEAM_COMPAT_DATA_PATH="{{ dg_hl360_compatdata }}"
-        SteamAppId=0 SteamGameId=0 WINEDEBUG=-all
-        "{{ dg_hl360_proton }}" run ./fm4tool.exe iso
-        "{{ dg_hl360_disc1_win }}" "{{ dg_hl360_game_dir_win }}"
+      - "{{ dg_hl360_proton }}"
+      - run
+      - ./fm4tool.exe
+      - iso
+      - "{{ dg_hl360_disc1_win }}"
+      - "{{ dg_hl360_game_dir_win }}"
+    chdir: "{{ dg_hl360_app_dir }}"
     creates: "{{ dg_hl360_game_dir }}/default.xex"
+  environment:
+    STEAM_COMPAT_CLIENT_INSTALL_PATH: "{{ dg_hl360_steam_root }}"
+    STEAM_COMPAT_DATA_PATH: "{{ dg_hl360_compatdata }}"
+    SteamAppId: "0"
+    SteamGameId: "0"
+    WINEDEBUG: "-all"
   when: _hl360_discs_ok | bool
 
 - name: Link the shared game tree beside this player release
@@ -281,20 +281,20 @@
 - name: Extract Disc 2 with fm4tool
   ansible.builtin.command:
     argv:
-      - distrobox-enter
-      - -n
-      - "{{ dg_box_name }}"
-      - --
-      - sh
-      - -c
-      - >-
-        cd "{{ dg_hl360_app_dir }}"
-        && STEAM_COMPAT_CLIENT_INSTALL_PATH="{{ dg_hl360_steam_root }}"
-        STEAM_COMPAT_DATA_PATH="{{ dg_hl360_compatdata }}"
-        SteamAppId=0 SteamGameId=0 WINEDEBUG=-all
-        "{{ dg_hl360_proton }}" run ./fm4tool.exe iso
-        "{{ dg_hl360_disc2_win }}" "{{ dg_hl360_disc2_extract_win }}"
+      - "{{ dg_hl360_proton }}"
+      - run
+      - ./fm4tool.exe
+      - iso
+      - "{{ dg_hl360_disc2_win }}"
+      - "{{ dg_hl360_disc2_extract_win }}"
+    chdir: "{{ dg_hl360_app_dir }}"
     creates: "{{ dg_hl360_disc2_extract }}/default.xex"
+  environment:
+    STEAM_COMPAT_CLIENT_INSTALL_PATH: "{{ dg_hl360_steam_root }}"
+    STEAM_COMPAT_DATA_PATH: "{{ dg_hl360_compatdata }}"
+    SteamAppId: "0"
+    SteamGameId: "0"
+    WINEDEBUG: "-all"
   when: _hl360_discs_ok | bool and not _hl360_dlc.stat.exists
 
 # Registers the four licensed Disc 2 packages (and their headers) in the user
@@ -302,21 +302,21 @@
 - name: Install the Disc 2 content packages
   ansible.builtin.command:
     argv:
-      - distrobox-enter
-      - -n
-      - "{{ dg_box_name }}"
-      - --
-      - sh
-      - -c
-      - >-
-        cd "{{ dg_hl360_app_dir }}"
-        && STEAM_COMPAT_CLIENT_INSTALL_PATH="{{ dg_hl360_steam_root }}"
-        STEAM_COMPAT_DATA_PATH="{{ dg_hl360_compatdata }}"
-        SteamAppId=0 SteamGameId=0 WINEDEBUG=-all
-        "{{ dg_hl360_proton }}" run ./fm4tool.exe install-dlc
-        "{{ dg_hl360_game_dir_win }}" "{{ dg_hl360_disc2_extract_win }}"
-        "{{ dg_hl360_user_dir_win }}"
+      - "{{ dg_hl360_proton }}"
+      - run
+      - ./fm4tool.exe
+      - install-dlc
+      - "{{ dg_hl360_game_dir_win }}"
+      - "{{ dg_hl360_disc2_extract_win }}"
+      - "{{ dg_hl360_user_dir_win }}"
+    chdir: "{{ dg_hl360_app_dir }}"
     creates: "{{ dg_hl360_dlc_marker }}"
+  environment:
+    STEAM_COMPAT_CLIENT_INSTALL_PATH: "{{ dg_hl360_steam_root }}"
+    STEAM_COMPAT_DATA_PATH: "{{ dg_hl360_compatdata }}"
+    SteamAppId: "0"
+    SteamGameId: "0"
+    WINEDEBUG: "-all"
   when: _hl360_discs_ok | bool and _hl360_game_after.stat.exists
 
 # Both ISOs can be copied again from the owned NAS images if a rebuild needs
