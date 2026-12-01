@@ -8,11 +8,11 @@
 
 dg_bros35_repo: akitaonrails/bros35-ai
 dg_bros35_version: v1.0.3
-dg_bros35_commit: 581d715f445010c7bd44be4d7759efe725ea6697
-dg_bros35_short_commit: "581d715f"
+dg_bros35_commit: f2abf619f3305ab47b6d65113369ae9a06556504
+dg_bros35_short_commit: "f2abf619"
 dg_bros35_archive_url: "https://codeload.github.com/{{ dg_bros35_repo }}/tar.gz/{{ dg_bros35_commit }}"
 dg_bros35_archive: "{{ dg_roms_final_root }}/PC/ports/bros35-ai/bros35-ai-{{ dg_bros35_short_commit }}.tar.gz"
-dg_bros35_archive_sha256: 6197b0281644ffaa3e10cb565a49145af2842aad37ffbadda216ffac23dac85c
+dg_bros35_archive_sha256: 9ecdf35d719890bad09564fd2b70059e8d30655caf7a9c1fda21b4ce254c36d0
 
 # Owned Super Mario Bros. 35 Switch base NSP (v1.0.0 / v0, Title ID 0100277011F1A000)
 # and Switch prod.keys used once by hactool to extract exefs/ and romfs/.

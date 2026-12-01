@@ -172,6 +172,13 @@
             content: "{{ dg_bros35_version }} {{ dg_bros35_commit }}\n"
             mode: "0644"
 
+        - name: Prune superseded bros35-ai build trees from cache
+          ansible.builtin.shell: >-
+            find '{{ dg_bros35_build_root }}' -mindepth 1 -maxdepth 1 -type d
+            -name 'bros35-ai-*' ! -name 'bros35-ai-{{ dg_bros35_commit }}'
+            -exec rm -rf {} +
+          changed_when: false
+
     - name: Seed maxed-out 4K Vulkan and AI lobby settings without overwriting player changes
       ansible.builtin.template:
         src: bros35.ini.j2

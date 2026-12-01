@@ -1,7 +1,7 @@
 # Super Mario Bros. 35 — AI Edition (`bros35-ai`)
 
 [akitaonrails/bros35-ai](https://github.com/akitaonrails/bros35-ai) (`v1.0.3` @
-commit `581d715f`) is an offline, 34-bot AI opponent fork of
+commit `f2abf619`) is an offline, 34-bot AI opponent fork of
 [gminustwo/bros35](https://github.com/gminustwo/bros35) that brings *Super Mario
 Bros. 35* (Nintendo Switch, 2020) back as a self-contained single-player
 experience via AArch64-to-C static recompilation and Vulkan 1.3. All online
@@ -81,3 +81,9 @@ Registered in `dg_save_sets` (`backups.yml`) under `bros35-ai`:
 
 Excluded from backups: `data/extracted/` (re-extracted from the NSP on rebuild),
 `data/cache/` (Vulkan shader/pipeline cache), and `.cache/bros35-ai-build/`.
+
+## 2026-12-01 update (`f2abf619`)
+
+- Starts **35-Player Battle** on the local player's chosen course (`course_order[0]`) ahead of a shuffled bot vote rotation.
+- Fixes guest `CMario` Y-origin ground alignment (`on_ground=1`), lowers live `RPC_INPUT` bot pacing to 15 ms / 3-frame demand packets, and tracks real-time enemy velocities and sliding shells.
+- Upgrades RomFS tile/ceiling/pit extraction, full running high-jump sustain over 64 px pipes, 70-frame pipe unstick recovery, and persona lookahead/reaction tiers with lethal-rollout vetoes. Existing saves, `ranking.txt`, and `bros35.ini` carry over unchanged.
