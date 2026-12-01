@@ -1,0 +1,285 @@
+---
+# Forza Motorsport 3 — ReGPU static recompilation (braaap-stututu/FM3-ReGPU).
+# Stages the pinned portable zip in ROMS_FINAL/PC/releases/, unpacks it, stages
+# the owned Ultimate Collection Disc 1 & Disc 2 ISOs onto local NVMe to avoid NFS
+# extraction hazards, runs FM3Launcher.exe --install-disc1 and --install-disc2
+# headlessly under GE-Proton, cleans the temporary ISO copies, seeds maxed-out 4K
+# 240 FPS Vulkan settings, and deploys the host GE-Proton launcher + desktop entry.
+
+- name: Revert FM3 ReGPU when requested
+  when: dg_fm3_revert | bool
+  block:
+    - name: Remove FM3 ReGPU launcher, cache, compatdata, desktop entry, and install tree (registered saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        dg_revert_paths:
+          - "{{ dg_fm3_launcher }}"
+          - "{{ dg_fm3_cache_dir }}"
+          - "{{ dg_fm3_compatdata }}"
+          - "{{ dg_fm3_root }}"
+          - "{{ dg_desktop_render_dir }}/fm3-regpu.desktop"
+
+    - name: Refresh host launchers after removing FM3 ReGPU
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      changed_when: true
+
+- name: Install FM3 ReGPU
+  when: not (dg_fm3_revert | bool)
+  block:
+    - name: Check for a running FM3 ReGPU session
+      ansible.builtin.command: pgrep -f '[/\\](fm3|FM3Launcher)\.exe'
+      register: _fm3_running
+      failed_when: false
+      changed_when: false
+
+    - name: Require FM3 ReGPU to be closed before updating
+      ansible.builtin.assert:
+        that: _fm3_running.rc == 1
+        fail_msg: "Close Forza Motorsport 3 ReGPU before re-running the installer."
+
+    - name: Verify configured GE-Proton binary exists
+      ansible.builtin.stat:
+        path: "{{ dg_fm3_proton }}"
+      register: _fm3_proton_stat
+
+    - name: Require GE-Proton for FM3 ReGPU
+      ansible.builtin.assert:
+        that: _fm3_proton_stat.stat.executable | default(false)
+        fail_msg: "Missing GE-Proton at {{ dg_fm3_proton }}."
+
+    - name: Create FM3 ReGPU directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_fm3_archive | dirname }}"
+        - "{{ dg_fm3_root }}"
+        - "{{ dg_fm3_release_dir }}"
+        - "{{ dg_fm3_game_dir }}"
+        - "{{ dg_fm3_user_dir }}/profiles"
+        - "{{ dg_fm3_user_dir }}/dlc"
+        - "{{ dg_fm3_run_dir }}"
+        - "{{ dg_fm3_compatdata }}"
+        - "{{ dg_box_home }}/bin"
+
+    - name: Stage the pinned FM3 ReGPU portable zip in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_fm3_asset_url }}"
+        dest: "{{ dg_fm3_archive }}"
+        checksum: "sha256:{{ dg_fm3_asset_sha256 }}"
+        mode: "0644"
+
+    - name: Extract the pinned FM3 ReGPU portable release
+      ansible.builtin.unarchive:
+        src: "{{ dg_fm3_archive }}"
+        dest: "{{ dg_fm3_release_dir }}"
+        remote_src: true
+        creates: "{{ dg_fm3_app_dir }}/fm3.exe"
+
+    - name: Point current/ symlink at the active FM3 ReGPU release
+      ansible.builtin.file:
+        src: "{{ dg_fm3_app_dir }}"
+        dest: "{{ dg_fm3_current }}"
+        state: link
+        force: true
+
+    - name: Check whether Disc 1 is already extracted and verified
+      ansible.builtin.stat:
+        path: "{{ dg_fm3_game_dir }}/default.xex"
+        checksum_algorithm: sha256
+      register: _fm3_extracted_xex
+
+    - name: Extract Forza Motorsport 3 Disc 1 when missing or mismatched
+      when: (_fm3_extracted_xex.stat.checksum | default('')) != dg_fm3_xex_sha256
+      block:
+        - name: Verify the owned FM3 Ultimate Collection Disc 1 ISO (MD5)
+          ansible.builtin.stat:
+            path: "{{ dg_fm3_disc1 }}"
+            checksum_algorithm: md5
+          register: _fm3_disc1_stat
+
+        - name: Require the expected FM3 Disc 1 Play Disc ISO
+          ansible.builtin.assert:
+            that:
+              - _fm3_disc1_stat.stat.isreg | default(false)
+              - _fm3_disc1_stat.stat.checksum | default('') == dg_fm3_disc1_md5
+            fail_msg: >-
+              Expected Forza Motorsport 3 Ultimate Collection (USA) Disc 1 ISO at
+              {{ dg_fm3_disc1 }} (md5 {{ dg_fm3_disc1_md5 }}).
+
+        - name: Create local NVMe staging directory for FM3 ISO extraction
+          ansible.builtin.file:
+            path: "{{ dg_fm3_cache_dir }}"
+            state: directory
+            mode: "0755"
+
+        - name: Stage FM3 Disc 1 ISO onto local NVMe before extraction
+          ansible.builtin.copy:
+            src: "{{ dg_fm3_disc1 }}"
+            dest: "{{ dg_fm3_disc1_staged }}"
+            remote_src: true
+            mode: "0644"
+
+        - name: Extract Disc 1 headlessly via FM3Launcher.exe --install-disc1
+          ansible.builtin.command:
+            argv:
+              - "{{ dg_fm3_proton }}"
+              - run
+              - "{{ dg_fm3_current }}/launcher/FM3Launcher.exe"
+              - --install-disc1
+              - "{{ dg_fm3_disc1_win }}"
+              - "{{ dg_fm3_game_dir_win }}"
+            chdir: "{{ dg_fm3_current }}"
+          environment:
+            STEAM_COMPAT_CLIENT_INSTALL_PATH: "{{ dg_fm3_steam_root }}"
+            STEAM_COMPAT_DATA_PATH: "{{ dg_fm3_compatdata }}"
+            SteamAppId: "0"
+            SteamGameId: "0"
+            FM3_USER_DIR: "{{ dg_fm3_user_dir_win }}"
+            PROTON_USE_XALIA: "0"
+          register: _fm3_disc1_install
+          changed_when: true
+
+        - name: Verify extracted default.xex SHA256 after Disc 1 install
+          ansible.builtin.stat:
+            path: "{{ dg_fm3_game_dir }}/default.xex"
+            checksum_algorithm: sha256
+          register: _fm3_xex_post
+
+        - name: Require valid extracted default.xex
+          ansible.builtin.assert:
+            that: (_fm3_xex_post.stat.checksum | default('')) == dg_fm3_xex_sha256
+            fail_msg: "Extracted default.xex failed SHA256 check after --install-disc1."
+
+        - name: Remove temporary local Disc 1 ISO staging copy
+          ansible.builtin.file:
+            path: "{{ dg_fm3_disc1_staged }}"
+            state: absent
+
+    - name: Check whether all 8 Disc 2 content packages are already installed
+      ansible.builtin.stat:
+        path: "{{ dg_fm3_user_dir }}/dlc/{{ item }}.license"
+      loop:
+        - 4D53084D0CCF0013
+        - 4D53084D0CCF0014
+        - 4D53084D0CCF0015
+        - 4D53084D0CCF0030
+        - 4D53084D0CCF0035
+        - 4D53084D0CCF0040
+        - 4D53084D0CCF0045
+        - 4D53084D0CCF0060
+      register: _fm3_disc2_pkgs
+
+    - name: Check if optional FM3 Disc 2 ISO is available on NAS
+      ansible.builtin.stat:
+        path: "{{ dg_fm3_disc2 }}"
+      register: _fm3_disc2_present
+      when: _fm3_disc2_pkgs.results | selectattr('stat.exists', 'equalto', false) | list | length > 0
+
+    - name: Install Forza Motorsport 3 Disc 2 content packages when missing
+      when:
+        - _fm3_disc2_pkgs.results | selectattr('stat.exists', 'equalto', false) | list | length > 0
+        - _fm3_disc2_present.stat.isreg | default(false)
+      block:
+        - name: Verify FM3 Ultimate Collection Disc 2 ISO (MD5)
+          ansible.builtin.stat:
+            path: "{{ dg_fm3_disc2 }}"
+            checksum_algorithm: md5
+          register: _fm3_disc2_stat
+
+        - name: Require expected FM3 Disc 2 Content Install Disc MD5
+          ansible.builtin.assert:
+            that: (_fm3_disc2_stat.stat.checksum | default('')) == dg_fm3_disc2_md5
+            fail_msg: >-
+              Unexpected MD5 on {{ dg_fm3_disc2 }} (expected {{ dg_fm3_disc2_md5 }}).
+
+        - name: Create local NVMe staging directory for FM3 Disc 2 extraction
+          ansible.builtin.file:
+            path: "{{ dg_fm3_cache_dir }}"
+            state: directory
+            mode: "0755"
+
+        - name: Stage FM3 Disc 2 ISO onto local NVMe before extraction
+          ansible.builtin.copy:
+            src: "{{ dg_fm3_disc2 }}"
+            dest: "{{ dg_fm3_disc2_staged }}"
+            remote_src: true
+            mode: "0644"
+
+        - name: Extract all 8 Disc 2 DLC packages headlessly via FM3Launcher.exe --install-disc2
+          ansible.builtin.command:
+            argv:
+              - "{{ dg_fm3_proton }}"
+              - run
+              - "{{ dg_fm3_current }}/launcher/FM3Launcher.exe"
+              - --install-disc2
+              - "{{ dg_fm3_disc2_win }}"
+            chdir: "{{ dg_fm3_current }}"
+          environment:
+            STEAM_COMPAT_CLIENT_INSTALL_PATH: "{{ dg_fm3_steam_root }}"
+            STEAM_COMPAT_DATA_PATH: "{{ dg_fm3_compatdata }}"
+            SteamAppId: "0"
+            SteamGameId: "0"
+            FM3_USER_DIR: "{{ dg_fm3_user_dir_win }}"
+            PROTON_USE_XALIA: "0"
+          register: _fm3_disc2_install
+          changed_when: true
+
+        - name: Remove temporary local Disc 2 ISO staging copy
+          ansible.builtin.file:
+            path: "{{ dg_fm3_disc2_staged }}"
+            state: absent
+
+    - name: Remove empty temporary staging directory if present
+      ansible.builtin.file:
+        path: "{{ dg_fm3_cache_dir }}"
+        state: absent
+
+    - name: Reap any Proton wine services started during disc installation
+      ansible.builtin.shell: |
+        set -eu
+        for envf in /proc/[0-9]*/environ; do
+          pid=${envf#/proc/}
+          pid=${pid%/environ}
+          if tr '\0' '\n' < "$envf" 2>/dev/null | grep -Fqx "STEAM_COMPAT_DATA_PATH={{ dg_fm3_compatdata }}"; then
+            kill -TERM "$pid" 2>/dev/null || true
+          fi
+        done
+      changed_when: false
+      when: (_fm3_disc1_install.changed | default(false)) or (_fm3_disc2_install.changed | default(false))
+
+    - name: Seed maxed-out 4K 240 Hz Vulkan settings without overwriting player changes
+      ansible.builtin.template:
+        src: settings.ini.j2
+        dest: "{{ dg_fm3_user_dir }}/settings.ini"
+        force: false
+        mode: "0644"
+
+    - name: Deploy host-side GE-Proton FM3 ReGPU launcher
+      ansible.builtin.template:
+        src: fm3-regpu.sh.j2
+        dest: "{{ dg_fm3_launcher }}"
+        mode: "0755"
+
+    - name: Render FM3 ReGPU desktop entry
+      ansible.builtin.template:
+        src: fm3-regpu.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/fm3-regpu.desktop"
+        mode: "0644"
+
+    - name: Publish FM3 ReGPU desktop entry
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _fm3_host_launchers
+      changed_when: >-
+        'installed ' in _fm3_host_launchers.stdout or
+        'removed stale ' in _fm3_host_launchers.stdout

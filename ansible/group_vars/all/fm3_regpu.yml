@@ -1,0 +1,71 @@
+---
+# Forza Motorsport 3 — ReGPU Static Recompilation (braaap-stututu/FM3-ReGPU).
+# ReXenon + ReGPU Vulkan 1.3 Windows x64 build run from the host through GE-Proton.
+# Unpacks Disc 1 (Play Disc, default.xex SHA256 aa15372c...) into tools/fm3-regpu/game/
+# and all 8 Disc 2 Ultimate Collection car/track packs into tools/fm3-regpu/user/dlc/
+# headlessly via FM3Launcher.exe (--install-disc1 / --install-disc2) from local NVMe
+# staging copies. See docs/fm3-regpu.md.
+
+dg_fm3_repo: braaap-stututu/FM3-ReGPU
+dg_fm3_version: v0.45.0-beta
+dg_fm3_version_bare: "0.45.0-beta"
+dg_fm3_asset_name: "FM3-ReGPU-{{ dg_fm3_version_bare }}-portable.zip"
+dg_fm3_asset_url: "https://github.com/{{ dg_fm3_repo }}/releases/download/{{ dg_fm3_version }}/{{ dg_fm3_asset_name }}"
+dg_fm3_asset_sha256: 1d1949e588798fb1321273bf87dacff514a8cb88a28eac23951f940a74f94a38
+dg_fm3_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_fm3_asset_name }}"
+
+# Owned Forza Motorsport 3 Ultimate Collection (USA, Title ID 4D53084D) Disc 1 & Disc 2 ISOs.
+dg_fm3_disc1: "{{ dg_roms_final_root }}/xbox360/Forza Motorsport 3 - Ultimate Collection (USA) (Disc 1) (Play Disc).iso"
+dg_fm3_disc1_md5: a527154d55c7b39849ec68cd46f17281
+dg_fm3_xex_sha256: aa15372c13bc4c899b5ef90a1cfb5634d389b0a3620cc9715f6023d61a9b8742
+dg_fm3_disc2: "{{ dg_roms_final_root }}/xbox360/Forza Motorsport 3 - Ultimate Collection (USA) (Disc 2) (Content Install Disc).iso"
+dg_fm3_disc2_md5: e65ff1cdc189f3eb9b1d0f14f97baea4
+
+# Persistent install layout under dg_box_home/tools/fm3-regpu.
+dg_fm3_root: "{{ dg_box_home }}/tools/fm3-regpu"
+dg_fm3_release_dir: "{{ dg_fm3_root }}/releases/{{ dg_fm3_version }}"
+dg_fm3_app_dir: "{{ dg_fm3_release_dir }}/FM3-ReGPU-{{ dg_fm3_version_bare }}"
+dg_fm3_current: "{{ dg_fm3_root }}/current"
+dg_fm3_game_dir: "{{ dg_fm3_root }}/game"
+dg_fm3_user_dir: "{{ dg_fm3_root }}/user"
+dg_fm3_run_dir: "{{ dg_fm3_root }}/run"
+dg_fm3_cache_dir: "{{ dg_box_home }}/cache/fm3-regpu"
+dg_fm3_compatdata: "{{ dg_box_home }}/compatdata/fm3-regpu"
+dg_fm3_proton: "{{ ansible_facts.env.HOME }}/.steam/steam/compatibilitytools.d/GE-Proton11-1/proton"
+dg_fm3_steam_root: "{{ ansible_facts.env.HOME }}/.steam/steam"
+dg_fm3_launcher: "{{ dg_box_home }}/bin/fm3-regpu"
+dg_fm3_main_output: DP-1
+dg_fm3_revert: false
+
+dg_fm3_bs: '\'
+dg_fm3_game_dir_win: 'Z:{{ dg_fm3_game_dir | replace("/", dg_fm3_bs) }}'
+dg_fm3_user_dir_win: 'Z:{{ dg_fm3_user_dir | replace("/", dg_fm3_bs) }}'
+dg_fm3_disc1_staged: "{{ dg_fm3_cache_dir }}/fm3-disc1.iso"
+dg_fm3_disc2_staged: "{{ dg_fm3_cache_dir }}/fm3-disc2.iso"
+dg_fm3_disc1_win: 'Z:{{ dg_fm3_disc1_staged | replace("/", dg_fm3_bs) }}'
+dg_fm3_disc2_win: 'Z:{{ dg_fm3_disc2_staged | replace("/", dg_fm3_bs) }}'
+
+# Maxed-out RTX 5090 + 4K 240 Hz Vulkan baseline (seeded once with force: false):
+# - Native 3840x2160 (upscaler=off), 4x MSAA + SMAA post-filter, forced 16x AF
+#   (aniso_from_game=0), borderless fullscreen, VRAM upload ring (ReBAR), async present
+# - 240 FPS cap matching DP-1 (FM3 physics runs natively at 360 Hz) + VSync
+# - XInput gamepad through Proton (native_pads=0 avoids duplicate raw HID polling),
+#   Xbox 360 button icons.
+dg_fm3_settings:
+  profile: Akita
+  resolution: 3840x2160
+  aspect: auto
+  fullscreen: 1
+  vsync: 1
+  max_fps: 240
+  msaa: 4
+  aa: smaa
+  ssaa: 1
+  upscaler: off
+  aniso_from_game: 0
+  vram_upload_ring: 1
+  async_present: 1
+  skip_intro: 0
+  button_icons: xbox
+  native_pads: 0
+  pc_text: 1

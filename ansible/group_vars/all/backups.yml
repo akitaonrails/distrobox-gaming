@@ -224,6 +224,10 @@ dg_save_sets:
   - { name: bros35-ai,              src: ["tools/bros35-ai/data/save",
                                           "file:tools/bros35-ai/data/ranking.txt",
                                           "file:tools/bros35-ai/data/bros35.ini"] }
+  # Forza Motorsport 3 ReGPU: XUID-signed player profiles and settings.ini
+  # (excludes 6.8 GB Disc 1 game/, 3.4 GB Disc 2 user/dlc/, and shader caches).
+  - { name: fm3-regpu,              src: ["tools/fm3-regpu/user/profiles",
+                                          "file:tools/fm3-regpu/user/settings.ini"] }
   # Super Mario Galaxy (Nebula v2 native Linux portable): saves & settings live in data/.
   - { name: nebula-galaxy,          src: "tools/nebula/native/data" }
   # Metal Gear Solid: The Twin Snakes Recomp (host AppImage): saves, states, settings, input.

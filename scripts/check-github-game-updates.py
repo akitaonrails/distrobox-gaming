@@ -121,6 +121,7 @@ PIN_VARS = {
     "pgr4-recomp": ("pgr4_recomp.yml", "dg_pgr4_version"),
     "fm4-static-recomp": ("fm4_static_recomp.yml", "dg_fm4sr_version"),
     "uprising-recomp": ("uprising_recomp.yml", "dg_uprising_version"),
+    "fm3-regpu": ("fm3_regpu.yml", "dg_fm3_version"),
     "virtua-fighter": ("model1.yml", "dg_model1_vf_version"),
     "virtua-racing": ("model1.yml", "dg_model1_vr_version"),
 }

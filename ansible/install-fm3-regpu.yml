@@ -1,0 +1,7 @@
+---
+- name: Install Forza Motorsport 3 ReGPU (braaap-stututu/FM3-ReGPU)
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  roles:
+    - install_fm3_regpu

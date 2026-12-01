@@ -1,0 +1,76 @@
+#!/usr/bin/env sh
+# Forza Motorsport 3 ReGPU (braaap-stututu/FM3-ReGPU) — Windows x64 Vulkan
+# build run from the host through GE-Proton.
+#
+#   fm3-regpu              boot straight into fm3.exe (4K 240 Hz, Disc 1 + Disc 2 ready)
+#   fm3-regpu --launcher   open FM3Launcher.exe in your Linux browser (127.0.0.1)
+#   fm3-regpu status       verify binary, extracted Disc 1, Disc 2 DLCs, and settings
+set -eu
+
+APP_DIR="{{ dg_fm3_current }}"
+GAME_DIR="{{ dg_fm3_game_dir }}"
+USER_DIR="{{ dg_fm3_user_dir }}"
+RUN_DIR="{{ dg_fm3_run_dir }}"
+PROTON="{{ dg_fm3_proton }}"
+
+if [ "${1:-}" = status ]; then
+  test -f "$APP_DIR/fm3.exe"
+  test -f "$GAME_DIR/default.xex"
+  test -d "$GAME_DIR/Media"
+  test -f "$USER_DIR/settings.ini"
+  dlc_count=$(ls "$USER_DIR/dlc"/4D53084D0CCF*.license 2>/dev/null | wc -l)
+  printf 'FM3 ReGPU ready: %s (game: %s, disc2 packs: %s/8)\n' "$APP_DIR/fm3.exe" "$GAME_DIR" "$dlc_count"
+  exit 0
+fi
+
+if [ ! -f "$APP_DIR/fm3.exe" ]; then
+  printf 'FM3 ReGPU binary missing at %s/fm3.exe (run install-fm3-regpu.yml).\n' "$APP_DIR" >&2
+  exit 1
+fi
+if [ ! -f "$GAME_DIR/default.xex" ]; then
+  printf 'FM3 Disc 1 data missing at %s (run install-fm3-regpu.yml).\n' "$GAME_DIR" >&2
+  exit 1
+fi
+if [ ! -x "$PROTON" ]; then
+  printf 'Configured GE-Proton missing at %s.\n' "$PROTON" >&2
+  exit 1
+fi
+
+python3 - <<'PY' 2>/dev/null || true
+import socket, os, glob
+sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+xdg = os.environ.get("XDG_RUNTIME_DIR", "/run/user/{{ dg_host_uid }}")
+paths = [f"{xdg}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{xdg}/hypr/*/.socket.sock")
+if paths:
+    s = socket.socket(socket.AF_UNIX); s.connect(paths[0])
+    s.sendall(b'eval hl.dispatch(hl.dsp.focus({ monitor = "{{ dg_fm3_main_output }}" }))'); s.recv(256); s.close()
+PY
+
+export STEAM_COMPAT_CLIENT_INSTALL_PATH="{{ dg_fm3_steam_root }}"
+export STEAM_COMPAT_DATA_PATH="{{ dg_fm3_compatdata }}"
+export SteamAppId=0
+export SteamGameId=0
+export FM3_USER_DIR="{{ dg_fm3_user_dir_win }}"
+export FM3_GAME_DIR="{{ dg_fm3_game_dir_win }}"
+export REGPU_LOG_DIR='Z:{{ dg_fm3_run_dir | replace("/", dg_fm3_bs) }}'
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export PROTON_ENABLE_NVAPI=1
+export DXVK_ENABLE_NVAPI=1
+export PROTON_HIDE_NVIDIA_GPU=0
+export PROTON_USE_XALIA=0
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
+export SDL_JOYSTICK_WGI=0
+export WINEDLLOVERRIDES="windows.gaming.input=d${WINEDLLOVERRIDES:+;$WINEDLLOVERRIDES}"
+
+mkdir -p "$STEAM_COMPAT_DATA_PATH" "$RUN_DIR"
+
+if [ "${1:-}" = "--launcher" ]; then
+  shift
+  cd "$APP_DIR"
+  exec "$PROTON" run "$APP_DIR/launcher/FM3Launcher.exe" --browser "$@"
+fi
+
+cd "$RUN_DIR"
+exec "$PROTON" run "$APP_DIR/fm3.exe" "{{ dg_fm3_game_dir_win }}" "$@"

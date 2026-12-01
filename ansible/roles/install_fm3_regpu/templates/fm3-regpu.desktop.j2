@@ -1,0 +1,12 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Name=Forza Motorsport 3 (ReGPU)
+Exec={{ dg_fm3_launcher }}
+Terminal=false
+Type=Application
+Icon=applications-games
+Comment=Forza Motorsport 3 Ultimate Collection static recompilation (ReXenon + ReGPU Vulkan)
+Categories=Game;
+Keywords=forza;motorsport;fm3;xbox360;racing;regpu;recomp;
+StartupWMClass=steam_app_0
+{{ ogm_metadata('fm3-regpu') }}
