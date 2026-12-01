@@ -5,7 +5,7 @@ replaces our older Wine setup. The role uses the original PC game in
 `{{ dg_cmr1_source_dir }}` without modifying it. This machine has the supported
 European v1.5 fan-pack `Rally.exe` (SHA256
 `46500c8e22ce3e943b6855eca63ae9288261162347ca76fa36cad77cbb19c0bb`).
-The REA launcher v0.9.2 ZIP is pinned by SHA256 and staged in
+The REA launcher v0.11.0 ZIP is pinned by SHA256 and staged in
 `ROMS_FINAL/PC/releases/`. Future updates come from this GitHub repository.
 v0.5.1 fixes a post-stage crash with this exact community-patched executable
 and applies fixes F20–F27 to it, including the depth-buffer and HD-art fixes.
@@ -43,6 +43,16 @@ race, HD art and window closing. The release adds Windows version metadata to
 the launcher and hook DLL. Our 4K/120 FPS, 3× distance and modern controller
 settings need no changes. Downgrading later requires deleting the private
 `Rally.exe` first; a normal role rerun never removes player saves or settings.
+
+v0.11.0 fixes the Codemasters copyright startup screen under Proton and
+gamescope (`F29`) so it renders instead of staying black until menus load,
+makes `Escape` and gamepad `Back` step cleanly out of **Control Setup**,
+**Analogue Setup**, and **Button Setup** (and cancels active binding prompts
+instead of binding `Escape`, `F28`), and filters stray stick, trigger, and
+D-pad axis noise out of **Button Setup** driving-button prompts (`F28`, `F7`).
+Choosing `--look original` (`look = original`) now keeps 1998 button order and
+disables trigger/road rumble unless overridden; our managed Enhanced 4K/120 FPS
+and `buttons = modern` profile is unchanged.
 
 Run `ansible-playbook install-rea-colin-mcrae.yml` from `ansible/`. The role
 checks the game hash, installs the launcher in its own directory and Wine

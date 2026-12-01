@@ -16,11 +16,11 @@ cd ansible && ansible-playbook install-rea-colin-mcrae-recomp.yml
 
 | Item | Path / Value |
 | --- | --- |
-| Release | `v0.1.8` (`Colin-McRae-Rally-Modern-v0.1.8-x86_64.AppImage`, SHA256-pinned in `ansible/group_vars/all/rea_colin_mcrae_recomp.yml`, staged in `ROMS_FINAL/PC/releases/`) |
+| Release | `v0.1.9` (`Colin-McRae-Rally-Modern-v0.1.9-x86_64.AppImage`, SHA256-pinned in `ansible/group_vars/all/rea_colin_mcrae_recomp.yml`, staged in `ROMS_FINAL/PC/releases/`) |
 | Owned source | `ROMS_FINAL/PC/games/CMRally` (`Rally.exe` SHA256 `46500c8e…`, read-only) |
 | Install root | `{{ dg_box_home }}/tools/rea-colin-mcrae-recomp/` |
 | Imported runtime data | `{{ dg_box_home }}/tools/rea-colin-mcrae-recomp/runtime-data/installed-eu-derived-assets-v2/` plus all 11 sibling `official-eu-*` executable-backed table stores |
-| Saves & settings | `runtime-data/installed-eu-derived-assets-v2/save/` (`cmRally.cfg`, `modern.cfg`, championship slots) — backed up by `backup-saves` under `rea-colin-mcrae-recomp` |
+| Saves & settings | `runtime-data/installed-eu-derived-assets-v2/save/` (`cmRally.cfg`, `modern.cfg`, championship slots, auto-saved `.SSR` stage replays) — backed up by `backup-saves` under `rea-colin-mcrae-recomp` |
 | Launcher | `{{ dg_box_home }}/bin/rea-colin-mcrae-recomp` (re-entrant into the `gaming` box with `APPIMAGE_EXTRACT_AND_RUN=1`) |
 | Desktop entry | **Colin McRae Rally Modern (Recomp)** (`rea-colin-mcrae-recomp.desktop`) |
 
@@ -63,6 +63,24 @@ Both gamepad and keyboard remain active simultaneously in menus and on stage
   `Back` to cancel
 - **Driving**: Left Stick / D-Pad to steer, `RT` accelerate, `LT` brake/reverse,
   `B` handbrake, `RB`/`LB` shift up/down, `Y` camera, `Start`/`Back` pause
+
+## v0.1.9 Highlights
+
+- **3D cockpit interiors (Camera Mode 3)**: Renders `Interiors/*.C3D` driver-seat
+  cockpits across all 14 cars with animated steering wheel, RHD/LHD driver arms,
+  4-state gear/handbrake reach, 30-step wet windshield wipers, and a `0.1 m`
+  interior near-clip in both 4:3 and widescreen 4K.
+- **Physics & rendering parity**: Fixes the 25× body-roll timestep damping bug
+  (`DAT_004eac6c`), rev-limiter RPM bounce, and Node-5 roll shake (verified 0-LSB
+  against the 25 Hz Unicorn x86 oracle), and upgrades the software compositor to
+  16-bit `RGB565` so per-texture 256-color palettes and translucent blends stay
+  intact.
+- **Replays, FMVs, wheels & split-screen**: Auto-saves `.SSR` stage replays under
+  `save/` (covered by `backup-saves`), plays `.avi` intros/trophies via a
+  pure-Rust `CRAM`/`msvc` decoder, adds `SDL_Haptic` USB wheel force-feedback
+  alongside SDL3 gamepad rumble, supports hovercraft wheel-fold and snow-tyre
+  pose modifiers, and adds 2-player horizontal split-screen (**F2** in-race
+  toggle).
 
 ## CLI Helpers
 
