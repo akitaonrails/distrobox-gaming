@@ -1,10 +1,58 @@
 ---
-- name: Process each HD texture pack
+- name: Ensure Henriko Magnifico staging and NAS archive roots exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ dg_henriko_mods_dir }}"
+    - "{{ dg_hd_dolphin_archive_root }}"
+    - "{{ dg_hd_azahar_archive_root }}"
+
+- name: Check staged-only Henriko texture pack archives on NAS
+  ansible.builtin.stat:
+    path: "{{ item.stage_archive }}"
+    get_checksum: false
+  loop: "{{ dg_henriko_staged_only_packs | default([]) }}"
+  loop_control:
+    label: "{{ item.slug }} ({{ item.version }})"
+  register: _staged_only_stats
+
+- name: Stage missing Henriko texture pack archives from portal
+  ansible.builtin.get_url:
+    url: "{{ item.item.url }}"
+    dest: "{{ item.item.stage_archive }}"
+    checksum: "sha256:{{ item.item.sha256 }}"
+    mode: "0644"
+  loop: "{{ _staged_only_stats.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item.slug }} ({{ item.item.version }})"
+  when: not item.stat.exists
+
+- name: Link staged-only Azahar archives into citra-textures root
+  ansible.builtin.file:
+    src: "{{ item.stage_archive }}"
+    dest: "{{ item.link_archive }}"
+    state: link
+    force: true
+  loop: "{{ dg_henriko_staged_only_packs | default([]) | selectattr('link_archive', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.link_archive | basename }}"
+
+- name: Process each active HD texture pack
   ansible.builtin.include_tasks: per_pack.yml
   loop: "{{ dg_hd_texture_packs }}"
   loop_control:
     loop_var: pack
-    label: "{{ pack.slug }} ({{ pack.emu }})"
+    label: "{{ pack.slug }} ({{ pack.emu }} {{ pack.version | default('') }})"
+
+- name: Remove superseded Henriko texture pack archives and broken symlinks
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: "{{ dg_henriko_superseded_archives | default([]) }}"
+  loop_control:
+    label: "{{ item | basename }}"
 
 - name: Enable Azahar custom_textures + preload_textures
   # Flip the Azahar toggles only if at least one pack actually landed.

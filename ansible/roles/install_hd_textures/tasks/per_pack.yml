@@ -1,7 +1,36 @@
 ---
+- name: "{{ pack.slug }}: stat canonical staged archive"
+  ansible.builtin.stat:
+    path: "{{ pack.stage_archive }}"
+    get_checksum: false
+  register: _pack_stage_archive
+  when: pack.stage_archive is defined
+
+- name: "{{ pack.slug }}: download pinned Henriko archive when absent"
+  ansible.builtin.get_url:
+    url: "{{ pack.url }}"
+    dest: "{{ pack.stage_archive }}"
+    checksum: "sha256:{{ pack.sha256 }}"
+    mode: "0644"
+  when:
+    - pack.stage_archive is defined
+    - pack.url is defined
+    - not (_pack_stage_archive.stat.exists | default(false))
+
+- name: "{{ pack.slug }}: symlink staged archive into emulator archive root"
+  ansible.builtin.file:
+    src: "{{ pack.stage_archive }}"
+    dest: "{{ pack.archive }}"
+    state: link
+    force: true
+  when:
+    - pack.stage_archive is defined
+    - pack.stage_archive != pack.archive
+
 - name: "{{ pack.slug }}: stat archive"
   ansible.builtin.stat:
     path: "{{ pack.archive }}"
+    get_checksum: false
   register: _pack_archive
 
 - name: "{{ pack.slug }}: report skip when archive missing"
@@ -11,7 +40,7 @@
         {{ pack.archive }}
   when: not _pack_archive.stat.exists
 
-- name: "{{ pack.slug }}: resolve emulator-side paths"
+- name: "{{ pack.slug }}: resolve emulator-side paths and version marker"
   ansible.builtin.set_fact:
     _pack_extract_dir: >-
       {{
@@ -27,7 +56,26 @@
           dg_hd_azahar_textures_dir
         )
       }}
+    _pack_marker_name: >-
+      {{
+        (pack.version is defined)
+        | ternary('.dg-extracted-' ~ pack.version, '.dg-extracted')
+      }}
   when: _pack_archive.stat.exists
+
+- name: "{{ pack.slug }}: stat versioned extraction marker"
+  ansible.builtin.stat:
+    path: "{{ _pack_extract_dir }}/{{ _pack_marker_name }}"
+  register: _pack_marker
+  when: _pack_archive.stat.exists
+
+- name: "{{ pack.slug }}: clear superseded extract directory before re-extracting"
+  ansible.builtin.file:
+    path: "{{ _pack_extract_dir }}"
+    state: absent
+  when:
+    - _pack_archive.stat.exists
+    - not (_pack_marker.stat.exists | default(false))
 
 - name: "{{ pack.slug }}: ensure extract + emulator dirs exist"
   ansible.builtin.file:
@@ -37,12 +85,6 @@
   loop:
     - "{{ _pack_extract_dir | default('') }}"
     - "{{ _pack_emu_textures_dir | default('') }}"
-  when: _pack_archive.stat.exists
-
-- name: "{{ pack.slug }}: stat extraction marker"
-  ansible.builtin.stat:
-    path: "{{ _pack_extract_dir }}/.dg-extracted"
-  register: _pack_marker
   when: _pack_archive.stat.exists
 
 - name: "{{ pack.slug }}: extract texture subtree from archive"
@@ -57,16 +99,16 @@
       -d "{{ _pack_extract_dir }}"
   when:
     - _pack_archive.stat.exists
-    - not _pack_marker.stat.exists | default(false)
+    - not (_pack_marker.stat.exists | default(false))
 
-- name: "{{ pack.slug }}: write extraction marker"
+- name: "{{ pack.slug }}: write versioned extraction marker"
   ansible.builtin.file:
-    path: "{{ _pack_extract_dir }}/.dg-extracted"
+    path: "{{ _pack_extract_dir }}/{{ _pack_marker_name }}"
     state: touch
     mode: "0644"
   when:
     - _pack_archive.stat.exists
-    - not _pack_marker.stat.exists | default(false)
+    - not (_pack_marker.stat.exists | default(false))
 
 - name: "{{ pack.slug }}: locate each game_id directory in extract"
   ansible.builtin.find:

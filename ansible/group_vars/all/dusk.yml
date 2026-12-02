@@ -76,9 +76,17 @@ dg_dusk_supported_sha1:
 # release: the version-stamped marker re-triggers a clean re-extract
 # (the role wipes the old GZ2/ first). Skipped if no archive is staged.
 
-dg_dusk_textures_version: "4.0d"
-# Canonical download lives in the user's Henriko download folder.
+dg_dusk_textures_portal_name: "Twilight Princess 4K"
+dg_dusk_textures_portal_variant: "4K (Dusklight Version)"
+dg_dusk_textures_version: "v4.0d"
+dg_dusk_textures_portal_file: "TP_4K/ZTP 4K 4.0d (4K, PC Edition).zip"
+dg_dusk_textures_url: "https://download.henrikomagnifico.dev/TP_4K/ZTP%204K%204.0d%20%284K%2C%20PC%20Edition%29.zip"
+dg_dusk_textures_sha256: "f6fd6f868b1a87bd26f3b7a2a75a62e76dfb4df7b7c8deaf5022e8cc0ec3eb1a"
+# Canonical download lives in the user's Henriko download folder (AUTO-staged from portal).
 dg_dusk_textures_archive: "{{ dg_roms_final_root }}/PC/mods/Henrico Magnifico/ZTP 4K 4.0d (4K, PC Edition).zip"
+dg_dusk_ui_addon_url: "https://download.henrikomagnifico.dev/TP_4K/ADDONS/ZTP%204K%20XBOX%20%2B%20PS%20UI%20Buttons%20Addon%20%28PC%2C%20v1.0b%29.zip"
+dg_dusk_ui_addon_sha256: "a4c88f1557ab054061fa7046f58fd6d06d9f6da413323c72d0345e59443591da"
+dg_dusk_ui_addon_archive: "{{ dg_roms_final_root }}/PC/mods/Henrico Magnifico/ZTP 4K XBOX + PS UI Buttons Addon (PC, v1.0b).zip"
 
 # Per-user data dir the app scans for replacements. NOTE: the app
 # rebranded Dusk -> Dusklight and migrates its data dir on launch
@@ -89,4 +97,4 @@ dg_dusk_textures_root: "{{ dg_dusk_user_data_root }}/texture_replacements"
 # Version-stamped idempotency marker (beside GZ2/, not inside it).
 # Changing dg_dusk_textures_version changes this path, so the role
 # re-extracts the new pack and clears the old GZ2/.
-dg_dusk_textures_marker: "{{ dg_dusk_textures_root }}/.dg-ztp-{{ dg_dusk_textures_version }}"
+dg_dusk_textures_marker: "{{ dg_dusk_textures_root }}/.dg-ztp-{{ dg_dusk_textures_version | regex_replace('^v', '') }}"

@@ -146,6 +146,49 @@
 - name: Stat optional HD texture pack archive
   ansible.builtin.stat:
     path: "{{ dg_dusk_textures_archive }}"
+    get_checksum: false
+  register: _dusk_tex_archive_pre
+
+- name: Ensure Henriko Magnifico staging directory exists for Dusk
+  ansible.builtin.file:
+    path: "{{ dg_dusk_textures_archive | dirname }}"
+    state: directory
+    mode: "0755"
+  when:
+    - not _dusk_tex_archive_pre.stat.exists
+    - dg_dusk_textures_url | default('') | length > 0
+
+- name: Stage Dusk HD texture pack archive from Henriko portal when absent
+  ansible.builtin.get_url:
+    url: "{{ dg_dusk_textures_url }}"
+    dest: "{{ dg_dusk_textures_archive }}"
+    checksum: "sha256:{{ dg_dusk_textures_sha256 }}"
+    mode: "0644"
+  when:
+    - not _dusk_tex_archive_pre.stat.exists
+    - dg_dusk_textures_url | default('') | length > 0
+
+- name: Stat optional Dusk UI buttons addon archive
+  ansible.builtin.stat:
+    path: "{{ dg_dusk_ui_addon_archive }}"
+    get_checksum: false
+  register: _dusk_ui_addon_stat
+  when: dg_dusk_ui_addon_archive is defined
+
+- name: Stage Dusk UI buttons addon archive from Henriko portal when absent
+  ansible.builtin.get_url:
+    url: "{{ dg_dusk_ui_addon_url }}"
+    dest: "{{ dg_dusk_ui_addon_archive }}"
+    checksum: "sha256:{{ dg_dusk_ui_addon_sha256 }}"
+    mode: "0644"
+  when:
+    - dg_dusk_ui_addon_archive is defined
+    - not (_dusk_ui_addon_stat.stat.exists | default(false))
+
+- name: Stat optional HD texture pack archive after staging
+  ansible.builtin.stat:
+    path: "{{ dg_dusk_textures_archive }}"
+    get_checksum: false
   register: _dusk_tex_archive
 
 - name: Note when HD texture pack is not staged

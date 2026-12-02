@@ -19,60 +19,68 @@ Henriko ZTP "PC Edition" pack targets the Dusk PC port, not Dolphin.
 ansible-playbook install-hd-textures.yml
 ```
 
-## Source: Henriko Magnifico's Patreon
+## Source: Henriko Magnifico's Public Portal (AUTO)
 
-The Dolphin and Azahar packs this playbook expects are Henriko
-Magnifico's 4K AI-upscaled releases, distributed via his Patreon:
+All Henriko Magnifico 4K packs managed here are downloaded and SHA256-verified
+automatically from his public download portal:
 
-  https://www.patreon.com/cw/henrikomagnifico
+  https://portal.henrikomagnifico.dev/  (`https://download.henrikomagnifico.dev`)
 
-The free tier ships older revisions; the paid tiers ship the latest
-revisions and access to the WIP packs. The archives are large
-(1–5 GB each) and ship as Windows-portable emulator installs — the
-texture subtree is buried under `<wrapper>/(User/)?Load/Textures/<id>/`
-and the rest of the zip is a redistributed Citra/Dolphin binary we
-don't need on Linux. The role's `unzip_pattern` extracts only the
-texture subtree.
+(Early-access releases remain locked on
+[Patreon](https://www.patreon.com/cw/henrikomagnifico) until their public unlock
+date; `python3 scripts/check-henriko-textures.py` notes early-access versions
+informationally and flags `OUTDATED` or `NEW_PACK` as soon as a public release
+lands.)
 
-To add a pack: download the zip from Patreon, drop it at the
-configured `archive:` path on the NAS (see `dg_hd_texture_packs` in
-`ansible/group_vars/all/hd_textures.yml`), re-run the playbook.
+Canonical archives are staged in `{{ dg_roms_final_root }}/PC/mods/Henrico Magnifico/`
+(`dg_henriko_mods_dir`) and symlinked into `{{ dg_hd_dolphin_archive_root }}` /
+`{{ dg_hd_azahar_archive_root }}`. Most archives bundle a Windows-portable
+emulator wrapper around `(User/)?Load/Textures/<id>/`; the role's
+`unzip_pattern` extracts only the texture subtree into
+`extracted/<slug>/` with a versioned `.dg-extracted-<version>` marker.
 
 ## Storage model
 
 ```
 NAS (canonical):
-  /mnt/terachad/Emulators/HD-textures/dolphin-textures/
-    *.zip                                  ← source archives from Patreon
+  {{ dg_roms_final_root }}/PC/mods/Henrico Magnifico/
+    *.zip                                  ← SHA256-verified portal archives (AUTO)
+  {{ dg_external_games_root }}/HD-textures/dolphin-textures/
+    *.zip                                  ← symlinks to canonical archives above
     extracted/<pack-slug>/                 ← unpacked texture tree (NAS-resident)
-      <wrapper-dir>/Load/Textures/<GAMEID>/...
-  /mnt/terachad/Emulators/HD-textures/citra-textures/
-    *.zip
-    extracted/<pack-slug>/
-      <wrapper-dir>/load/textures/<TITLEID>/...
+      .dg-extracted-<version>
+      <wrapper-dir>/(User/)?Load/Textures/<GAMEID>/...
+  {{ dg_external_games_root }}/HD-textures/citra-textures/
+    *.zip                                  ← symlinks to canonical 3DS archives
 
 Box (inside the distrobox):
   ~/.local/share/dolphin-emu/Load/Textures/<GAMEID>  → symlink to NAS
-  ~/.local/share/azahar-emu/load/textures/<TITLEID>  → symlink to NAS
+  ~/.local/share/azahar-emu/load/textures/<TITLEID>  → symlink to NAS (currently disabled)
 ```
 
-Symlinks (rather than copies) keep ~16 GB of texture data off the
+Symlinks (rather than copies) keep multi-GB texture data off the
 NVMe; the kernel page cache absorbs the NFS read latency after the
 first time each texture is touched.
 
 ## Per-pack catalog
 
-| Pack | Emulator | Game IDs |
-|---|---|---|
-| Luigi's Mansion 4K 1.1.0b | Dolphin | `GLM` |
-| Super Mario Sunshine 4K 2.0c | Dolphin | `GMS` |
-| Skyward Sword 4K 1.0.5 | Dolphin | `SOU` |
-| Wind Waker 4K 1.0.0d | Dolphin | `GZL` |
-| A Link Between Worlds 4K 2.0b | Azahar (disabled) | `00040000000EC200`, `EC300`, `EC400` |
-| Majora's Mask 3D 4K 3.0b-1 | Azahar (disabled) | `00040000000D6E00`, `0004000000125500`, `125600` |
-| Ocarina of Time 3D 4K 4.0 | Azahar (disabled) | `0004000000033400`, `033500`, `033600` |
-| Super Mario 3D Land 4K 1.2.0b | Azahar (disabled) | `0004000000053F00`, `054000` |
-| Super Mario Eclipse HD v5.0.0 † | Dolphin | `GMSE04` |
+| Pack | Version | Target | Game IDs |
+|---|---|---|---|
+| Luigi's Mansion 4K | `v1.1.0b` | Dolphin | `GLM` |
+| Super Mario Sunshine 4K | `v2.0c` | Dolphin | `GMS` |
+| Skyward Sword 4K (Dolphin Version) | `v1.1.0` | Dolphin | `SOU` |
+| Wind Waker 4K | `v1.0.0d` | Dolphin | `GZL` |
+| Twilight Princess 4K (Dolphin Edition) | `v4.0d` | Dolphin | `GZ2` |
+| Pikmin 4K | `v2.0a` | Dolphin | `GPI` |
+| Pikmin 2 4K | `v1.5.0a` | Dolphin | `GPV` |
+| Wii Sports 4K | `v1.0.1b` | Dolphin | `RSP` |
+| Twilight Princess 4K (Dusklight PC Edition) | `v4.0d` | Dusklight (`install-dusk.yml`) | `GZ2` |
+| Ocarina of Time 3D 4K | `v5.0a` | Staged on NAS (Azahar disabled; `v6.0d` in early access) | `0004000000033400`, `033500`, `033600` |
+| Majora's Mask 3D 4K | `v3.0b` | Staged on NAS (Azahar disabled) | `00040000000D6E00`, `0004000000125500`, `125600` |
+| A Link Between Worlds 4K | `v2.0b` | Staged on NAS (Azahar disabled) | `00040000000EC200`, `EC300`, `EC400` |
+| Super Mario 3D Land 4K | `v1.2.0b` | Staged on NAS (Azahar disabled) | `0004000000053F00`, `054000` |
+| Skyward Sword 4K (Switch SS HD) | `v1.1.0c` | Staged on NAS (Ryujinx `tex2d_` fork format) | `01002DA013484000` |
+| Super Mario Eclipse HD v5.0.0 † | `v5.0.0` | Dolphin (manual NAS extract) | `GMSE04` |
 
 † Not from Henriko's Patreon — this one is the community
 `iZePlayzYT/SuperMarioEclipse-TexturePacks` v5.0.0 (9.2 GB Dropbox download),
@@ -150,22 +158,27 @@ The Super Mario 3D Land pack is small enough (161 MB) that
 preload would work fine for it, but the role uses one global setting
 across all Azahar packs.
 
-## Idempotency
+## Idempotency & Update Checks
 
-- Extraction skipped per-pack when `<pack-extract-dir>/.dg-extracted`
-  exists — the marker is touched after a successful first extract.
+- Extraction is skipped per-pack when `<pack-extract-dir>/.dg-extracted-<version>`
+  exists. Bumping `version` in `hd_textures.yml` wipes the old `<pack-extract-dir>`
+  and re-extracts the new archive cleanly.
 - Symlinks use `state: link, force: true` — Ansible only marks them
   changed when the target actually differs.
 - Azahar's `ini_file` calls use `no_extra_spaces: true` so re-runs
   don't churn the file fighting against Qt's no-spaces format.
+- Run `python3 scripts/check-henriko-textures.py` during routine box updates to
+  detect newly published versions or packs on `portal.henrikomagnifico.dev`.
 
 ## Known issue — Henriko's Azahar packs don't load (DISABLED)
 
-The four Azahar packs (OoT3D 4.0, MM3D 3.0b, ALBW 2.0b, SM3DL 1.2.0b)
-do **not** replace textures on this box, so they are now **disabled**
-in `group_vars/all/hd_textures.yml` (commented out of
-`dg_hd_texture_packs`). The live symlinks were removed and
-`custom_textures` was set back to `false` on 2026-08-12.
+The four Azahar packs (OoT3D 5.0a, MM3D 3.0b, ALBW 2.0b, SM3DL 1.2.0b)
+do **not** replace textures on this box, so they remain in
+`dg_henriko_staged_only_packs` in `group_vars/all/hd_textures.yml` (staged on
+the NAS and monitored by `check-henriko-textures.py`, but not linked into
+Azahar). The live symlinks were removed and
+`custom_textures` was set back to `false` on 2026-08-12 (and `pack.json` in
+`OOT3D 4K 5.0a` still ships `"use_new_hash": false`).
 
 **Re-verified 2026-08-12 on Azahar 2125.1.3** (user launched OoT3D EUR
 and MM3D EUR — screenshot showed vanilla, low-res rendering). The log

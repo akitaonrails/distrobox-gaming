@@ -51,6 +51,7 @@ desktop-file-validate ../config/desktop/rendered/*.desktop
 ../scripts/check-pc-layout.sh "$DG_PC_ROOT"  # after any PC install: flag unfiled PC-root entries
 ../scripts/check-ogm-coverage.sh           # after any game install: ogm marker/metadata coverage
 ../scripts/check-launcher-wrappers.sh "$DG_BOX_HOME/bin" "$DG_DESKTOP_RENDER_DIR"  # wine launchers must be boxed
+python3 ../scripts/check-henriko-textures.py  # during update sweeps: check portal.henrikomagnifico.dev for new 4K packs
 ```
 
 **After every box package update** (`pacman -Syu` in the box), run
@@ -235,6 +236,24 @@ recommendations, and controller fixes. Compare them with our role and current
 chosen settings and any important limitations in the game's page. Verify the
 focused install and its second-run idempotence. A version bump alone does not
 finish a release update.
+
+## Henriko Magnifico Texture Pack Updates
+
+Every routine update sweep must also run `python3 scripts/check-henriko-textures.py`
+to check [portal.henrikomagnifico.dev](https://portal.henrikomagnifico.dev/)
+(`https://download.henrikomagnifico.dev`) against our SHA256-pinned 4K texture
+packs in `ansible/group_vars/all/hd_textures.yml` (`dg_hd_texture_packs` and
+`dg_henriko_staged_only_packs`) and `ansible/group_vars/all/dusk.yml`
+(`dg_dusk_textures_*`):
+
+- When `OUTDATED` or `NEW_PACK` is reported, read the linked changelog on
+  `henrikomagnifico.com` (checking for layout changes, add-ons, or 3DS
+  `pack.json` `"use_new_hash": true` updates that would let Azahar packs be
+  re-enabled).
+- Update `version`, `portal_file`, `url`, and `sha256` in `group_vars`, add the
+  replaced archive to `dg_henriko_superseded_archives`, stage the canonical zip
+  in `ROMS_FINAL/PC/mods/Henrico Magnifico/`, and run `install-hd-textures.yml`
+  and/or `install-dusk.yml` (plus a second run for `changed=0` idempotence).
 
 ## Gamepad: Always Supported (every install)
 

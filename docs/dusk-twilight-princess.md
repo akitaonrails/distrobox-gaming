@@ -13,7 +13,7 @@ image.
 This entry is **optional** — not in `site.yml`. Run it explicitly:
 
 ```sh
-cd /mnt/data/Projects/distrobox-gaming/ansible
+cd ansible
 ansible-playbook install-dusk.yml
 ```
 
@@ -94,8 +94,13 @@ GameCube game ID. The active pack is **Henriko Magnifico's ZTP 4K
 Characters/Bosses/Link/UI/Universal (1,381 surfaces; ~1,300 overlap the
 old 3.0c, +81 new, mip chains dropped for the GPU to regenerate).
 
-Point `dg_dusk_textures_archive` (in `ansible/group_vars/all/dusk.yml`)
-at the zip and set `dg_dusk_textures_version` to a matching tag, then:
+`dg_dusk_textures_archive` (in `ansible/group_vars/all/dusk.yml`) is
+automatically downloaded and SHA256-verified from
+[portal.henrikomagnifico.dev](https://portal.henrikomagnifico.dev/) into
+`ROMS_FINAL/PC/mods/Henrico Magnifico/` (alongside the optional `ZTP 4K XBOX +
+PS UI Buttons Addon (PC, v1.0b).zip`), and `dg_dusk_textures_version` (`v4.0d`)
+is checked during routine sweeps by `python3 scripts/check-henriko-textures.py`.
+Running:
 
 ```
 ansible-playbook install-dusk.yml

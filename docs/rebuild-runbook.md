@@ -244,6 +244,15 @@ scripts/check-emulator-updates.sh                      # rpcs3, xemu
 #    running the focused install playbook. REVIEW means a moving Git ref or
 #    latest-release installer has no comparable release pin; inspect it too.
 python3 scripts/check-github-game-updates.py             # run from repo root
+
+# 6. Henriko Magnifico 4K HD texture packs (https://portal.henrikomagnifico.dev/) — report-only.
+#    Compares public versions on the portal against ansible/group_vars/all/{hd_textures,dusk}.yml
+#    and flags OUTDATED packs or brand-new NEW_PACK entries. When flagged, update the version,
+#    portal_file, and sha256 in group_vars (adding old archives to dg_henriko_superseded_archives),
+#    then run the focused playbooks to stage on NAS and refresh extracts/symlinks:
+python3 scripts/check-henriko-textures.py                # run from repo root
+(cd ansible && ansible-playbook install-hd-textures.yml) # when Dolphin / staged packs update
+(cd ansible && ansible-playbook install-dusk.yml)        # when Twilight Princess Dusklight updates
 ```
 
 Note: `refresh-shadps4.yml` bundles the shadPS4 config seed, whose "is shadPS4
