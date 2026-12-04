@@ -103,6 +103,12 @@
         'installed ' in _nintendo_host_launchers.stdout or
         'removed stale ' in _nintendo_host_launchers.stdout
 
+    - name: Remove superseded local Nintendo arcade launcher directories
+      ansible.builtin.file:
+        path: "{{ dg_nintendo_root }}/NintendoArcadeLauncher-{{ item }}-linux-x86_64"
+        state: absent
+      loop: "{{ dg_nintendo_retired_versions | default([]) }}"
+
     - name: Report
       ansible.builtin.debug:
         msg: >-

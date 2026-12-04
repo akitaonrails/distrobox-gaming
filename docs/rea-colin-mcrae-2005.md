@@ -14,19 +14,17 @@ cd ansible && ansible-playbook install-rea-colin-mcrae-2005.yml
 
 | | |
 |---|---|
-| Release | `v0.2.2`, `CMR2005Launcher-v0.2.2-x86_64.AppImage` (SHA256 pinned; archived in `ROMS_FINAL/PC/releases/`) |
+| Release | `v0.6.3`, `CMR2005Launcher-v0.6.3-x86_64.AppImage` (SHA256 pinned; archived in `ROMS_FINAL/PC/releases/`) |
 | Owned source | `ROMS_FINAL/PC/games/Colin-McRae-Rally-2005_Win_EN-FR-DE-IT-ES_DRM-Free` — the **GOG v1.1 offline installer** (`setup_colin2005.exe` sha256 `690a5e3f…` + `setup_colin2005-{1,2}.bin`). Retail DVD (StarForce) is **not** supported. |
 | AppImage | `tools/rea-colin-mcrae-2005/` |
 | Prefix + private runtime | `~/.local/share/cmr2005-launcher/prefix` (the launcher's own default; `CMR2005_PREFIX` can override) |
 | Launcher | `bin/rea-colin-mcrae-2005` → AppImage: settings window, then play |
 | Entry | Walker **Colin McRae Rally 2005 (REA)** |
 
-v0.2.2 adds Windows executable metadata and changes the private game copy to
-load `rea_close_hook.dll` itself, avoiding a live-process hook. Upstream says
-closing the window or using the game's Exit still quits, while Alt+F4 works
-when the mouse moves because the game captures the keyboard. The existing
-4K, graphics and pad profile stays appropriate. The verified AppImage is
-staged on the NAS before being copied to its local executable path.
+v0.6.3 upgrades bundled DXVK (`x32/d3d9.dll`) to `v3.2` and fixes right-trigger
+acceleration on XInput controllers (`Xidi.ini` now maps `TriggerRT = Axis(RotY,
+-)` and `TriggerLT = Axis(RotY, +)` with bidirectional slot-6 calibration seeded
+in `saves\OPTIONS`, auto-upgrading untouched `0.6.0`–`0.6.2` pad records).
 
 ## What the launcher handles
 
@@ -57,21 +55,24 @@ built in:
   stops with "Adapter has no modes" otherwise). On this box gamescope + DP-1
   (landscape 4K) is the normal path.
 
-## Gamepad
+## Gamepad & Wheels
 
-The launcher adds nothing for the pad — **the game reads it itself**. Set the
-8BitDo up once in the game's own **Options → Controllers**: choose the pad,
-then the buttons and the steering/pedal axes. Upstream confirms a gamepad set
-up this way played a full stage on Linux. (There is no `controller` key in
-`launcher.cfg`; the game owns the mapping.)
+Bundled **Xidi 5.0.0** (`controller = on`, default) presents XInput controllers
+with left-stick steering, independent analogue triggers on `RotY` (both pedals
+at once works), **Start** mapped to pause (`Escape`), and dual-motor vibration
+seeded at 80% in `saves\OPTIONS` once the game has created its options file.
+Bundled `rea_dinput.dll` also provides a 540°-default virtual wheel + FFB layer
+(`wheel = auto|on|off`).
 
 ## Settings and saves
 
 `launcher.cfg` lives in the prefix at
 `…/AppData/Local/CMR2005Launcher/launcher.cfg`; the role seeds `game`,
-`resolution`, `fps_limit` and `vsync` once (`force: false`) and only keeps the
-`game =` path in sync afterward. Keys: `game`, `look`, `resolution`,
-`fps_limit`, `vsync`, `runtime` (each also a `--flag`). Change the resolution in
+`resolution = 3840x2160`, `fps_limit = 60` (upstream's cap for steady
+frame-rate-timed driver animations), `vsync = on`, `advanced_particles = on`
+(`FORCEHT`), and `controller = on` once (`force: false`, preserving existing
+configs) and only keeps the `game =` path in sync afterward. Change the
+resolution in
 the launcher, not the game — it is rewritten on every start from the look
 (pick the **Original** look to keep an in-game resolution instead).
 

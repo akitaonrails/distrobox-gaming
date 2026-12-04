@@ -20,7 +20,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 DESKTOP_DIR = ROOT / "config/desktop/rendered"
 VARS_DIR = ROOT / "ansible/group_vars/all"
-GAME_CATEGORIES = {"port", "decomp", "recomp", "fangame", "wine", "arcade"}
+GAME_CATEGORIES = {"port", "decomp", "recomp", "fangame", "wine", "arcade", "launcher"}
 
 # Installs the sweep cannot compare against a release tag, and why. Keeping
 # them visible (instead of dropping them) documents the intent.
@@ -115,6 +115,19 @@ PIN_VARS = {
     "nightfire-recomp": ("nightfire_recomp.yml", "dg_nf_version"),
     "rea-colin-mcrae": ("rea_colin_mcrae.yml", "dg_cmr1_version"),
     "rea-colin-mcrae-recomp": ("rea_colin_mcrae_recomp.yml", "dg_cmr_recomp_version"),
+    "rea-colin-mcrae-3": ("rea_colin_mcrae_3.yml", "dg_cmr3_version"),
+    "rea-colin-mcrae-4": ("rea_colin_mcrae_4.yml", "dg_cmr4_version"),
+    "rea-colin-mcrae-2005": ("rea_colin_mcrae_2005.yml", "dg_cmr2005_version"),
+    "rea-dirt": ("rea_dirt.yml", "dg_dirt_version"),
+    "rea-dirt-rally": ("rea_dirt_rally.yml", "dg_dirtrally_version"),
+    "rea-outrun-2006": ("rea_outrun_2006.yml", "dg_or2006_version"),
+    "rea-screamer": ("rea_screamer.yml", "dg_screamer_rea_version"),
+    "rea-sega-rally-revo": ("rea_sega_rally_revo.yml", "dg_srr_version"),
+    "gaming-rad-mobile": ("rea_rad_mobile.yml", "dg_radm_version"),
+    "gaming-initiald": ("rea_initiald.yml", "dg_initiald_version"),
+    "gaming-nintendo-arcade": ("rea_nintendo.yml", "dg_nintendo_version"),
+    "gaming-sega-racing": ("rea_sega.yml", "dg_sega_version"),
+    "gaming-wangan": ("rea_wangan.yml", "dg_wangan_version"),
     "daytona-recomp": ("daytona_recomp.yml", "dg_daytona_recomp_version"),
     "gt6-recomp": ("gt6_recomp.yml", "dg_gt6_recomp_version"),
     "r4-remix": ("r4_remix.yml", "dg_r4_remix_version"),

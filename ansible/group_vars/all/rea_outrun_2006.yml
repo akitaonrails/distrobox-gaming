@@ -10,10 +10,10 @@
 # nightly OutRun2006Tweaks CI build). See docs/rea-outrun-2006.md.
 
 dg_or2006_repo: akitaonrails/rea-outrun-2006
-dg_or2006_version: v0.4.1
+dg_or2006_version: v0.5.4
 dg_or2006_asset_name: "OutRunLauncher-{{ dg_or2006_version }}-x86_64.AppImage"
 dg_or2006_asset_url: "https://github.com/{{ dg_or2006_repo }}/releases/download/{{ dg_or2006_version }}/{{ dg_or2006_asset_name }}"
-dg_or2006_asset_sha256: c3b7003cf122a98de8908580ed7fd5ad324a273a489ae413336b117a4f8ec6e5
+dg_or2006_asset_sha256: d7101781f8f62e799b90c1dde40d06f3990b23bb48f0a07416b7d6dc3c9b532c
 
 # The owned source: a clean install with OR2006C2C.exe next to the game's data
 # folders (Stage/, Media/, Sound/, SaveGame/ …), staged under ROMS_FINAL/PC/

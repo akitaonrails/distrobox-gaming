@@ -1,7 +1,7 @@
 # REA Colin McRae Rally 1 launcher. The owned 1998 PC install is read only.
-dg_cmr1_version: v0.11.0
+dg_cmr1_version: v0.11.2
 dg_cmr1_url: "https://github.com/akitaonrails/rea-colin-mcrae/releases/download/{{ dg_cmr1_version }}/CMRLauncher-{{ dg_cmr1_version }}.zip"
-dg_cmr1_sha256: f774e037617d0bd15143468cf174794692bea5c27b94ae4472d820b45dbfbfce
+dg_cmr1_sha256: 3e72b7f79342e0358e24eb714e0aade8329ddcdfb0dbb906efd90df5cf18c05d
 dg_cmr1_archive: "{{ dg_roms_final_root }}/PC/releases/CMRLauncher-{{ dg_cmr1_version }}.zip"
 dg_cmr1_source_dir: "{{ dg_roms_final_root }}/PC/games/CMRally"
 dg_cmr1_rally_sha256: 46500c8e22ce3e943b6855eca63ae9288261162347ca76fa36cad77cbb19c0bb
@@ -31,6 +31,8 @@ dg_cmr1_superseded_versions:
   - v0.10.5
   - v0.10.6
   - v0.10.7
+  - v0.11.0
+  - v0.11.1
 # Pack 3 changed image bytes without changing pack.txt, which is the upstream
 # cache key. Refresh this exact generated BMP cache once for the v0.6 upgrade.
 dg_cmr1_hd_pack_cache_id: 1930b65577384147

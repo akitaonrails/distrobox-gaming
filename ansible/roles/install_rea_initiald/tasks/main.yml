@@ -138,6 +138,12 @@
         'installed ' in _initiald_host_launchers.stdout or
         'removed stale ' in _initiald_host_launchers.stdout
 
+    - name: Remove superseded local Initial D launcher directories
+      ansible.builtin.file:
+        path: "{{ dg_initiald_root }}/InitialDLauncher-{{ item }}-linux-x86_64"
+        state: absent
+      loop: "{{ dg_initiald_retired_versions | default([]) }}"
+
     - name: Report
       ansible.builtin.debug:
         msg: >-

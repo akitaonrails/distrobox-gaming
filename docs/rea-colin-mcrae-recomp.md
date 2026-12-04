@@ -16,7 +16,7 @@ cd ansible && ansible-playbook install-rea-colin-mcrae-recomp.yml
 
 | Item | Path / Value |
 | --- | --- |
-| Release | `v0.1.9` (`Colin-McRae-Rally-Modern-v0.1.9-x86_64.AppImage`, SHA256-pinned in `ansible/group_vars/all/rea_colin_mcrae_recomp.yml`, staged in `ROMS_FINAL/PC/releases/`) |
+| Release | `v0.1.10` (`Colin-McRae-Rally-Modern-v0.1.10-x86_64.AppImage`, SHA256-pinned in `ansible/group_vars/all/rea_colin_mcrae_recomp.yml`, staged in `ROMS_FINAL/PC/releases/`) |
 | Owned source | `ROMS_FINAL/PC/games/CMRally` (`Rally.exe` SHA256 `46500c8e…`, read-only) |
 | Install root | `{{ dg_box_home }}/tools/rea-colin-mcrae-recomp/` |
 | Imported runtime data | `{{ dg_box_home }}/tools/rea-colin-mcrae-recomp/runtime-data/installed-eu-derived-assets-v2/` plus all 11 sibling `official-eu-*` executable-backed table stores |
@@ -64,7 +64,12 @@ Both gamepad and keyboard remain active simultaneously in menus and on stage
 - **Driving**: Left Stick / D-Pad to steer, `RT` accelerate, `LT` brake/reverse,
   `B` handbrake, `RB`/`LB` shift up/down, `Y` camera, `Start`/`Back` pause
 
-## v0.1.9 Highlights
+## v0.1.9–v0.1.10 Highlights
+
+- **Budget CD re-release import (`v0.1.10`)**: `cmr-assets` ignores publisher
+  readme/help extras (`ini/English/ReadMe.hlp`, `.cnt`, `.gid`) and benign OS
+  folder metadata (`Thumbs.db`, `desktop.ini`, `.DS_Store`) while keeping strict
+  SHA-256 verification on `Rally.exe` and all 5,162 game assets.
 
 - **3D cockpit interiors (Camera Mode 3)**: Renders `Interiors/*.C3D` driver-seat
   cockpits across all 14 cars with animated steering wheel, RHD/LHD driver arms,

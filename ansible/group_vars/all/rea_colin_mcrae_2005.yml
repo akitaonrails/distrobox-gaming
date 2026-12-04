@@ -13,10 +13,10 @@
 # See docs/rea-colin-mcrae-2005.md.
 
 dg_cmr2005_repo: akitaonrails/rea-colin-mcrae-2005
-dg_cmr2005_version: v0.6.2
+dg_cmr2005_version: v0.6.3
 dg_cmr2005_asset_name: "CMR2005Launcher-{{ dg_cmr2005_version }}-x86_64.AppImage"
 dg_cmr2005_asset_url: "https://github.com/{{ dg_cmr2005_repo }}/releases/download/{{ dg_cmr2005_version }}/{{ dg_cmr2005_asset_name }}"
-dg_cmr2005_asset_sha256: f008069c7111e5ff53c65cf0c38753682042b954161ea91491632d7f0b00bdc4
+dg_cmr2005_asset_sha256: c02be8e92e04919a7fd8280ad6cd5e8250ffb1db9173eaf91117dd4ecff3555e
 
 # The owned source: the GOG DRM-free offline installer (version 1.1) — the
 # three parts setup_colin2005.exe + setup_colin2005-{1,2}.bin. The launcher
@@ -48,17 +48,19 @@ dg_cmr2005_saves_dir: "{{ dg_cmr2005_settings_dir }}/saves"
 dg_cmr2005_bs: '\'
 dg_cmr2005_win_source: "Z:{{ dg_cmr2005_source_dir | replace('/', dg_cmr2005_bs) }}"
 
-# Graphics baseline (the "Graphics: Always Max Out" ceiling). resolution
-# 3840x2160 is 16:9, which gives the game's WIDESCREENDISPLAY widescreen view
-# at native 4K on DP-1 (the Widescreen look's largest-16:9-that-fits, pinned
-# explicitly so a headless --play does not depend on screen detection). vsync
-# on, and fps_limit off — this 2004 game on the RTX runs far above 60 under
-# DXVK, so the cap stays uncapped. (CMR2005 has no controller key: the game
-# reads the pad itself; it is set up once in the game's own Options menu.)
+# Graphics & gamepad baseline (the "Graphics: Always Max Out" ceiling).
+# resolution 3840x2160 is 16:9, which gives the game's WIDESCREENDISPLAY
+# widescreen view at native 4K on DP-1. fps_limit 60 keeps the game's
+# frame-rate-timed driver animations steady (upstream recommendation; existing
+# launcher.cfg files are preserved via force: false). advanced_particles on
+# unlocks the Hyper-Threading dust/gravel/snow spray (`FORCEHT`), and controller
+# on enables bundled Xidi 5.0.0 with independent RotY triggers and 80% vibration.
 dg_cmr2005_settings:
   resolution: 3840x2160
-  fps_limit: "off"
+  fps_limit: 60
   vsync: "on"
+  advanced_particles: "on"
+  controller: "on"
 
 # Retire the dead-end experiment Wine prefixes from the earlier (failed)
 # pc-racing attempts (colin-mcrae-rally-2005-*: ge826, wow64, pol320,

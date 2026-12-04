@@ -5,7 +5,7 @@ replaces our older Wine setup. The role uses the original PC game in
 `{{ dg_cmr1_source_dir }}` without modifying it. This machine has the supported
 European v1.5 fan-pack `Rally.exe` (SHA256
 `46500c8e22ce3e943b6855eca63ae9288261162347ca76fa36cad77cbb19c0bb`).
-The REA launcher v0.11.0 ZIP is pinned by SHA256 and staged in
+The REA launcher v0.11.2 ZIP is pinned by SHA256 and staged in
 `ROMS_FINAL/PC/releases/`. Future updates come from this GitHub repository.
 v0.5.1 fixes a post-stage crash with this exact community-patched executable
 and applies fixes F20–F27 to it, including the depth-buffer and HD-art fixes.
@@ -53,6 +53,13 @@ D-pad axis noise out of **Button Setup** driving-button prompts (`F28`, `F7`).
 Choosing `--look original` (`look = original`) now keeps 1998 button order and
 disables trigger/road rumble unless overridden; our managed Enhanced 4K/120 FPS
 and `buttons = modern` profile is unchanged.
+
+v0.11.1–v0.11.2 (`rea-launcher-sdk v0.12.9`) enable Per-Monitor-V2 DPI
+awareness and re-apply `F15`'s `HKCU` registry redirect at the start of
+`WinMain` so high-DPI and `ShimEng` setups keep menus fullscreen, switch
+`dgVoodoo.conf` to normal fullscreen (`FullscreenAttributes` unset) with
+`[DirectXExt] ExtraEnumeratedResolutions` for dual-monitor and non-60 Hz
+desktops, and log the full SHA-256 of unrecognized `Rally.exe` builds.
 
 Run `ansible-playbook install-rea-colin-mcrae.yml` from `ansible/`. The role
 checks the game hash, installs the launcher in its own directory and Wine

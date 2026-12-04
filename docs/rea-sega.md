@@ -12,8 +12,8 @@ cd ansible && ansible-playbook install-rea-sega.yml   # or site.yml --tags rea_s
 
 | | |
 |---|---|
-| Release | `v0.2.0` Linux tarball (731 MB, SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
-| Install | `tools/rea-sega/SegaRacingLauncher-0.2.0-linux-x86_64/` |
+| Release | `v0.7.7` Linux tarball (747 MB, SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
+| Install | `tools/rea-sega/SegaRacingLauncher-0.7.7-linux-x86_64/` |
 | Data | `~/.local/share/rea-sega/` — `launcher.cfg`, `settings/`, `runtimes/` saves/logs, Wine prefix |
 | Library | `EmuDeck/roms_rare/TeknoParrot` |
 | BIOS | `EmuDeck/Emulation/bios` (F355's `dc/f355bios.zip`, Chihiro files) |
@@ -36,7 +36,10 @@ its two boards find each other.
 
 ## Settings
 
-Per-game settings live in `~/.local/share/rea-sega/settings/<game>.cfg`. The
+Per-game settings live in `~/.local/share/rea-sega/settings/<game>.cfg` (bundled
+Linux Wine runner `GE-Proton11-16`, with bounded 64 KiB PCP threads for SEGA
+Racing Classic, `WAL_DRIVES` cabinet drive redirection, and `wal_ringedge`
+`HeapAlloc` zeroing + `WAL_RINGEDGE_MAX_FPS` pacing in v0.7.6–v0.7.7). The
 launcher offers Look (original / recommended / steam_deck), game render size,
 output size, FSR/NIS/linear/nearest upscaling, sharpness, fullscreen, steering
 lock (270° default), force feedback and stick dead zone. Pads: left stick

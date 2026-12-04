@@ -3,7 +3,9 @@
 [akitaonrails/rea-teknoparrot-wangan-series](https://github.com/akitaonrails/rea-teknoparrot-wangan-series)
 is one hub for the Wangan Midnight arcade games. It uses no TeknoParrot:
 OpenParrot / OpenParrot_WMMT run the ES3B titles, WanganArcadeLoader the N2
-titles natively, and the package bundles Wine/DXVK for the Windows-built games.
+titles natively, and the package bundles Wine 11.23 (WoW64) + DXVK 3.2 for the
+Windows-built games (with `rea-launcher-sdk v0.12.8` close-hang teardown
+protection).
 Your dumps stay untouched.
 
 ```sh
@@ -12,8 +14,8 @@ cd ansible && ansible-playbook install-rea-wangan.yml   # or site.yml --tags rea
 
 | | |
 |---|---|
-| Release | `v0.2.0` Linux tarball (271 MB, SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
-| Install | `tools/rea-wangan/WanganLauncher-0.2.0-linux-x86_64/` |
+| Release | `v0.7.8` Linux tarball (259 MB, SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
+| Install | `tools/rea-wangan/WanganLauncher-0.7.8-linux-x86_64/` |
 | Data | `~/.local/share/rea-wangan/` — `launcher.cfg`, `settings/`, `runtimes/` saves, Wine prefix |
 | Library | `EmuDeck/roms_rare/TeknoParrot` |
 | Launcher | `bin/wangan`; entry **Wangan Midnight · Arcade Series** |

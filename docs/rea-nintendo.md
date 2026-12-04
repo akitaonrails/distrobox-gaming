@@ -12,8 +12,8 @@ cd ansible && ansible-playbook install-rea-nintendo.yml   # or site.yml --tags r
 
 | | |
 |---|---|
-| Release | `v0.1.0` Linux tarball (614 MB, SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
-| Install | `tools/rea-nintendo/NintendoArcadeLauncher-0.1.0-linux-x86_64/` |
+| Release | `v0.5.7` Linux tarball (616 MB, SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
+| Install | `tools/rea-nintendo/NintendoArcadeLauncher-0.5.7-linux-x86_64/` |
 | Data | `~/.local/share/rea-nintendo/` — `launcher.cfg`, `settings/`, `runtimes/` (Dolphin user folder/saves, WAL Wine prefix) |
 | Library | `EmuDeck/roms_rare/TeknoParrot` |
 | Launcher | `bin/nintendo-arcade`; entry **Nintendo Arcade · REA** |
@@ -24,8 +24,8 @@ cd ansible && ansible-playbook install-rea-nintendo.yml   # or site.yml --tags r
 
 - **F-Zero AX Monster Ride** (Japan, SBHA6W) — Dolphin 2609b
 - **Mario Kart Arcade GP 2** (MK21 Ver. A) — Dolphin 2609b
-- **Mario Kart Arcade GP DX** (1.18.16 English mod) — windowsarcadeloader
-- **Luigi's Mansion Arcade** (SDCF) — windowsarcadeloader
+- **Mario Kart Arcade GP DX** (1.18.16 English mod) — windowsarcadeloader (`GE-Proton11-16`, `WAL_DRIVES` in-process cabinet drive redirection)
+- **Luigi's Mansion Arcade** (SDCF) — windowsarcadeloader (`GE-Proton11-16`, `WAL_DRIVES`)
 
 Each is identified by its disc image or program hash. The hub shows "starts;
 not yet raced through the launcher" until a run is recorded, which is the

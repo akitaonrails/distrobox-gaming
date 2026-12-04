@@ -13,8 +13,8 @@ cd ansible && ansible-playbook install-rea-initiald.yml   # or site.yml --tags r
 
 | | |
 |---|---|
-| Release | `v0.1.1` Linux tarball (602 MB, SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
-| Install | `tools/rea-initiald/InitialDLauncher-0.1.1-linux-x86_64/` (hub, components, patches, scripts) |
+| Release | `v0.6.11` Linux tarball (605 MB, SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
+| Install | `tools/rea-initiald/InitialDLauncher-0.6.11-linux-x86_64/` (hub, components, patches, scripts) |
 | Data | `~/.local/share/rea-initiald/` — `launcher.cfg`, `settings/<game>.cfg`, `runtimes/<game>` saves, WAL prefix |
 | Launcher | `bin/initiald`; entry **Initial D · Arcade Series** |
 
@@ -23,9 +23,9 @@ cd ansible && ansible-playbook install-rea-initiald.yml   # or site.yml --tags r
 `launcher.cfg` points at the NAS dumps:
 
 ```
-library = /mnt/terachad/Emulators/EmuDeck/roms_rare/TeknoParrot
-library = /mnt/terachad/Emulators/EmuDeck/roms_rare/naomi2
-naomi2_bios = /mnt/terachad/Emulators/EmuDeck/roms_unstable/naomi/naomi2.zip
+library = {{ dg_emudeck_root }}/roms_rare/TeknoParrot
+library = {{ dg_emudeck_root }}/roms_rare/naomi2
+naomi2_bios = {{ dg_emudeck_root }}/roms_unstable/naomi/naomi2.zip
 ```
 
 The `TeknoParrot` folder supplies ID4, ID5, ID6, ID7, ID8, Zero, Season 3 and
@@ -40,9 +40,13 @@ alone rather than being presented as if the hub consumed them.
 
 ## Components
 
-The package brings windowsarcadeloader, its GE-Proton runtime, winetricks and
+The package brings windowsarcadeloader, its `GE-Proton11-16` runtime, winetricks and
 the Windows Flycast; Flycast for the NAOMI 2 games comes from the box
-(`flycast-git`). Lindbergh-loader cannot be shipped (CC BY-NC-SA), so the role
+(`flycast-git`). v0.6.8–v0.6.11 add `WAL_RINGEDGE_ADOPT_GLOBALS`, atomic
+`card.ic` / `card.ic.bak` card writes on Stage 8, bounded 64 KiB PCP handler
+threads, a 60 FPS cabinet frame limiter (`WAL_RINGEDGE_MAX_FPS=60`) for Stage
+6/7/8, Zero Ver. 2 `STEER ADJUSTMENTS` and Stage 6/7/8 card-cleaning boot skips,
+and `wal-*.log` / `amdaemon.log` session log capture. Lindbergh-loader cannot be shipped (CC BY-NC-SA), so the role
 builds the pinned source once on the host with Docker and installs it into
 `components/lindbergh/`. That avoids needing Docker inside the gaming box; a
 first Play on a machine without that prebuild would try to build it through

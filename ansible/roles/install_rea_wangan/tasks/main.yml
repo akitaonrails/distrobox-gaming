@@ -119,6 +119,12 @@
         'installed ' in _wangan_host_launchers.stdout or
         'removed stale ' in _wangan_host_launchers.stdout
 
+    - name: Remove superseded local Wangan launcher directories
+      ansible.builtin.file:
+        path: "{{ dg_wangan_root }}/WanganLauncher-{{ item }}-linux-x86_64"
+        state: absent
+      loop: "{{ dg_wangan_retired_versions | default([]) }}"
+
     - name: Report
       ansible.builtin.debug:
         msg: >-

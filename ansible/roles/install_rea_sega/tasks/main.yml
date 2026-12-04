@@ -108,6 +108,12 @@
         'installed ' in _sega_host_launchers.stdout or
         'removed stale ' in _sega_host_launchers.stdout
 
+    - name: Remove superseded local Sega racing launcher directories
+      ansible.builtin.file:
+        path: "{{ dg_sega_root }}/SegaRacingLauncher-{{ item }}-linux-x86_64"
+        state: absent
+      loop: "{{ dg_sega_retired_versions | default([]) }}"
+
     - name: Report
       ansible.builtin.debug:
         msg: >-

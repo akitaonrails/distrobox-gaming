@@ -270,7 +270,7 @@ installs upstream latest on purpose), `GONE` (upstream repo deleted; installed
 copy kept), `NO_RELEASE`, `ERROR`.
 
 The game sweep checks every rendered `port`, `decomp`, `recomp`, `fangame`,
-`wine`, and `arcade` entry with `X-OGM-GitHub`. It reads pinned versions from
+`wine`, `arcade`, and `launcher` entry with `X-OGM-GitHub`. It reads pinned versions from
 `group_vars` and queries GitHub releases, including prereleases in the pinned
 channel; rolling nightly/devel/test tags do not replace a stable pin. It reports
 possible updates without changing game files or saves; `NO_RELEASE` means the
