@@ -1,0 +1,7 @@
+---
+- name: Install Sega Rally Championship & Plus (Sega Saturn Recompiled)
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  roles:
+    - install_sega_rally_recomp

@@ -863,6 +863,20 @@ dg_ogm_games:
     category: recomp
     sgdb_query: "Forza Motorsport 3"
     github: "{{ dg_fm3_repo }}"
+  - desktop_id: gaming-sega-rally-plus-recomp
+    id: sega-rally-plus-recomp
+    name: "Sega Rally Championship Plus (Recomp)"
+    category: recomp
+    sgdb_query: "Sega Rally Championship"
+    web_url: "{{ dg_sr_saturn_web_url }}"
+    update_regex: "{{ dg_sr_saturn_update_regex }}"
+  - desktop_id: gaming-sega-rally-saturn-recomp
+    id: sega-rally-saturn-recomp
+    name: "Sega Rally Championship · Saturn (Recomp)"
+    category: recomp
+    sgdb_query: "Sega Rally Championship"
+    web_url: "{{ dg_sr_saturn_web_url }}"
+    update_regex: "{{ dg_sr_saturn_update_regex }}"
   # Wanszai arcade-to-PC wrappers under Wine (ridge_racer.yml / sega_rally.yml
   # / model1.yml).
   - desktop_id: ridge-racer

@@ -1,0 +1,238 @@
+---
+# Sega Rally Championship & Sega Rally Championship Plus (Saturn Recompiled).
+# See group_vars/all/sega_rally_recomp.yml and docs/sega-rally-recomp.md.
+
+- name: Revert Sega Rally Saturn Recomp when requested
+  when: dg_sr_saturn_revert | bool
+  block:
+    - name: Remove Sega Rally Saturn Recomp launchers, builder, and desktop entries (registered saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths: >-
+          {{
+            [dg_sr_saturn_root]
+            + (dg_sr_saturn_editions | map(attribute='launcher') | list)
+            + (dg_sr_saturn_editions | map(attribute='desktop_id') | map('regex_replace', '^(.*)$', dg_desktop_render_dir ~ '/\1.desktop') | list)
+          }}
+    - name: Refresh host launchers after removing Sega Rally Saturn Recomp
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      changed_when: true
+    - name: Report Sega Rally Saturn Recomp reverted
+      ansible.builtin.debug:
+        msg: "Sega Rally Saturn Recomp removed. Saturn discs are untouched and saves under {{ dg_sr_saturn_bup_dir }} are preserved."
+
+- name: Install Sega Rally Saturn Recomp
+  when: not (dg_sr_saturn_revert | bool)
+  block:
+    - name: Check for running Sega Rally Saturn Recomp sessions
+      ansible.builtin.command: pgrep -x "{{ item.exe }}"
+      loop: "{{ dg_sr_saturn_editions }}"
+      loop_control:
+        label: "{{ item.exe }}"
+      register: _sr_saturn_running
+      failed_when: false
+      changed_when: false
+
+    - name: Require Sega Rally Saturn Recomp to be closed before rebuild
+      ansible.builtin.assert:
+        that: item.rc == 1
+        fail_msg: "Close {{ item.item.exe }} before running install-sega-rally-recomp.yml."
+      loop: "{{ _sr_saturn_running.results }}"
+      loop_control:
+        label: "{{ item.item.exe }}"
+
+    - name: Stat owned Sega Saturn disc images
+      ansible.builtin.stat:
+        path: "{{ item.disc }}"
+        get_checksum: false
+      loop: "{{ dg_sr_saturn_editions }}"
+      loop_control:
+        label: "{{ item.key }} ({{ item.disc | basename }})"
+      register: _sr_saturn_disc_stats
+
+    - name: Select present Sega Saturn editions to build
+      ansible.builtin.set_fact:
+        _sr_saturn_present_editions: >-
+          {{
+            _sr_saturn_disc_stats.results
+            | selectattr('stat.exists', 'equalto', true)
+            | map(attribute='item')
+            | list
+          }}
+
+    - name: Require at least one supported Sega Rally Saturn disc image
+      ansible.builtin.assert:
+        that: _sr_saturn_present_editions | length > 0
+        fail_msg: >-
+          No supported Sega Rally Championship or Sega Rally Championship Plus
+          Saturn disc image found. Expected at least one of:
+          {{ dg_sr_saturn_editions | map(attribute='disc') | join(', ') }}.
+          See docs/sega-rally-recomp.md.
+
+    - name: Create Sega Rally Saturn Recomp directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_sr_saturn_builder_archive | dirname }}"
+        - "{{ dg_sr_saturn_root }}"
+        - "{{ dg_sr_saturn_game_dir }}"
+        - "{{ dg_sr_saturn_bup_dir }}"
+        - "{{ dg_box_home }}/bin"
+        - "{{ dg_desktop_render_dir }}"
+
+    - name: Stage the pinned pdt-recompile-builder Linux tarball in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_sr_saturn_builder_url }}"
+        dest: "{{ dg_sr_saturn_builder_archive }}"
+        checksum: "sha256:{{ dg_sr_saturn_builder_sha256 }}"
+        mode: "0644"
+
+    - name: Unpack pdt-recompile-builder locally
+      ansible.builtin.unarchive:
+        src: "{{ dg_sr_saturn_builder_archive }}"
+        dest: "{{ dg_sr_saturn_root }}"
+        remote_src: true
+        creates: "{{ dg_sr_saturn_builder_dir }}/builder"
+
+    - name: Identify and verify enhancement support on each owned Saturn disc
+      ansible.builtin.command:
+        argv:
+          - "{{ dg_sr_saturn_builder_dir }}/builder"
+          - --identify
+          - --disc
+          - "{{ item.disc }}"
+      environment:
+        LD_LIBRARY_PATH: "{{ dg_sr_saturn_builder_dir }}"
+      loop: "{{ _sr_saturn_present_editions }}"
+      loop_control:
+        label: "{{ item.key }} ({{ item.expected_id }})"
+      register: _sr_saturn_ident
+      changed_when: false
+
+    - name: Assert recognized Saturn product ID and 100% enhancement coverage
+      ansible.builtin.assert:
+        that:
+          - item.item.expected_id in item.stdout
+          - "'Enhancements on in 1 of 1 programs' in item.stdout"
+        fail_msg: >-
+          Saturn disc {{ item.item.disc }} did not match {{ item.item.expected_id }}
+          with full enhancements: {{ item.stdout }}
+      loop: "{{ _sr_saturn_ident.results }}"
+      loop_control:
+        label: "{{ item.item.key }}"
+
+    - name: Check installed executable version for each present edition
+      ansible.builtin.command:
+        argv:
+          - "{{ dg_sr_saturn_game_dir }}/{{ item.exe }}"
+          - --version
+      environment:
+        LD_LIBRARY_PATH: "{{ dg_sr_saturn_game_dir }}"
+      loop: "{{ _sr_saturn_present_editions }}"
+      loop_control:
+        label: "{{ item.exe }}"
+      register: _sr_saturn_exe_ver
+      failed_when: false
+      changed_when: false
+
+    - name: Recompile and link native Linux executable from owned Saturn disc
+      ansible.builtin.command:
+        argv:
+          - "{{ dg_sr_saturn_builder_dir }}/builder"
+          - --disc
+          - "{{ item.item.disc }}"
+          - --out
+          - "{{ dg_sr_saturn_game_dir }}"
+      environment:
+        LD_LIBRARY_PATH: "{{ dg_sr_saturn_builder_dir }}"
+      loop: "{{ _sr_saturn_exe_ver.results }}"
+      loop_control:
+        label: "{{ item.item.exe }}"
+      when: >-
+        item.rc != 0 or
+        ((item.item.exe ~ ' ' ~ dg_sr_saturn_version) not in (item.stdout | default('')))
+
+    - name: Install pds_lobby_host helper beside the built executables for Online Versus
+      ansible.builtin.copy:
+        src: "{{ dg_sr_saturn_builder_dir }}/runtime/pds_lobby_host"
+        dest: "{{ dg_sr_saturn_game_dir }}/pds_lobby_host"
+        remote_src: true
+        mode: "0755"
+
+    - name: Keep disc image path synchronized in each game's INI
+      ansible.builtin.lineinfile:
+        path: "{{ dg_sr_saturn_game_dir }}/{{ item.ini }}"
+        regexp: "^disc="
+        line: "disc={{ item.disc }}"
+      loop: "{{ _sr_saturn_present_editions }}"
+      loop_control:
+        label: "{{ item.ini }}"
+
+    - name: Check whether initial 4K widescreen 60 FPS graphics baseline was seeded
+      ansible.builtin.stat:
+        path: "{{ dg_sr_saturn_graphics_marker }}"
+      register: _sr_saturn_gfx_marker
+
+    - name: Seed 4K fullscreen, 16:9 widescreen, 60 FPS interpolation, and VSync once
+      ansible.builtin.lineinfile:
+        path: "{{ dg_sr_saturn_game_dir }}/{{ item[0].ini }}"
+        regexp: "^{{ item[1].key }}="
+        line: "{{ item[1].key }}={{ item[1].value }}"
+      loop: "{{ _sr_saturn_present_editions | product(dg_sr_saturn_ini_defaults | dict2items) | list }}"
+      loop_control:
+        label: "{{ item[0].ini }}: {{ item[1].key }}={{ item[1].value }}"
+      when: not _sr_saturn_gfx_marker.stat.exists
+
+    - name: Record seeded graphics baseline
+      ansible.builtin.file:
+        path: "{{ dg_sr_saturn_graphics_marker }}"
+        state: touch
+        mode: "0644"
+      when: not _sr_saturn_gfx_marker.stat.exists
+
+    - name: Deploy host launcher wrappers for built Sega Rally Saturn editions
+      ansible.builtin.template:
+        src: sega-rally-recomp-launch.sh.j2
+        dest: "{{ item.launcher }}"
+        mode: "0755"
+      loop: "{{ _sr_saturn_present_editions }}"
+      loop_control:
+        label: "{{ item.launcher | basename }}"
+
+    - name: Render Sega Rally Championship Plus desktop entry
+      ansible.builtin.template:
+        src: gaming-sega-rally-plus-recomp.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-sega-rally-plus-recomp.desktop"
+        mode: "0644"
+      when: "'plus' in (_sr_saturn_present_editions | map(attribute='key') | list)"
+
+    - name: Render Sega Rally Championship Saturn desktop entry
+      ansible.builtin.template:
+        src: gaming-sega-rally-saturn-recomp.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-sega-rally-saturn-recomp.desktop"
+        mode: "0644"
+      when: "'championship' in (_sr_saturn_present_editions | map(attribute='key') | list)"
+
+    - name: Publish desktop entries to host applications directory
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _sr_saturn_host_launchers
+      changed_when: >-
+        'installed ' in _sr_saturn_host_launchers.stdout or
+        'removed stale ' in _sr_saturn_host_launchers.stdout
+
+    - name: Remove superseded local pdt-recompile-builder directories
+      ansible.builtin.file:
+        path: "{{ dg_sr_saturn_root }}/pdt-recompile-builder-{{ item }}-linux-x64"
+        state: absent
+      loop: "{{ dg_sr_saturn_retired_versions | default([]) }}"

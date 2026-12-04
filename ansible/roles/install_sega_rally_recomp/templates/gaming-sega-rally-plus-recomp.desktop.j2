@@ -1,0 +1,12 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Name=Sega Rally Championship Plus (Recomp)
+Exec={{ dg_box_home }}/bin/sega-rally-plus-recomp
+Terminal=false
+Type=Application
+Icon={{ dg_sr_saturn_builder_dir }}/steam_art/sr-recompile.png
+Comment=Sega Saturn Sega Rally Championship Plus (NetLink Edition) native Linux recompilation at 4K 16:9 60 FPS with online versus
+Categories=Game;
+Keywords=sega rally;saturn;plus;netlink;recomp;yaba sanshiro;racing;
+StartupWMClass=sr-recompile
+{{ ogm_metadata('gaming-sega-rally-plus-recomp') }}

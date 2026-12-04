@@ -228,6 +228,12 @@ dg_save_sets:
   # (excludes 6.8 GB Disc 1 game/, 3.4 GB Disc 2 user/dlc/, and shader caches).
   - { name: fm3-regpu,              src: ["tools/fm3-regpu/user/profiles",
                                           "file:tools/fm3-regpu/user/settings.ini"] }
+  # Sega Rally Championship & Plus Saturn Recompiled (devMiyax): portable Saturn
+  # backup RAM (bup/, shared across both editions) and per-edition INI settings;
+  # OS/version-specific save states (state-sr/, state-src/) are intentionally excluded.
+  - { name: sega-rally-recomp,      src: ["tools/sega-rally-recomp/game/bup",
+                                          "file:tools/sega-rally-recomp/game/sr-recompile.ini",
+                                          "file:tools/sega-rally-recomp/game/src-recompile.ini"] }
   # Super Mario Galaxy (Nebula v2 native Linux portable): saves & settings live in data/.
   - { name: nebula-galaxy,          src: "tools/nebula/native/data" }
   # Metal Gear Solid: The Twin Snakes Recomp (host AppImage): saves, states, settings, input.

@@ -1,0 +1,12 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Name=Sega Rally Championship · Saturn (Recomp)
+Exec={{ dg_box_home }}/bin/sega-rally-saturn-recomp
+Terminal=false
+Type=Application
+Icon={{ dg_sr_saturn_builder_dir }}/steam_art/src-recompile.png
+Comment=Sega Saturn Sega Rally Championship (1995) native Linux recompilation at 4K 16:9 60 FPS
+Categories=Game;
+Keywords=sega rally;saturn;recomp;yaba sanshiro;racing;
+StartupWMClass=src-recompile
+{{ ogm_metadata('gaming-sega-rally-saturn-recomp') }}

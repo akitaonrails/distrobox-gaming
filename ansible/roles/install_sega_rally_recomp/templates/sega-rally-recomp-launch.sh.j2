@@ -1,0 +1,73 @@
+#!/usr/bin/env sh
+set -eu
+# {{ item.title }} launcher — native Linux static recompilation (OpenGL 3.3 + SDL2).
+# Runs over native Wayland (SDL_WINDOW_ALLOW_HIGHDPI -> 3840x2160 on DP-1) using
+# Mesa Zink on the NVIDIA RTX 5090 Vulkan 1.4 ICD (`libnvidia-glcore` hangs in
+# its GLSL shader optimizer on pdt-recompile-builder 3.2.1's VDP shaders).
+
+GAME_DIR="{{ dg_sr_saturn_game_dir }}"
+EXE="$GAME_DIR/{{ item.exe }}"
+INI="$GAME_DIR/{{ item.ini }}"
+
+if [ ! -x "$EXE" ]; then
+  printf '%s\n' "ERROR: {{ item.title }} binary missing at $EXE." >&2
+  printf '%s\n' "Run: cd {{ dg_project_root }}/ansible && ansible-playbook install-sega-rally-recomp.yml" >&2
+  exit 1
+fi
+
+export LD_LIBRARY_PATH="$GAME_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+if [ "${1-}" = "--version" ]; then
+  exec "$EXE" --version
+fi
+
+export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-wayland}"
+
+# Focus {{ dg_sr_saturn_main_output }} in Hyprland and keep INI `monitor=` aligned
+# with SDL2's 1-indexed Wayland display number for {{ dg_sr_saturn_main_output }}.
+python3 - "$GAME_DIR/libSDL2-2.0.so.0" "$INI" "{{ dg_sr_saturn_main_output }}" <<'PY' 2>/dev/null || true
+import ctypes, glob, os, pathlib, re, socket, sys
+
+sdl_path, ini_path, target_out = sys.argv[1], pathlib.Path(sys.argv[2]), sys.argv[3]
+sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+xdg = os.environ.get("XDG_RUNTIME_DIR", "/run/user/{{ dg_host_uid }}")
+paths = [f"{xdg}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{xdg}/hypr/*/.socket.sock")
+if paths:
+    s = socket.socket(socket.AF_UNIX)
+    s.connect(paths[0])
+    s.sendall(('eval hl.dispatch(hl.dsp.focus({ monitor = "' + target_out + '" }))').encode())
+    s.recv(256)
+    s.close()
+
+if os.path.exists(sdl_path) and ini_path.is_file():
+    sdl = ctypes.CDLL(sdl_path)
+    sdl.SDL_GetDisplayName.restype = ctypes.c_char_p
+    if sdl.SDL_Init(0x20) == 0:
+        try:
+            n = sdl.SDL_GetNumVideoDisplays()
+            target_idx = None
+            for i in range(n):
+                name = (sdl.SDL_GetDisplayName(i) or b"").decode("utf-8", "replace")
+                if f"({target_out})" in name or name == target_out:
+                    target_idx = str(i + 1)
+                    break
+            if target_idx:
+                txt = ini_path.read_text(encoding="utf-8")
+                new_txt, count = re.subn(r"(?m)^monitor=.*$", f"monitor={target_idx}", txt)
+                if count == 0:
+                    new_txt = txt.rstrip("\n") + f"\nmonitor={target_idx}\n"
+                if new_txt != txt:
+                    ini_path.write_text(new_txt, encoding="utf-8")
+        finally:
+            sdl.SDL_Quit()
+PY
+
+export __EGL_VENDOR_LIBRARY_FILENAMES="${__EGL_VENDOR_LIBRARY_FILENAMES:-/usr/share/glvnd/egl_vendor.d/50_mesa.json}"
+export __GLX_VENDOR_LIBRARY_NAME="${__GLX_VENDOR_LIBRARY_NAME:-mesa}"
+export MESA_LOADER_DRIVER_OVERRIDE="${MESA_LOADER_DRIVER_OVERRIDE:-zink}"
+export VK_DRIVER_FILES="${VK_DRIVER_FILES:-/usr/share/vulkan/icd.d/nvidia_icd.json}"
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS="${SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS:-1}"
+export SDL_RENDER_SCALE_QUALITY="${SDL_RENDER_SCALE_QUALITY:-linear}"
+
+cd "$GAME_DIR"
+exec "$EXE" "$@"

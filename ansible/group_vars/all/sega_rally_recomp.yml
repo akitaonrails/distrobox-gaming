@@ -1,0 +1,72 @@
+---
+# Sega Rally Championship & Sega Rally Championship Plus — Sega Saturn static
+# recompilation for Linux x86-64 by devMiyax (Yaba Sanshiro).
+#
+# Upstream page: https://www.yabasanshiro.com/rally-recompile
+# Builder:       pdt-recompile-builder-X.Y.Z-linux-x64.tar.gz (ships the AOT
+#                SH-2 -> C translator, bundled Zig 0.15.2 compiler, SDL2, and
+#                OpenGL 3.3 runtime — no game code or assets included).
+#
+# At install time, `./builder --disc <image> --out <game_dir>` translates and
+# compiles each present Saturn disc into a native 64-bit Linux executable in ~6s:
+#   * Sega Rally Championship Plus (NetLink Edition, MK-81215 V1.001) -> sr-recompile
+#   * Sega Rally Championship (1995 original, MK-81207 V1.006)        -> src-recompile
+# Built into the same `game/` directory, both share `libSDL2-2.0.so.0`,
+# `pds_lobby_host` (Online Versus for Plus), and Saturn `bup/` saves.
+#
+# Runtime renders OpenGL 3.3 -> Vulkan 1.4 via Mesa Zink on the NVIDIA RTX 5090
+# over native Wayland (`SDL_WINDOW_ALLOW_HIGHDPI` -> 3840x2160 physical drawable
+# on DP-1). Proprietary `libnvidia-glcore` hangs indefinitely in its GLSL shader
+# optimizer on pdt-recompile-builder 3.2.1's VDP1/VDP2 shader, whereas Zink on
+# `nvidia_icd.json` compiles and maps in ~1s at locked 60.0 FPS.
+# See docs/sega-rally-recomp.md.
+
+dg_sr_saturn_version: "3.2.1"
+dg_sr_saturn_web_url: "https://www.yabasanshiro.com/rally-recompile"
+dg_sr_saturn_update_regex: "pdt-recompile-builder-([0-9]+[.][0-9]+[.][0-9]+)-linux-x64"
+dg_sr_saturn_builder_asset: "pdt-recompile-builder-{{ dg_sr_saturn_version }}-linux-x64.tar.gz"
+dg_sr_saturn_builder_url: "https://www.yabasanshiro.com/api/builder-url?os=linux"
+dg_sr_saturn_builder_sha256: "b2e0880ee3dc8d8c1af4245eea5c3d0cb1d1622ed1eb8258220d301e1a20e005"
+dg_sr_saturn_builder_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_sr_saturn_builder_asset }}"
+
+dg_sr_saturn_root: "{{ dg_box_home }}/tools/sega-rally-recomp"
+dg_sr_saturn_builder_dir: "{{ dg_sr_saturn_root }}/pdt-recompile-builder-{{ dg_sr_saturn_version }}-linux-x64"
+dg_sr_saturn_game_dir: "{{ dg_sr_saturn_root }}/game"
+dg_sr_saturn_bup_dir: "{{ dg_sr_saturn_game_dir }}/bup"
+dg_sr_saturn_graphics_marker: "{{ dg_sr_saturn_game_dir }}/.dg-graphics-seeded"
+
+dg_sr_saturn_main_output: "DP-1"
+dg_sr_saturn_revert: false
+
+# Maxed 4K widescreen 60 FPS OpenGL 3.3 baseline seeded once into each `.ini`
+# (preserving any later changes made via the in-game Esc / Back menu).
+dg_sr_saturn_ini_defaults:
+  fullscreen: "1"
+  monitor: "2"
+  aspect: "16:9"
+  tween: "1"
+  vsync: "1"
+  crt: "0"
+  analog: "1"
+
+dg_sr_saturn_editions:
+  - key: plus
+    title: "Sega Rally Championship Plus (Recomp)"
+    disc: "{{ dg_rom_root }}/saturn/Sega Rally Championship Plus Netlink Edition (USA).chd"
+    expected_id: "MK-81215 V1.001"
+    exe: "sr-recompile"
+    ini: "sr-recompile.ini"
+    icon_name: "sr-recompile.png"
+    launcher: "{{ dg_box_home }}/bin/sega-rally-plus-recomp"
+    desktop_id: "gaming-sega-rally-plus-recomp"
+  - key: championship
+    title: "Sega Rally Championship · Saturn (Recomp)"
+    disc: "{{ dg_roms_final_root }}/saturn/Sega Rally Championship (USA)/Sega Rally Championship (USA).cue"
+    expected_id: "MK-81207 V1.006"
+    exe: "src-recompile"
+    ini: "src-recompile.ini"
+    icon_name: "src-recompile.png"
+    launcher: "{{ dg_box_home }}/bin/sega-rally-saturn-recomp"
+    desktop_id: "gaming-sega-rally-saturn-recomp"
+
+dg_sr_saturn_retired_versions: []

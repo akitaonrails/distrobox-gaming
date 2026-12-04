@@ -108,6 +108,7 @@
     - { role: install_uprising_recomp,         tags: [uprising_recomp, never] }
     - { role: install_bros35_ai,               tags: [bros35_ai, never] }
     - { role: install_fm3_regpu,               tags: [fm3_regpu, never] }
+    - { role: install_sega_rally_recomp,       tags: [sega_rally_recomp, never] }
     - { role: install_pgr4_recomp,             tags: [pgr4_recomp, never] }
     - { role: install_supermodel,              tags: [supermodel, never] }
     - { role: install_vf1_recomp,              tags: [vf1_recomp, never] }
