@@ -14,7 +14,8 @@ cd ansible && ansible-playbook install-gt6-recomp.yml
 
 | Item | Path / Value |
 | --- | --- |
-| Release | `v20261125-2055` (`GT6_PC_20261125-2055.zip`, SHA256-pinned in `ansible/group_vars/all/gt6_recomp.yml`, staged in `ROMS_FINAL/PC/releases/`) |
+| Release | `v20261204-1548` (`GT6_PC_20261204-1548.zip`, SHA256-pinned in `ansible/group_vars/all/gt6_recomp.yml`, staged in `ROMS_FINAL/PC/releases/`) |
+| Shader compiler | Microsoft's native `d3dcompiler_47.dll` (fxc2 build, SHA256-pinned) installed next to `GT6Recomp.exe` and loaded via `WINEDLLOVERRIDES` — **required**, see *Render backend* below |
 | Owned disc | `ROMS_FINAL/ps3/Gran.Turismo.6.PS3-DUPLEX` (EU `BCES01893`, `GT.VOL` 15.4 GB verified, symlinked read-only as `game/dev_bdvd`) |
 | Updates | Official PKGs `01.02`–`01.22` from `EmuDeck/roms_heavy/ps3-DLC/BCES01893/` plus `01.01` staged in `ROMS_FINAL/PC/releases/gt6-updates/`, extracted into `game/dev_hdd0/game/BCES01893` |
 | Decrypted binaries | `game/EMAIN.ELF` (`d65b7e9c…`) and FW 4.93 `game/firmware/libsre.prx` + `libsre_image.bin` (`088bd136…`) prepared via the box's RPCS3 and verified against upstream SHA-256s |
@@ -22,6 +23,25 @@ cd ansible && ansible-playbook install-gt6-recomp.yml
 | Saves | `game/dev_hdd0/home/00000001/savedata/` + `GT6Menu.settings.json` — backed up by `backup-saves` under `gt6-recomp` |
 | Launcher | `{{ dg_box_home }}/bin/gt6-recomp` (host-side GE-Proton11-1) |
 | Desktop entry | **Gran Turismo 6 (Recomp)** (`gt6-recomp.desktop`) |
+
+## Render backend (why `d3dcompiler_47` is required)
+
+`GT6Recomp.exe` compiles its D3D12 shaders **from HLSL at runtime**. GE-Proton's
+builtin `d3dcompiler_47` forwards those compiles to vkd3d-shader's HLSL
+compiler, which does **not** implement `RWTexture2D<T>.GetDimensions()` — used by
+the `depth_snapshot_compute` shader. vkd3d rejects it
+(`E5005: Method 'GetDimensions' is not defined on type 'RWTexture2D<float>'` →
+`Invalid shader`), so both the `live-draw` and legacy D3D12 backends fail to
+initialise and the port drops to the **`null` render backend**: the window opens
+but only shows the clear colour (an "empty window"), while the PS3 emulation
+keeps running on the CPU. Bumping VKD3D-Proton (3.1 → 3.2) does not help — the
+gap is in its HLSL front-end.
+
+The fix is Microsoft's native `d3dcompiler_47.dll` (the same fxc2 build
+`install_pgr1_recomp` uses), shipped next to the exe and forced native with
+`WINEDLLOVERRIDES="d3dcompiler_47=n,b"`. With it the HLSL compiles cleanly, the
+`live-draw` D3D12 backend comes up, and the game renders. This is the same
+runtime-HLSL class of fix the sibling hk21x recomps need.
 
 ## Graphics & Performance
 
@@ -38,6 +58,10 @@ cd ansible && ansible-playbook install-gt6-recomp.yml
 
 ## Gamepad Policy
 
-Native SDL2 gamepad support (`SDL2.dll` bundled in the release) with
-`SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1` works out of the box with the 8BitDo
-Ultimate 2.
+Native SDL2 gamepad support (`SDL2.dll` bundled in the release) mapped to XInput
+(the port's `cellPad`). The launcher exports `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1`
+(input while the window is unfocused on DP-1), `PROTON_USE_XALIA=0` and
+`SDL_JOYSTICK_WGI=0` (keep the live wireless 8BitDo instead of a stale
+Windows.Gaming.Input handle — same env as the FM4 static recomp). The 8BitDo
+Ultimate 2 works for menus and in-race; without a controller the port logs
+`[cellPad] keyboard fallback active on port 0` and accepts the keyboard.

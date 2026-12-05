@@ -5,12 +5,25 @@
 # See docs/gt6-recomp.md.
 
 dg_gt6_recomp_repo: PrimeTimerer/Project-Grand-Tourer-Advanced
-dg_gt6_recomp_version: v20261128-2136
-dg_gt6_recomp_asset_name: GT6_PC_20261128-2136.zip
+dg_gt6_recomp_version: v20261204-1548
+dg_gt6_recomp_asset_name: GT6_PC_20261204-1548.zip
 dg_gt6_recomp_asset_url: >-
   https://github.com/{{ dg_gt6_recomp_repo }}/releases/download/{{ dg_gt6_recomp_version }}/{{ dg_gt6_recomp_asset_name }}
-dg_gt6_recomp_asset_sha256: e80f818a84cda7ebece2d3efb65da2d68562dbd61d1bb3389f85c78bc0ca231b
+dg_gt6_recomp_asset_sha256: f243de22de390872774247875e4112452c607b92cf6f160b6abfcba30a08ddc6
 dg_gt6_recomp_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_gt6_recomp_asset_name }}"
+
+# GT6Recomp.exe compiles its D3D12 shaders from HLSL at runtime. GE-Proton's
+# builtin d3dcompiler_47 forwards to vkd3d-shader's HLSL compiler, which does
+# not implement RWTexture2D<T>.GetDimensions() (used by the depth_snapshot
+# compute shader), so that shader is rejected, the live-draw/legacy D3D12
+# backends fail to initialise, and the port falls back to the "null" render
+# backend -> an empty window. Microsoft's native d3dcompiler_47 (the fxc2 build,
+# same DLL install_pgr1_recomp uses) compiles the HLSL correctly. The launcher
+# loads it from the release dir via WINEDLLOVERRIDES. 64-bit only (the exe is
+# x86-64). See docs/gt6-recomp.md.
+dg_gt6_recomp_d3dcompiler_url: https://raw.githubusercontent.com/mozilla/fxc2/807d26f4e4e9e9d0d0d6c1e05493b28eafb20e91/dll/d3dcompiler_47.dll
+dg_gt6_recomp_d3dcompiler_sha256: 4432bbd1a390874f3f0a503d45cc48d346abc3a8c0213c289f4b615bf0ee84f3
+dg_gt6_recomp_d3dcompiler_staged: "{{ dg_roms_final_root }}/PC/releases/GT6-d3dcompiler_47-x64.dll"
 
 # Owned European disc (BCES01893, read-only) and official update PKGs (01.01-01.22).
 # 01.02-01.22 already live in dg_ps3_dlc_source/BCES01893; 01.01 is staged in

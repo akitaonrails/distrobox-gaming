@@ -72,6 +72,20 @@
     remote_src: true
     creates: "{{ dg_gt6_recomp_release_dir }}/GT6Recomp.exe"
 
+- name: Stage Microsoft's native d3dcompiler_47 (runtime HLSL compile fix)
+  ansible.builtin.get_url:
+    url: "{{ dg_gt6_recomp_d3dcompiler_url }}"
+    dest: "{{ dg_gt6_recomp_d3dcompiler_staged }}"
+    checksum: "sha256:{{ dg_gt6_recomp_d3dcompiler_sha256 }}"
+    mode: "0644"
+
+- name: Install native d3dcompiler_47 next to GT6Recomp.exe (app-dir override)
+  ansible.builtin.copy:
+    src: "{{ dg_gt6_recomp_d3dcompiler_staged }}"
+    dest: "{{ dg_gt6_recomp_release_dir }}/d3dcompiler_47.dll"
+    remote_src: true
+    mode: "0644"
+
 - name: Stage official update 01.01 PKG (missing from ps3-DLC/BCES01893)
   ansible.builtin.get_url:
     url: "{{ dg_gt6_recomp_update_0101_url }}"

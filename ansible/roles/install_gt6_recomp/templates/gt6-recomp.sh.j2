@@ -13,6 +13,10 @@ if [ ! -f "$APP/game/EMAIN.ELF" ]; then
   printf '%s\n' 'Missing game/EMAIN.ELF. Re-run: cd ansible && ansible-playbook install-gt6-recomp.yml' >&2
   exit 1
 fi
+if [ ! -f "$APP/d3dcompiler_47.dll" ]; then
+  printf '%s\n' 'Missing native d3dcompiler_47.dll (render would fall back to the empty null backend). Re-run: cd ansible && ansible-playbook install-gt6-recomp.yml' >&2
+  exit 1
+fi
 if [ ! -x "$PROTON" ]; then
   printf '%s\n' "Configured GE-Proton build missing at $PROTON." >&2
   exit 1
@@ -25,7 +29,19 @@ export SteamGameId=0
 export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/nvidia_icd.json}"
 export __NV_PRIME_RENDER_OFFLOAD=1
 export __GLX_VENDOR_LIBRARY_NAME=nvidia
+
+# Render fix: load Microsoft's native d3dcompiler_47 (shipped next to the exe)
+# instead of GE-Proton's builtin, whose vkd3d-shader HLSL compiler rejects the
+# depth_snapshot compute shader (RWTexture2D.GetDimensions) and drops the port
+# to the empty "null" render backend. See docs/gt6-recomp.md.
+export WINEDLLOVERRIDES="d3dcompiler_47=n,b"
+
+# Gamepad: SDL2 (bundled) -> XInput. Background events so the pad works when the
+# window is not focused; disable XALIA and Windows.Gaming.Input so SDL keeps the
+# live wireless 8BitDo instead of a stale handle (same env as fm4 static recomp).
 export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
+export PROTON_USE_XALIA=0
+export SDL_JOYSTICK_WGI=0
 
 # Upstream PLAY_GT6.bat GPU, audio, and PDI acceleration flags.
 export RSX_SHADER_CACHE_DIR='scratch\rsx_shader_cache_v2'
