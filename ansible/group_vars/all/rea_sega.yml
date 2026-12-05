@@ -4,10 +4,10 @@
 # OutRun 2 SP SDX, SEGA Rally 3, SEGA Racing Classic and Daytona play; F355
 # starts; the two Chihiro games are still being brought up.
 dg_sega_repo: akitaonrails/rea-teknoparrot-sega-series
-dg_sega_version: 0.7.7
+dg_sega_version: 0.7.8
 dg_sega_asset_name: "SegaRacingLauncher-{{ dg_sega_version }}-linux-x86_64.tar.gz"
 dg_sega_asset_url: "https://github.com/{{ dg_sega_repo }}/releases/download/v{{ dg_sega_version }}/{{ dg_sega_asset_name }}"
-dg_sega_asset_sha256: c76e37c698ac0e207fe1fac8aaa63e40798df3f5d5a728c5371ea2b1ed258fa3
+dg_sega_asset_sha256: be4cdfde6be3655d005c29a2384c5a7afde4ff67afdebd010bb5f97657861e58
 dg_sega_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_sega_asset_name }}"
 
 dg_sega_root: "{{ dg_box_home }}/tools/rea-sega"
@@ -27,3 +27,4 @@ dg_sega_packages:
 dg_sega_retired_versions:
   - "0.7.3"
   - "0.7.5"
+  - "0.7.7"

@@ -1,9 +1,9 @@
 ---
-dg_daytona2_version: "0.0.16"
+dg_daytona2_version: "0.0.17"
 dg_daytona2_asset_subdir: Daytona2
 dg_daytona2_url: "https://github.com/wanszai/DaytonaUSA2/releases/download/{{ dg_daytona2_version }}/Daytona2-PC.zip"
 dg_daytona2_archive: "{{ dg_roms_final_root }}/PC/releases/Daytona2-PC-{{ dg_daytona2_version }}.zip"
-dg_daytona2_sha256: e6b2976eb01cd5120734c88037141b2da4b3dcf11d9480631018844a8c05ca47
+dg_daytona2_sha256: 44febe98fe6c9559a226e3e34631372abb3761e797f240cb517938f63a7832f1
 dg_daytona2_root: "{{ dg_box_home }}/tools/daytona2"
 dg_daytona2_release_dir: "{{ dg_daytona2_root }}/releases/{{ dg_daytona2_version }}"
 dg_daytona2_game_dir: "{{ dg_box_home }}/Games/daytona2"

@@ -9,10 +9,10 @@
 # v1.07 patch), extracted with shadpkg into the box home for streaming speed.
 # The launcher auto-detects <app>/game/<CUSA id>.
 dg_recasted_project: AndyALRLabs/ReCasted
-dg_recasted_version: v0.4.0
+dg_recasted_version: v0.7.1
 dg_recasted_asset_name: recasted-linux-x86_64.tar.gz
-dg_recasted_asset_url: "https://gitlab.com/-/project/88267024/uploads/e0132d496eb39e64da08d0d46e3f9436/{{ dg_recasted_asset_name }}"
-dg_recasted_asset_sha256: 780e5c4504526bbe79f6434e762a8758daa0cacf07540d150732e79f1d434787
+dg_recasted_asset_url: "https://gitlab.com/-/project/88267024/uploads/8f426076abe58daba953d01f60c847f0/{{ dg_recasted_asset_name }}"
+dg_recasted_asset_sha256: 46c0d848f0bc11f6acd72ac67fc2ec751caac77ab4341f7c9e64895753b80f8a
 dg_recasted_asset_path: "{{ dg_roms_final_root }}/PC/ports/recasted/{{ dg_recasted_version }}/{{ dg_recasted_asset_name }}"
 
 dg_recasted_root: "{{ dg_box_home }}/tools/recasted"
@@ -35,3 +35,6 @@ dg_recasted_env:
   RC_NO_PATCHES: "1"
   RC_NEO_MODE: "1"
   RC_RES: "1440p"
+  RC_VK_BACKEND: "1"
+dg_recasted_retired_versions:
+  - "v0.4.0"

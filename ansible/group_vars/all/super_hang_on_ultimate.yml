@@ -17,8 +17,8 @@
 # the desktop resolution.
 
 dg_sho_repo: chaotix359/Super-Hang-On-Ultimate
-dg_sho_version: v0.9.32
-dg_sho_commit: e1258f7ec8d7e54c2199580c5be31497b798ff72
+dg_sho_version: v0.9.34
+dg_sho_commit: 4f5f25f1c680c53946323e0bf9a1cf8bfb4f72c2
 dg_sho_repo_url: "https://github.com/{{ dg_sho_repo }}.git"
 
 dg_sho_root: "{{ dg_box_home }}/tools/super-hang-on-ultimate"

@@ -7,13 +7,13 @@
 # It runs under Wine with DXVK (Direct3D 11 backend). See docs/pgr2-recomp.md.
 
 dg_pgr2_repo: hk21x/pgr2-recomp
-dg_pgr2_version: v1.6.0
+dg_pgr2_version: v1.6.4
 dg_pgr2_launcher_name: PGR2Launcher.exe
 dg_pgr2_launcher_url: "https://github.com/{{ dg_pgr2_repo }}/releases/download/{{ dg_pgr2_version }}/{{ dg_pgr2_launcher_name }}"
-dg_pgr2_launcher_sha256: fcf422cd58b08daff78a32d5c7a53eaf7f0feb12dbd36130adecf513c8b2008c
+dg_pgr2_launcher_sha256: 0197e1f6ee03d4321e72e7d42b04928447d303a332fc5316aea5e74e6b128da1
 dg_pgr2_package_name: PGR2-package.zip
 dg_pgr2_package_url: "https://github.com/{{ dg_pgr2_repo }}/releases/download/{{ dg_pgr2_version }}/{{ dg_pgr2_package_name }}"
-dg_pgr2_package_sha256: 4ab8072a40c68d58c4ae6035ca2e6ecfc23d035eb74287795d11a0e117250b8c
+dg_pgr2_package_sha256: 86bb24548084402c640fb1bf7d0fd8625d66a92eee2694b0d32ac1dea1458ed1
 dg_pgr2_staging: "{{ dg_roms_final_root }}/PC/ports/pgr2-recomp/{{ dg_pgr2_version }}"
 
 # The owned NTSC disc (title id 4D53004B). The port accepts PAL or NTSC; this

@@ -10,11 +10,11 @@
 # retired (see dg_lichii_retired_paths). See docs/lichii.md.
 
 dg_fritchii_repo: Frizti/Fritchii
-dg_fritchii_version: "6.2"
+dg_fritchii_version: "6.5"
 dg_fritchii_tag: "fritchii-v{{ dg_fritchii_version }}"
 dg_fritchii_asset_name: "Fritchii-v{{ dg_fritchii_version }}-Linux-x86_64.tar.gz"
 dg_fritchii_asset_url: "https://github.com/{{ dg_fritchii_repo }}/releases/download/{{ dg_fritchii_tag }}/{{ dg_fritchii_asset_name }}"
-dg_fritchii_asset_sha256: 5bf3e6d9d42daff308a4b748aede88fe5c114841b290fb4458cb78e514711428
+dg_fritchii_asset_sha256: d9aaa49aea3c5595ca022ae7b5631926ba9b5eab022c3f76c9fbc5deec83bd7b
 dg_fritchii_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_fritchii_asset_name }}"
 
 dg_lichii_root: "{{ dg_box_home }}/tools/lichii"
@@ -55,7 +55,8 @@ dg_lichii_profile_settings:
   resolution_setup: "{{ dg_lichii_resolution_setup }}"
   use_disk_shader_cache: "true"
 # Older Fritchii versions to clean up (their unpack dirs and NAS archives).
-dg_fritchii_superseded_versions: []
+dg_fritchii_superseded_versions:
+  - "6.2"
 
 # --- Retired artifacts (removed from the box on the next run) ---
 # The old source build tree, the third-party shader-sync tool + launcher, and

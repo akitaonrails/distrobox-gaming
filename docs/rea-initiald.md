@@ -13,8 +13,8 @@ cd ansible && ansible-playbook install-rea-initiald.yml   # or site.yml --tags r
 
 | | |
 |---|---|
-| Release | `v0.6.11` Linux tarball (605 MB, SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
-| Install | `tools/rea-initiald/InitialDLauncher-0.6.11-linux-x86_64/` (hub, components, patches, scripts) |
+| Release | `v0.6.12` Linux tarball (SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
+| Install | `tools/rea-initiald/InitialDLauncher-0.6.12-linux-x86_64/` (hub, components, patches, scripts) |
 | Data | `~/.local/share/rea-initiald/` — `launcher.cfg`, `settings/<game>.cfg`, `runtimes/<game>` saves, WAL prefix |
 | Launcher | `bin/initiald`; entry **Initial D · Arcade Series** |
 
@@ -46,7 +46,11 @@ the Windows Flycast; Flycast for the NAOMI 2 games comes from the box
 `card.ic` / `card.ic.bak` card writes on Stage 8, bounded 64 KiB PCP handler
 threads, a 60 FPS cabinet frame limiter (`WAL_RINGEDGE_MAX_FPS=60`) for Stage
 6/7/8, Zero Ver. 2 `STEER ADJUSTMENTS` and Stage 6/7/8 card-cleaning boot skips,
-and `wal-*.log` / `amdaemon.log` session log capture. Lindbergh-loader cannot be shipped (CC BY-NC-SA), so the role
+and `wal-*.log` / `amdaemon.log` session log capture; `v0.6.12` bypasses the
+three secondary `IndRun.dll` anti-tamper checks that scaled car turn rate by
+`0.67` mid-race in *Initial D THE ARCADE Season 5*, bundles `cabextract 1.11`,
+and adds interactive 128-button + `Source::Aux` pedal/button-box remapping in
+`wheel.ini`. Lindbergh-loader cannot be shipped (CC BY-NC-SA), so the role
 builds the pinned source once on the host with Docker and installs it into
 `components/lindbergh/`. That avoids needing Docker inside the gaming box; a
 first Play on a machine without that prebuild would try to build it through

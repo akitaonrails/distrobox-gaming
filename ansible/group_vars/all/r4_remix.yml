@@ -6,11 +6,11 @@
 # See docs/r4-remix.md.
 
 dg_r4_remix_repo: i5han/R4-remix
-dg_r4_remix_version: 0.1.0
-dg_r4_remix_build: cadc145
+dg_r4_remix_version: 0.1.1
+dg_r4_remix_build: 39706c2
 dg_r4_remix_asset_name: "r4r-{{ dg_r4_remix_build }}.zip"
 dg_r4_remix_asset_url: "https://downloads.psxremix.dev/{{ dg_r4_remix_asset_name }}"
-dg_r4_remix_asset_sha256: 83db2f39f62b7d08be8c563df866c53aec0c5471e0b1d7a6f63af1a1f080bd85
+dg_r4_remix_asset_sha256: 1b88a841c3afd5ea0150769a4262dbc45792a2e20ac9c7084e9b8ee0781d59b2
 dg_r4_remix_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_r4_remix_asset_name }}"
 
 # Owned R4: Ridge Racer Type 4 (USA, SLUS-00797) disc matching Redump MD5

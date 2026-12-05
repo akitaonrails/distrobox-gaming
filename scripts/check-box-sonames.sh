@@ -15,6 +15,8 @@
 set -eu
 
 box="${1:-gaming}"
+# Enter from `/` so distrobox-enter never tries to chdir into an unmounted host path.
+cd /
 
 broken=$(distrobox-enter -n "$box" -- sh -lc '
   for pkg in $(pacman -Qmq); do pacman -Qlq "$pkg" 2>/dev/null; done \

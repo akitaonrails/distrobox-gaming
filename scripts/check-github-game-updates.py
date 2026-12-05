@@ -33,6 +33,8 @@ SOURCE_PINNED = {
     "gaming-sonic2-2013": "source build",
     "pc-outrun-2006": "nightly.link artifact pinned by commit",
     "bros35-ai": "dg_bros35_commit",
+    "gaming-render96ex": "dg_render96ex_git_ref",
+    "gaming-sega-rally-2-native": "dg_sr2n_commit",
 }
 AUTO_LATEST = {
     # role installs whatever the API reports as latest, on purpose
@@ -42,6 +44,7 @@ AUTO_LATEST = {
 GONE_REPOS = {
     # upstream deleted/renamed; the installed pinned copy is kept as-is
     "gaming-rygt-gt-sport": "mlgprorektm8/RyGT is gone (HTTP 404); installed release kept",
+    "gaming-doa2u-re": "Moonalesca/doa2u-re is gone (HTTP 404); installed release kept",
 }
 
 # Values remain in group_vars; this only tells the sweep which pin to compare.
@@ -63,7 +66,7 @@ PIN_VARS = {
     "gaming-doom2-ray-traced": ("prboom_rt.yml", "dg_prboom_rt_version"),
     "gaming-ffvii-7th-heaven": ("7th_heaven.yml", "dg_7th_heaven_version"),
     "gaming-fukami-rrv": ("fukami.yml", "dg_fukami_version"),
-    "gaming-fzero": ("fzero_recomp.yml", "dg_fzero_release_tag"),
+    "gaming-fzero": ("fzero_recomp.yml", "dg_fzero_version"),
     "gaming-gravity-rush": ("gravity_rush.yml", "dg_gr_version"),
     "gaming-gt2-pc-port": ("gt2_pc.yml", "dg_gt2_version"),
     "gaming-gt3-pc-enhanced": ("gt3_pc_enhanced.yml", "dg_gt3pc_version"),
@@ -90,7 +93,7 @@ PIN_VARS = {
     "gaming-rygt-gt-sport": ("rygt.yml", "dg_rygt_release_tag"),
     "gaming-code-veronica-recomp": ("code_veronica.yml", "dg_cv_version"),
     "gaming-ship-of-harkinian": ("ship_of_harkinian.yml", "dg_ship_of_harkinian_version"),
-    "gaming-smas": ("smas_recomp.yml", "dg_smas_release_tag"),
+    "gaming-smas": ("smas.yml", "dg_smas_version"),
     "gaming-smb-remastered": ("smb_remastered.yml", "dg_smb_remastered_version"),
     "gaming-smw-remastered": ("smw_remastered.yml", "dg_smw_remastered_version"),
     "gaming-sonic3air": ("sonic3air.yml", "dg_s3air_version"),
@@ -98,7 +101,6 @@ PIN_VARS = {
     "gaming-starfox-enhanced": ("starfox_enhanced.yml", "dg_sfe_version"),
     "gaming-starfox64-recomp": ("starfox64_recomp.yml", "dg_sf64_version"),
     "gaming-takedawn": ("takedawn.yml", "dg_takedawn_version"),
-    "gaming-starship": ("starship.yml", "dg_starship_version"),
     "gaming-triaevum": ("triaevum.yml", "dg_triaevum_version"),
     "gaming-twine-007": ("twine.yml", "dg_twine_release_tag"),
     "gaming-waverace-recomp": ("waverace_recomp.yml", "dg_wr64_release_tag"),
@@ -137,6 +139,21 @@ PIN_VARS = {
     "fm3-regpu": ("fm3_regpu.yml", "dg_fm3_version"),
     "virtua-fighter": ("model1.yml", "dg_model1_vf_version"),
     "virtua-racing": ("model1.yml", "dg_model1_vr_version"),
+    "gaming-doom64-rt": ("doom64_rt.yml", "dg_d64rt_version"),
+    "gaming-vrdeluxe": ("vrdeluxe.yml", "dg_vrde_version"),
+    "gaming-redline": ("redline_recomp.yml", "dg_redline_version"),
+    "gaming-mp4-recomp": ("mp4_recomp.yml", "dg_mp4_release_tag"),
+    "gaming-mvc2": ("mvc2_naomi_dc.yml", "dg_mvc2_version"),
+    "gaming-rondo-recomp": ("rondo_recomp.yml", "dg_rondo_tag"),
+    "gaming-soulcalibur2": ("soulcalibur2.yml", "dg_sc2_version"),
+    "gaming-ttt2-pc": ("ttt2_pc.yml", "dg_ttt2_version"),
+    "gaming-ultratears": ("ultratears.yml", "dg_ut_version"),
+    "mgs-snakes": ("mgs_snakes.yml", "dg_mgs_snakes_version"),
+    "pgr1-recomp": ("pgr1_recomp.yml", "dg_pgr1_version"),
+    "pgr2-recomp": ("pgr2_recomp.yml", "dg_pgr2_version"),
+    "voldorium": ("voldorium.yml", "dg_voldorium_version"),
+    "gaming-super-hang-on-ultimate": ("super_hang_on_ultimate.yml", "dg_sho_version"),
+    "gaming-vf4ft-recomp": ("vf4ft_recomp.yml", "dg_vf4ft_version"),
 }
 
 # One repository publishes several unrelated games under separate tag prefixes.
@@ -144,7 +161,7 @@ TAG_PREFIXES = {
     "gaming-dkr-r": "Version",
     "gaming-midnightclubla": "midnightclubla-",
 }
-PRERELEASE_CHANNELS = {"gaming-rygt-gt-sport"}
+PRERELEASE_CHANNELS = {"gaming-rygt-gt-sport", "gaming-redline"}
 
 
 def catalog_games():
@@ -236,7 +253,7 @@ def latest_release(repo, stem, pin, token):
     if pin and not any(word in pin.lower() for word in ("nightly", "devel", "test")):
         matching = [r for r in matching if not any(word in r["tag_name"].lower() for word in ("nightly", "devel", "test"))]
     # A stable installation should not silently switch to an alpha/RC build.
-    if pin and stem not in PRERELEASE_CHANNELS and not re.search(r"(?:alpha|beta|rc\d|pre(?:view|release))", pin, re.I):
+    if pin and stem not in PRERELEASE_CHANNELS and not re.search(r"(?:alpha|beta|rc[.-]?\d|pre(?:view|release))", pin, re.I):
         matching = [r for r in matching if not r.get("prerelease")]
     return max(matching, key=lambda r: r.get("published_at") or "", default=None)
 
@@ -245,9 +262,8 @@ def same_tag(pinned, latest):
     left, right = pinned.lstrip("vV").lower(), latest.lstrip("vV").lower()
     if left == right:
         return True
-    # Pins may carry the asset's own suffix ("0.1.6-Alpha", "1.3.0-rc6") while
-    # the tag is the bare version; treat a suffixed pin as the same release.
-    return left.startswith(right) or right.startswith(left)
+    short, long = (left, right) if len(left) < len(right) else (right, left)
+    return bool(re.match(rf"^{re.escape(short)}[-_+]", long))
 
 
 def main():

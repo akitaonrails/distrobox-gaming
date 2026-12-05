@@ -75,7 +75,7 @@ first time each texture is touched.
 | Pikmin 2 4K | `v1.5.0a` | Dolphin | `GPV` |
 | Wii Sports 4K | `v1.0.1b` | Dolphin | `RSP` |
 | Twilight Princess 4K (Dusklight PC Edition) | `v4.0d` | Dusklight (`install-dusk.yml`) | `GZ2` |
-| Ocarina of Time 3D 4K | `v5.0a` | Staged on NAS (Azahar disabled; `v6.0d` in early access) | `0004000000033400`, `033500`, `033600` |
+| Ocarina of Time 3D 4K | `v6.0d` | Staged on NAS (Azahar disabled; `pack.json` still `use_new_hash: false`) | `0004000000033400`, `033500`, `033600` |
 | Majora's Mask 3D 4K | `v3.0b` | Staged on NAS (Azahar disabled) | `00040000000D6E00`, `0004000000125500`, `125600` |
 | A Link Between Worlds 4K | `v2.0b` | Staged on NAS (Azahar disabled) | `00040000000EC200`, `EC300`, `EC400` |
 | Super Mario 3D Land 4K | `v1.2.0b` | Staged on NAS (Azahar disabled) | `0004000000053F00`, `054000` |

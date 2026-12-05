@@ -11,7 +11,7 @@ cd ansible && ansible-playbook install-supermodel.yml   # or site.yml --tags sup
 
 | | |
 |---|---|
-| Version | `0.4-20261116-git-0b82a98` (official Linux tarball, SHA256-pinned, staged in `ROMS_FINAL/PC/releases/`) |
+| Version | `0.4-20261204-git-7c490b3` (official Linux tarball, SHA256-pinned, staged in `ROMS_FINAL/PC/releases/`) |
 | Install | `tools/supermodel/` — `supermodel` binary, `Config/Games.xml` + `Music.xml`, `Assets/`, `NVRAM/`, `Saves/` |
 | ROM sets | `roms_rare/model3` on the NAS (`dg_supermodel_roms_dir`), read in place |
 | Launcher | `bin/supermodel-launch`; ES-DE **Sega Model 3 → Supermodel (Standalone)** |
@@ -105,7 +105,7 @@ when the chord fires, so the pad can always leave a game.
 
 ## Verified here
 
-- `supermodel -version` reports `0.4-20261116-git-0b82a98` from the tree.
+- `supermodel -version` reports `0.4-20261204-git-7c490b3` from the tree (adds Real3D hardware-accurate edge anti-aliasing and checkerboard transparency in `-new3d`, plus Sega System 32 / Multi 32 emulation).
 - A launch through `bin/supermodel-launch` opens the NAS `daytona2.zip`, logs
   `ROMDirectory=/mnt/terachad/…/roms_rare/model3`, `Supersampling=2`,
   `UpscaleMode=3`, `VSync=1`, the managed input mappings and

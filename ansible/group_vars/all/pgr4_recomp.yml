@@ -5,11 +5,11 @@
 # See docs/pgr4-recomp.md.
 
 dg_pgr4_repo: tazzkiller/PGR4_2026
-dg_pgr4_version: v1.65
+dg_pgr4_version: v1.70
 dg_pgr4_asset_name: "PGR4_{{ dg_pgr4_version }}.zip"
 dg_pgr4_asset_url: >-
   https://github.com/{{ dg_pgr4_repo }}/releases/download/{{ dg_pgr4_version }}/{{ dg_pgr4_asset_name }}
-dg_pgr4_asset_sha256: ba7d89a994bf2da79c25a4c05c5c20e8c80563b8d12c1c6734040d099b6648da
+dg_pgr4_asset_sha256: 13fd87dd1fc0c44b7a9b7103fb18d21ef59dbd55756b666ff22cd13df76aec2d
 dg_pgr4_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_pgr4_asset_name }}"
 
 # Owned Xbox 360 ISO (extracted once via extract-xiso) and Title Update 2

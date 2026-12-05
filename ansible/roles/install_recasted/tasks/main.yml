@@ -34,6 +34,26 @@
     remote_src: true
   when: not _rc_launcher.stat.exists
 
+- name: Resolve previous ReCasted release directory before switching current
+  ansible.builtin.command: readlink -f "{{ dg_recasted_current }}"
+  register: _rc_prev_dir
+  changed_when: false
+  failed_when: false
+
+- name: Carry forward ReCasted user/ save data when upgrading releases
+  ansible.builtin.command:
+    argv:
+      - rsync
+      - -a
+      - --ignore-existing
+      - "{{ _rc_prev_dir.stdout | trim }}/recasted-linux-x86_64/user/"
+      - "{{ dg_recasted_dir }}/recasted-linux-x86_64/user/"
+  when:
+    - _rc_prev_dir.rc == 0
+    - (_rc_prev_dir.stdout | trim) != ""
+    - (_rc_prev_dir.stdout | trim) != dg_recasted_dir
+    - (_rc_prev_dir.stdout | trim ~ '/recasted-linux-x86_64/user') is directory
+
 - name: Point the current symlink at the pinned release
   ansible.builtin.file:
     path: "{{ dg_recasted_current }}"
@@ -108,3 +128,10 @@
     DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
   register: _rc_host
   changed_when: "'installed ' in _rc_host.stdout or 'removed stale ' in _rc_host.stdout"
+
+- name: Remove retired ReCasted release directories after user/ save migration
+  ansible.builtin.file:
+    path: "{{ dg_recasted_root }}/{{ item }}"
+    state: absent
+  loop: "{{ dg_recasted_retired_versions | default([]) }}"
+  when: item != dg_recasted_version

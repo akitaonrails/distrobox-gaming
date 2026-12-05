@@ -36,9 +36,9 @@ if [ ! -d "{{ dg_recasted_game_link }}" ]; then
   exit 1
 fi
 
-export RC_NO_PATCHES={{ dg_recasted_env.RC_NO_PATCHES }}
-export RC_NEO_MODE={{ dg_recasted_env.RC_NEO_MODE }}
-export RC_RES={{ dg_recasted_env.RC_RES }}
+{% for key, val in dg_recasted_env.items() %}
+export {{ key }}="{{ val }}"
+{% endfor %}
 export SDL_JOYSTICK_HIDAPI=0
 export RC_PRESENT_MODE=Mailbox
 export __NV_PRIME_RENDER_OFFLOAD=1

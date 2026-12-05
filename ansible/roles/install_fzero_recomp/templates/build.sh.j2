@@ -21,6 +21,7 @@ if [ ! -d "$SRC/.git" ]; then
 fi
 
 cd "$SRC"
+git remote set-url origin "$REPO"
 git fetch --depth 1 origin "refs/tags/$VERSION:refs/tags/$VERSION" || true
 git checkout -f "$COMMIT"
 git submodule sync --recursive

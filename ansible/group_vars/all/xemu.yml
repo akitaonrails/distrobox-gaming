@@ -13,10 +13,10 @@
 #   https://github.com/xemu-project/xemu/releases  (tag: pre-release)
 
 dg_xemu_release_tag: "pre-release"
-dg_xemu_version: "0.8.139-22-g76f156ce1f"
-dg_xemu_asset_name: "xemu-0.8.139-22-g76f156ce1f-x86_64.AppImage"
+dg_xemu_version: "0.8.139-33-g04ff7fb4a7"
+dg_xemu_asset_name: "xemu-0.8.139-33-g04ff7fb4a7-x86_64.AppImage"
 dg_xemu_asset_url: "https://github.com/xemu-project/xemu/releases/download/{{ dg_xemu_release_tag }}/{{ dg_xemu_asset_name }}"
-dg_xemu_asset_sha256: "d6bfb686c85afa5ebd245c0ed6ff578c0583ff70b1d8bd44236dfb2f91fd4997"
+dg_xemu_asset_sha256: "ec58d73333c2748f5837911036a655a31594e89b9bf020a470d61ad9c4f43342"
 dg_xemu_asset_staging: "{{ dg_roms_final_root }}/PC/releases/{{ dg_xemu_asset_name }}"
 
 dg_xemu_install_dir: "{{ dg_box_home }}/tools/xemu-appimage"

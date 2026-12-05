@@ -12,8 +12,7 @@
   ansible.builtin.uri:
     url: "{{ dg_dusk_release_api }}"
     return_content: true
-    headers:
-      Accept: application/vnd.github+json
+    headers: "{{ dg_github_api_headers }}"
   register: _dusk_release
 
 - name: Pick the Linux AppImage asset

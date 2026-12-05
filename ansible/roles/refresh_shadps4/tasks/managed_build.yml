@@ -3,8 +3,7 @@
   ansible.builtin.uri:
     url: "{{ dg_shadps4_releases_api }}"
     return_content: true
-    headers:
-      Accept: application/vnd.github.v3+json
+    headers: "{{ dg_github_api_headers }}"
   register: _shadps4_releases
 
 - name: Determine if we want prerelease builds

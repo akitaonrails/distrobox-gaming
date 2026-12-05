@@ -7,11 +7,11 @@
 # staging copies. See docs/fm3-regpu.md.
 
 dg_fm3_repo: braaap-stututu/FM3-ReGPU
-dg_fm3_version: v0.45.0-beta
-dg_fm3_version_bare: "0.45.0-beta"
+dg_fm3_version: v0.46.2-beta
+dg_fm3_version_bare: "0.46.2-beta"
 dg_fm3_asset_name: "FM3-ReGPU-{{ dg_fm3_version_bare }}-portable.zip"
 dg_fm3_asset_url: "https://github.com/{{ dg_fm3_repo }}/releases/download/{{ dg_fm3_version }}/{{ dg_fm3_asset_name }}"
-dg_fm3_asset_sha256: 1d1949e588798fb1321273bf87dacff514a8cb88a28eac23951f940a74f94a38
+dg_fm3_asset_sha256: dd2412c26b4b6b9b88e51b6f31652e20a4ce1c0e4f351ddf0c88f2536f37d730
 dg_fm3_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_fm3_asset_name }}"
 
 # Owned Forza Motorsport 3 Ultimate Collection (USA, Title ID 4D53084D) Disc 1 & Disc 2 ISOs.

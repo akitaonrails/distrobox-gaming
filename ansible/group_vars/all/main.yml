@@ -75,6 +75,15 @@ dg_host_applications_dir: "{{ ansible_facts.env.HOME }}/.local/share/application
 
 dg_project_root: "{{ playbook_dir | dirname }}"
 
+# Optional GitHub API auth headers (uses GITHUB_TOKEN or GH_TOKEN when exported
+# so self-updating roles avoid GitHub's 60/hr unauthenticated IP rate limit).
+dg_github_token: "{{ lookup('env', 'GITHUB_TOKEN') | default(lookup('env', 'GH_TOKEN'), true) }}"
+dg_github_api_headers: >-
+  {{
+    {'Accept': 'application/vnd.github+json'}
+    | combine({'Authorization': 'Bearer ' ~ dg_github_token} if (dg_github_token | length > 0) else {})
+  }}
+
 # Helper for running commands inside the distrobox.
 dg_in_box: "distrobox-enter -n {{ dg_box_name }} --"
 # Opt-in FUSE in the box: AppImages can then mount instead of extracting, at

@@ -9,10 +9,10 @@ third-party shader-sync tool any more:
 
 | | |
 |---|---|
-| Release | `fritchii-v6.2` (`dg_fritchii_version: "6.2"`), SHA256-pinned |
-| Asset | `Fritchii-v6.2-Linux-x86_64.tar.gz`, staged in `ROMS_FINAL/PC/releases/` |
-| Unpacked | `tools/lichii/fritchii-v6.2/fritchii/` (a linuxdeploy AppDir: bundled Qt6 + ~200 libs) |
-| Entrypoint | `tools/lichii/fritchii-v6.2/fritchii/AppRun` → `usr/bin/lichii` (`dg_lichii_bin`) |
+| Release | `fritchii-v6.5` (`dg_fritchii_version: "6.5"`), SHA256-pinned |
+| Asset | `Fritchii-v6.5-Linux-x86_64.tar.gz`, staged in `ROMS_FINAL/PC/releases/` |
+| Unpacked | `tools/lichii/fritchii-v6.5/fritchii/` (a linuxdeploy AppDir: bundled Qt6 + ~200 libs) |
+| Entrypoint | `tools/lichii/fritchii-v6.5/fritchii/AppRun` → `usr/bin/lichii` (`dg_lichii_bin`) |
 | Launcher | `bin/lichii`; entries **Lichii Switch 2 (Experimental)** and **Ocarina of Time (Lichii Experimental)** |
 
 Run from `ansible/`:
@@ -111,8 +111,10 @@ internal `resolution_setup` too — do it in-app and confirm a steady 60 fps, pe
 *Graphics: Always Max Out* in `AGENTS.md`.
 
 Fritchii's low-level performance switches live in
-`fritchii-v6.2/fritchii/usr/bin/nx2_switches.txt` (editable in-app under
-*Tools → Switches*); they are auto-tuned for the detected GPU and should be left
+`fritchii-v6.5/fritchii/usr/bin/nx2_switches.txt` (editable in-app under
+*Tools → Switches*; `v6.5` keeps `v6.2`'s prepared shaders, compiles occlusion
+speed-up shader variants in the background, and defaults the non-DLSS window
+filter to FSR 1); they are auto-tuned for the detected GPU and should be left
 alone unless the in-app overlay says otherwise.
 
 ## Saves

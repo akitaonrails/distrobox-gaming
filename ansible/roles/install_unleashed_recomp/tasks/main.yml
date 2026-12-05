@@ -66,8 +66,7 @@
   ansible.builtin.uri:
     url: "{{ dg_unleashed_recomp_release_api }}"
     return_content: true
-    headers:
-      Accept: application/vnd.github.v3+json
+    headers: "{{ dg_github_api_headers }}"
   register: _unleashed_release
   when: dg_unleashed_recomp_flatpak_zip_url | length == 0
 
