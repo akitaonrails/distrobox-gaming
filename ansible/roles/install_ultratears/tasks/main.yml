@@ -118,6 +118,27 @@
       changed_when: false
       failed_when: (_ut_ldd.stdout | trim) != "0"
 
+    # Stage the curated 1.4.3 Atmosphere cheat pack as a mod, so every cheat is a
+    # toggle in the launcher's Mods tab (all OFF by default; the player enables
+    # what they want there). mods/ lives beside the game and survives rebuilds
+    # (the staging rsync runs without --delete). We never touch ultratears.cfg's
+    # cheats_on — that on/off state is the launcher's to own. See ultratears.yml.
+    - name: Stage the 1.4.3 cheat pack (UltraTears Mods tab; cheats default off)
+      when: dg_ut_cheats_enabled | bool
+      block:
+        - name: Create the cheats mod directory
+          ansible.builtin.file:
+            path: "{{ dg_ut_cheats_dir }}"
+            state: directory
+            mode: "0755"
+
+        - name: Install the Atmosphere cheat file (named by the 1.4.3 build id)
+          ansible.builtin.copy:
+            src: "{{ dg_ut_cheats_src }}"
+            dest: "{{ dg_ut_cheats_dir }}/{{ dg_ut_build_id }}.txt"
+            mode: "0644"
+            backup: true
+
     - name: Deploy the UltraTears launcher
       ansible.builtin.template:
         src: ultratears.sh.j2

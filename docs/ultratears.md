@@ -89,6 +89,41 @@ the right button), like the other SDL recomps on this box. The launcher sets
 camera, J=A, K/Space=B, I=X, U=Y, Q/E=L/R, Alt/Shift=ZL/ZR, Enter=+, Tab/Esc=−,
 TFGH=d-pad, F11/Alt+Enter fullscreen).
 
+## Cheats & mods
+
+UltraTears (since **v0.4.0**) has a **Mods** tab in the launcher: it reads mods
+from `mods/<mod>/` beside the game (`tools/ultratears/mods/`), each holding a
+`romfs`, `exefs` or `cheats` folder, exactly as the Switch emulators take them.
+A cheat file is a standard **Atmosphère** `.txt` named by the game's build id —
+for **1.4.3** that is `277178B7DBA1B6D4.txt`.
+
+The role stages one curated community cheat pack as the mod
+`mods/totk-cheats-1.4.3/cheats/277178B7DBA1B6D4.txt` (shipped verbatim in the
+role's `files/`; source: `Arch9SK7/MyNXCheats`, set credited to *All Credited*).
+That makes **every cheat appear as its own toggle** in the Mods tab — among them
+the Zonai ones you'd want: **№ 4. Inf. Battery** (infinite Zonai energy),
+**№33 Inf. Zonai Devices**, **№34 Inf. Zonai Device Duration**,
+**№53 Remove 21 Zonai Device Spawn Limit** — plus the usual Inf. Health /
+Stamina / Durability / Arrows, Items x999, Free Shopping, movement/combat and map
+reveals.
+
+- **Everything is OFF by default.** The role never enables a cheat. Per-cheat
+  on/off state lives in `ultratears.cfg`'s `cheats_on`, which the *launcher*
+  owns and rewrites as you toggle; Ansible deliberately stays out of it so a
+  re-run can't clobber your picks. To play with a cheat: launch, open **Mods**,
+  tick it, press Play. A *code* cheat (not a *data* cheat) makes the launcher
+  recompile the affected functions once — "Preparing the mods…", a few seconds.
+- **Not every code is guaranteed on 1.4.3.** The launcher classifies each cheat
+  and marks unsupported ones; a few in the commonly-distributed 1.4.3 set are
+  known-flaky upstream (e.g. the Amiibo cheat can cause a repeating sound), so if
+  one misbehaves, untick it (and apply the pack's *Restore Code* block if a code
+  cheat left the game patched).
+- **Your own cheats/mods:** drop them in a *separate* folder under `mods/` — the
+  role only manages `mods/totk-cheats-1.4.3/` (and re-copies it on run, keeping a
+  `.bak` of any edit you made to the shipped file).
+- Skip staging entirely with `dg_ut_cheats_enabled: false` in
+  `host_vars/localhost.yml`.
+
 ## Saves & backups
 
 Saves live in `tools/ultratears/userdata` (`account.uid`, `save/<hash>`),

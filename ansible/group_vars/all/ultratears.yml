@@ -21,12 +21,12 @@
 # setup.py is resumable/idempotent and rebuilds only what changed on an update.
 
 dg_ut_repo: kuraeow/ultratears
-dg_ut_version: v0.3.1
-dg_ut_commit: c741e9b                       # VERSION.txt, informational
+dg_ut_version: v0.4.0
+dg_ut_commit: 7730ac6                       # VERSION.txt, informational
 dg_ut_asset_name: UltraTears.AppImage
 dg_ut_asset_url: "https://github.com/{{ dg_ut_repo }}/releases/download/{{ dg_ut_version }}/{{ dg_ut_asset_name }}"
 # From the release's asset digest (gh release view --json assets).
-dg_ut_asset_sha256: 4ff9c878253a4a70882f66d2a512e04fa72efd4fd5828a86cea2cb96f9bc7bf1
+dg_ut_asset_sha256: 859f94bd17a495c611f5509e2f53e55a218685baafddfa5329964dbb2f0395da
 
 # The builder package (the AppImage's own tree) is laid down here and the game
 # is BUILT IN PLACE beside it: data/ (romfs image, generated C, shaders,
@@ -51,6 +51,25 @@ dg_ut_launcher: "{{ dg_box_home }}/bin/ultratears"
 # owned base XCI + 1.4.3 update NSP, staged on the NAS. setup.py --check-dump
 # cryptographically confirms it is TOTK 1.4.3, so no size-based sha256 pin.
 dg_ut_dump_dir: "{{ dg_rom_heavy_root }}/switch/UltraTears-TOTK-1.4.3-dump"
+
+# --- Cheats / mods (Atmosphere format; UltraTears >= v0.4.0 "Mods" tab) ---
+# UltraTears reads mods from <game>/mods/<mod>/, each holding romfs/exefs/cheats;
+# a cheat file is named by the game's main-NSO build id. We stage one curated
+# community cheat pack for 1.4.3 as a mod, so every cheat appears as its own
+# toggle in the launcher's Mods tab — all OFF by default. We deliberately do NOT
+# enable any cheat: the on/off state lives in ultratears.cfg's `cheats_on`, which
+# the launcher owns and rewrites as the player toggles; managing it from Ansible
+# would clobber their picks. To play with cheats, open the Mods tab and tick e.g.
+# "№ 4. Inf. Battery" (infinite Zonai energy), "№33 Inf. Zonai Devices", etc.
+# mods/ sits beside the game and is preserved across rebuilds (rsync, no --delete).
+# Pack source: Arch9SK7/MyNXCheats, set credited to "All Credited"; code cheats
+# (not data cheats) are recompiled by the launcher on first Play with one enabled.
+dg_ut_build_id: "277178B7DBA1B6D4"          # TOTK 1.4.3 main NSO build id (first 8 bytes, hex upper)
+dg_ut_cheats_enabled: true                  # stage the pack (set false in host_vars to skip)
+dg_ut_cheats_mod_name: totk-cheats-1.4.3    # shown as the mod's name in the Mods tab
+dg_ut_cheats_dir: "{{ dg_ut_root }}/mods/{{ dg_ut_cheats_mod_name }}/cheats"
+dg_ut_cheats_src: "totk-cheats-1.4.3.277178B7DBA1B6D4.txt"   # role files/ (shipped verbatim)
+dg_ut_cheats_sha256: fb9216dff9f3bc386189cb9258f69ec57b6b758b206c5feae438a89ab0aaf386
 
 dg_ut_main_output: "DP-1"
 dg_ut_revert: false
