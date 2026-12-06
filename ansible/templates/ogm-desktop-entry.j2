@@ -23,6 +23,8 @@ X-OGM-Managed=false
 {% else -%}
 X-OGM-Managed=true
 X-OGM-Category={{ _e.category }}
+{% if _e.recomp | default(_e.category in ['recomp', 'decomp']) %}X-OGM-Recomp=true
+{% endif -%}
 {% if _e.github is defined and _e.github %}X-OGM-GitHub={{ _e.github }}
 {% endif -%}
 {%- if _e.web_url is defined and _e.web_url %}X-OGM-WebURL={{ _e.web_url }}

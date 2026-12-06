@@ -29,6 +29,16 @@
 #                section; 'emulator' is strictly the emulator application
 #                itself. Rule: if launching the entry starts one specific game,
 #                it is never 'emulator'.
+#   recomp       optional bool for the game-menu "recomps" filter. true marks
+#                the entry as a recompilation OR decompilation (a native port
+#                built from the original game's own code) — emitted as
+#                X-OGM-Recomp=true in the .desktop and recomp = true in the
+#                catalog fragment; absent means not a recomp. DEFAULTS to true
+#                when category is 'recomp' or 'decomp', so set it explicitly
+#                ONLY to override that default: true on a recompilation grouped
+#                under another category (fm4-recomp / nightfire-recomp /
+#                pgr1-recomp are 'wine'; midnightclubla is 'port'), or false to
+#                exclude a recomp/decomp-category entry.
 #   includes     launcher entries ONLY: the list of titles the hub fronts,
 #                emitted as X-OGM-Includes (';'-joined in the .desktop, a TOML
 #                array in the catalog fragment). ogm's search matches these as
@@ -251,6 +261,7 @@ dg_ogm_games:
   - desktop_id: gaming-midnightclubla
     id: midnightclubla
     category: port
+    recomp: true  # ReXGlue Xbox 360 recompilation; grouped under 'port'
     sgdb_query: "Midnight Club: Los Angeles"
     github: "{{ dg_mcla_repo }}"
   - desktop_id: gaming-roadrash64
@@ -515,6 +526,7 @@ dg_ogm_games:
   - desktop_id: gaming-fm4-recomp
     id: fm4-recomp
     category: wine
+    recomp: true  # static recompilation; grouped under 'wine' (runs via Proton)
     sgdb_query: "Forza Motorsport 4"
     github: "{{ dg_hl360_repo }}"
   - { desktop_id: gaming-outrunners, id: outrunners, category: port,
@@ -829,12 +841,14 @@ dg_ogm_games:
     id: nightfire-recomp
     name: 007 NightFire Recomp
     category: wine
+    recomp: true  # static recompilation; grouped under 'wine' (runs via Proton)
     sgdb_query: "007 Nightfire"
     github: hk21x/nightfire-recomp
   - desktop_id: pgr1-recomp
     id: pgr1-recomp
     name: Project Gotham Racing Recomp
     category: wine
+    recomp: true  # static recompilation; grouped under 'wine' (runs via Proton)
     sgdb_query: "Project Gotham Racing"
     github: hk21x/pgr1-recomp
   - desktop_id: pgr2-recomp

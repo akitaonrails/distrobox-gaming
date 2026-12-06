@@ -9,6 +9,9 @@ desktop_id = {{ game.desktop_id | to_json }}
 name = {{ game.name | to_json }}
 {% endif -%}
 category = {{ game.category | to_json }}
+{% if game.recomp | default(game.category in ['recomp', 'decomp']) -%}
+recomp = true
+{% endif -%}
 {% if game.includes is defined -%}
 includes = {{ game.includes | to_json }}
 {% endif -%}

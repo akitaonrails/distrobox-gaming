@@ -29,7 +29,8 @@ X-OGM-GitHub=HarbourMasters/Shipwright
 | Key | Required | Value |
 |-----|----------|-------|
 | `X-OGM-Managed` | yes | `true` — the marker; without it ogm ignores the entry |
-| `X-OGM-Category` | yes | one of `port`, `decomp`, `recomp`, `fangame`, `wine`, `arcade`, `emulator`, `tool`, `custom` |
+| `X-OGM-Category` | yes | one of `port`, `decomp`, `recomp`, `fangame`, `wine`, `arcade`, `emulated`, `launcher`, `emulator`, `tool`, `custom` |
+| `X-OGM-Recomp` | optional | `true` on a recompilation or decompilation (native code port built from the game's own code), for the game-menu *recomps* filter. Absent = not a recomp. Emitted automatically when `X-OGM-Category` is `recomp` or `decomp`; set `recomp:` in `dg_ogm_games` only to override (a recomp grouped under another category, e.g. `wine`/`port`). |
 | `X-OGM-GitHub` | optional | `owner/repo` — enables release/update checks |
 | `X-OGM-WebURL` | optional | canonical project/download page — informational link; for games **without** `X-OGM-GitHub` it also becomes the update-poll target |
 | `X-OGM-UpdateURL` | optional | page ogm polls for changes — defaults to `X-OGM-WebURL` when omitted |
@@ -83,7 +84,10 @@ source), the opt-in `ogm_catalog` role renders a TOML fragment to
 list. ogm merges `~/.config/ogm/catalog.d/*.toml` over its bundled catalog;
 the `X-OGM-*` keys on the desktop entries take precedence on the ogm side.
 Because both the keys and the fragment come from `dg_ogm_games`, they never
-disagree.
+disagree. Recompilation/decompilation entries additionally carry `recomp = true`
+in the fragment — the catalog mirror of `X-OGM-Recomp` — which is the
+authoritative source the reconciler reads (it keys game metadata off the
+catalog entry, not the desktop file).
 
 ```toml
 [[game]]
