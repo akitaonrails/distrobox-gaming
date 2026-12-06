@@ -11,11 +11,11 @@
 #   https://github.com/RPCS3/rpcs3-binaries-linux/releases
 # set the tag / name / version / sha256, then: ansible-playbook install-rpcs3.yml
 
-dg_rpcs3_release_tag: "build-63128b42f1cf3d6b2ac2e5a7b2a12abf029a32e4"
-dg_rpcs3_version: "0.0.44-20685"
-dg_rpcs3_asset_name: "rpcs3-v0.0.44-20685-63128b42_linux64.AppImage"
+dg_rpcs3_release_tag: "build-ee50b804ac62483b452daa1e6df80ffed1e72c99"
+dg_rpcs3_version: "0.0.44-20691"
+dg_rpcs3_asset_name: "rpcs3-v0.0.44-20691-ee50b804_linux64.AppImage"
 dg_rpcs3_asset_url: "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/{{ dg_rpcs3_release_tag }}/{{ dg_rpcs3_asset_name }}"
-dg_rpcs3_asset_sha256: "e4ddc7438694ac3575bd1e1ab9eede4ea7ea64b6c337450c7f12e15a11cb76f2"
+dg_rpcs3_asset_sha256: "4aec33559bbefb69c0d1bfb937bc1d54ca530a3a4644f50ea17704beb8a4516b"
 dg_rpcs3_asset_staging: "{{ dg_roms_final_root }}/PC/releases/{{ dg_rpcs3_asset_name }}"
 
 dg_rpcs3_install_dir: "{{ dg_box_home }}/tools/rpcs3"

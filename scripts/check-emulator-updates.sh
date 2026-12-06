@@ -63,7 +63,7 @@ report() { # <name> <pinned> <latest>
 
 echo "emulator-appimage-updates:"
 report rpcs3               "$(pin_of rpcs3.yml dg_rpcs3_asset_name)"                              "$(latest_asset 'https://api.github.com/repos/RPCS3/rpcs3-binaries-linux/releases/latest' '.AppImage' 'linux64')"
-report xemu                "$(pin_of xemu.yml dg_xemu_asset_name)"                                "$(latest_asset 'https://api.github.com/repos/xemu-project/xemu/releases/tags/pre-release' '.AppImage' 'x86_64')"
+report xemu                "$(pin_of xemu.yml dg_xemu_asset_name)"                                "$(latest_asset 'https://api.github.com/repos/xemu-project/xemu/releases/latest' '.AppImage' 'x86_64')"
 report supermodel          "$(pin_of supermodel.yml dg_supermodel_asset_name)"                    "$(latest_asset 'https://api.github.com/repos/trzy/Supermodel/releases/latest' '-linux.tar.gz' 'supermodel-')"
 report fritchii            "$(pin_of lichii.yml dg_fritchii_asset_name)"                          "$(latest_asset 'https://api.github.com/repos/Frizti/Fritchii/releases/latest' '-Linux-x86_64.tar.gz' 'Fritchii-')"
 report eden-cheats-manager "$(pin_of eden_cheats_manager.yml dg_eden_cheats_manager_asset_name)"  "$(latest_asset 'https://api.github.com/repos/ChrisA95G/eden-cheats-manager/releases/latest' '.AppImage' 'amd64')"

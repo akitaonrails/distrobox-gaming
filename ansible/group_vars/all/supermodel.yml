@@ -10,10 +10,10 @@
 # See docs/supermodel.md and docs/sega-arcade.md.
 
 dg_supermodel_repo: trzy/Supermodel
-dg_supermodel_version: 0.4-20261204-git-7c490b3
+dg_supermodel_version: 0.4-20261206-git-7411eef
 dg_supermodel_asset_name: "supermodel-{{ dg_supermodel_version }}-linux.tar.gz"
 dg_supermodel_asset_url: "https://github.com/{{ dg_supermodel_repo }}/releases/download/v{{ dg_supermodel_version }}/{{ dg_supermodel_asset_name }}"
-dg_supermodel_asset_sha256: acc9c5cbd2b3891ec44cf358a20e9d75a18e54a646034e7d55d1fc0522b0dc41
+dg_supermodel_asset_sha256: 117e8cb92f8ff49875cab290ab30b2e45628fe9bac104bc68f442cbb2fdcb448
 dg_supermodel_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_supermodel_asset_name }}"
 
 # The release's tree, owned by this repo (re-unpacked when the pin changes).

@@ -1,22 +1,23 @@
-# xemu — repo-managed upstream AppImage (rolling dev/pre-release build).
+# xemu — repo-managed upstream AppImage, pinned by sha256.
 #
-# The AUR `xemu-bin` tracks tagged stable; the major DSP56300 audio
-# emulator (JIT) + Vulkan renderer improvements landed in xemu's rolling
-# "pre-release" development build first, so xemu is pinned to that AppImage by
-# sha256. Config, BIOS/flashrom/HDD/EEPROM and saves stay in ~/.config/xemu +
-# ~/.local/share/xemu (unchanged from the AUR build) — no migration.
+# The DSP56300 audio (JIT) + Vulkan renderer work that first shipped only in
+# xemu's rolling "pre-release" build has long since merged to stable, and
+# upstream has since RETIRED the rolling "pre-release" tag (it 404s). So xemu
+# now tracks the latest tagged stable release instead — still ahead of the
+# lagging AUR `xemu-bin`, and reproducible. Config, BIOS/flashrom/HDD/EEPROM
+# and saves stay in ~/.config/xemu + ~/.local/share/xemu — no migration.
 #
 # The bin/xemu wrapper (seed_configs/templates/xemu-launch.sh.j2) prefers this
 # AppImage over any /opt or /usr xemu, so ES-DE, the desktop launcher and direct
-# calls all use it. Update: grab a newer asset from the pre-release, set the name
-# + sha256 (+ version), then re-run: ansible-playbook install-xemu.yml
-#   https://github.com/xemu-project/xemu/releases  (tag: pre-release)
+# calls all use it. Update: pick the latest tag, set release_tag + version +
+# asset name + sha256, then re-run: ansible-playbook install-xemu.yml
+#   https://github.com/xemu-project/xemu/releases  (latest tagged release)
 
-dg_xemu_release_tag: "pre-release"
-dg_xemu_version: "0.8.139-33-g04ff7fb4a7"
-dg_xemu_asset_name: "xemu-0.8.139-33-g04ff7fb4a7-x86_64.AppImage"
+dg_xemu_release_tag: "v0.8.140"
+dg_xemu_version: "0.8.140"
+dg_xemu_asset_name: "xemu-0.8.140-x86_64.AppImage"
 dg_xemu_asset_url: "https://github.com/xemu-project/xemu/releases/download/{{ dg_xemu_release_tag }}/{{ dg_xemu_asset_name }}"
-dg_xemu_asset_sha256: "ec58d73333c2748f5837911036a655a31594e89b9bf020a470d61ad9c4f43342"
+dg_xemu_asset_sha256: "99f620d51e95d757348665073acdcb7c6ab41119322841a23f0379203016479f"
 dg_xemu_asset_staging: "{{ dg_roms_final_root }}/PC/releases/{{ dg_xemu_asset_name }}"
 
 dg_xemu_install_dir: "{{ dg_box_home }}/tools/xemu-appimage"
