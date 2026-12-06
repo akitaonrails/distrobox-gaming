@@ -9,8 +9,8 @@
 # (system clang + SDL3). See docs/vf4ft-recomp.md.
 dg_vf4ft_repo: https://github.com/djanice1980/VF4-Final-Tuned-Rev-B-Recomp.git
 dg_vf4ft_repo_web: djanice1980/VF4-Final-Tuned-Rev-B-Recomp
-dg_vf4ft_version: v0.5.17
-dg_vf4ft_commit: ed0616a23fe19deaac324524566f7f8967abb52b
+dg_vf4ft_version: v0.5.36
+dg_vf4ft_commit: 08b0147f6a4a05b5cba627248d5a28aa2931e932
 
 # Owned MAME vf4tuned set in MAME layout (vf4tuned.zip beside vf4tuned/gds-0036f.chd).
 # Read-only; never restaged. The builder reads the CHD itself and keeps the

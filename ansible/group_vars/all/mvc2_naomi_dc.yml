@@ -8,10 +8,10 @@
 # See docs/mvc2-naomi-dc.md.
 
 dg_mvc2_repo: gibletto/mvc2-naomi-dc
-dg_mvc2_version: 0.4.1
+dg_mvc2_version: 0.9.1
 dg_mvc2_asset_name: "mvc2-windows-{{ dg_mvc2_version }}.zip"
 dg_mvc2_asset_url: "https://github.com/{{ dg_mvc2_repo }}/releases/download/{{ dg_mvc2_version }}/{{ dg_mvc2_asset_name }}"
-dg_mvc2_asset_sha256: dd00f27953168f73c68f08119ad8ed95d6bef2cee1a1086255800a42bd726a06
+dg_mvc2_asset_sha256: 149819a01a469f86b8f3fed6522cab60eb87f73aaa73347c510b9a81dcee78c0
 dg_mvc2_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_mvc2_asset_name }}"
 
 dg_mvc2_root: "{{ dg_box_home }}/tools/mvc2"

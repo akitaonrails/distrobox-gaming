@@ -9,11 +9,11 @@
 # See docs/rondo-recomp.md.
 
 dg_rondo_repo: gminustwo/RondoRecomp
-dg_rondo_version: "1.2"
-dg_rondo_tag: v1.2
+dg_rondo_version: "1.4"
+dg_rondo_tag: v1.4
 dg_rondo_asset_name: "RondoRecomp-{{ dg_rondo_version }}-x86_64.AppImage"
 dg_rondo_asset_url: "https://github.com/{{ dg_rondo_repo }}/releases/download/{{ dg_rondo_tag }}/{{ dg_rondo_asset_name }}"
-dg_rondo_asset_sha256: b19408b63f672f8cb693f8aa89196a890c814ab956770a0ff0d85941fa4a60f3
+dg_rondo_asset_sha256: 6413f44e9398da6e81abecd73ba024f1c51c762bd758bcac5f01f52e585727a0
 dg_rondo_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_rondo_asset_name }}"
 
 dg_rondo_root: "{{ dg_box_home }}/tools/rondo-recomp"

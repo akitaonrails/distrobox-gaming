@@ -5,12 +5,12 @@
 # sc_game.so is built from the owned disc on first start. See docs/voldorium.md.
 
 dg_voldorium_repo: enrique363/voldorium
-dg_voldorium_version: v1.1.3
+dg_voldorium_version: v1.2.4
 # The release tag carries a "v" but the asset filename does not
 # (Voldorium-1.1.3-linux.tar.gz).
 dg_voldorium_asset_name: "Voldorium-{{ dg_voldorium_version | regex_replace('^v', '') }}-linux.tar.gz"
 dg_voldorium_asset_url: "https://github.com/{{ dg_voldorium_repo }}/releases/download/{{ dg_voldorium_version }}/{{ dg_voldorium_asset_name }}"
-dg_voldorium_asset_sha256: 45ce2551e54ee16b40158fee3eaa70b131e94809c5d775228346f26a2bd181ba
+dg_voldorium_asset_sha256: d988afb4fbe912536d9578c13daff396baaf0859ad5c946a9f4f5b6335989cbe
 dg_voldorium_staging: "{{ dg_roms_final_root }}/PC/ports/voldorium/{{ dg_voldorium_version }}"
 
 # The port needs the T-1401N V1.000 dump as a .gdi with its track files. The

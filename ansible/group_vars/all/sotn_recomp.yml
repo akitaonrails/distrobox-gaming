@@ -22,10 +22,10 @@ dg_sotn_recomp_exe: sotn
 dg_sotn_recomp_main_output: DP-1
 
 # Pinned GitHub release (linux-x64).
-dg_sotn_recomp_version: v1.2.0p
+dg_sotn_recomp_version: v1.3.0p
 dg_sotn_recomp_asset_name: "SymphonyRecomp-{{ dg_sotn_recomp_version }}-linux-x64.tar.gz"
 dg_sotn_recomp_asset_url: "https://github.com/BlackLabelHQ/SymphonyRecomp/releases/download/{{ dg_sotn_recomp_version }}/{{ dg_sotn_recomp_asset_name }}"
-dg_sotn_recomp_asset_sha256: 8c66813fdcac54c1ee1d6819441732e89b662354b155bad58b28ef32b922d30d
+dg_sotn_recomp_asset_sha256: 8fbfc3cc1413dc92e5c2b9e2b23ffa3518a29c594f6e8fce4b3c36bfa2b045cf
 
 # Owned NTSC-U SotN rip (redump split bin/cue), symlinked VERBATIM into disc/
 # — the filenames + cue content already match the upstream README spec

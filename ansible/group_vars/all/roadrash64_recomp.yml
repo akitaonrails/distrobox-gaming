@@ -8,11 +8,11 @@
 # and auto-starts — so the launcher's ROM picker never appears. Vulkan/RTX.
 
 dg_rr64_repo: linkssy2/RoadRash64Recompiled
-dg_rr64_release_tag: v1.5.0
-dg_rr64_asset_name: RoadRash64Recompiled-v1.5.0-Linux-Experimental.zip
+dg_rr64_release_tag: v1.5.1
+dg_rr64_asset_name: RoadRash64Recompiled-v1.5.1-Linux-Experimental.zip
 dg_rr64_asset_url: "https://github.com/{{ dg_rr64_repo }}/releases/download/{{ dg_rr64_release_tag }}/{{ dg_rr64_asset_name }}"
-dg_rr64_asset_sha256: "aafe8b4c9d580639a5d8c2513480c853efd28f17d1d71a58d08b2e9126b11ef0"
-dg_rr64_asset_subdir: RoadRash64Recompiled-v1.5.0-Linux-Experimental
+dg_rr64_asset_sha256: "06b50ec362483c8f9b3bdfb57eca6e91f571f2d1f878cbb2220d30d8390c8b4b"
+dg_rr64_asset_subdir: RoadRash64Recompiled-v1.5.1-Linux-Experimental
 
 dg_rr64_root: "{{ dg_box_home }}/tools/roadrash64-recomp"
 dg_rr64_cache_dir: "{{ dg_box_home }}/cache/roadrash64-recomp"

@@ -25,10 +25,10 @@
 # recompiler dir. Verified building (RS15) + booting on DP-1/RTX.
 
 dg_mp4_repo: linuxopt/mp4-recomp
-dg_mp4_release_tag: v2026.11.02
+dg_mp4_release_tag: v2026.11.23
 dg_mp4_appimage_name: "Metroid_Prime_4_Recomp-x86_64.AppImage"
 dg_mp4_appimage_url: "https://github.com/{{ dg_mp4_repo }}/releases/download/{{ dg_mp4_release_tag }}/{{ dg_mp4_appimage_name }}"
-dg_mp4_appimage_sha256: "954747edbb0885421ac8e882f1882fe2b14777db2a30d29a1639ea0e1d74fe05"
+dg_mp4_appimage_sha256: "83063cbc46849ad77ff496aa6e4f6a40fcb980b1a12fedeb92ba4fb2f2effb01"
 
 # Staging (AppImage + its extracted squashfs-root recompiler + the update NSP).
 dg_mp4_root: "{{ dg_box_home }}/tools/mp4-recomp"

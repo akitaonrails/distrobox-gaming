@@ -7,12 +7,12 @@
 # See docs/sotc-pc.md.
 
 dg_sotc_repo: AjncSystem/ShadowOfTheColossus-PC
-dg_sotc_version: "0.78"
-dg_sotc_tag: v0.78
+dg_sotc_version: "0.79.1"
+dg_sotc_tag: v0.79.1
 dg_sotc_zip: "{{ dg_roms_final_root }}/PC/releases/SotC-PC-v{{ dg_sotc_version }}.zip"
 # Upstream ships a single asset name across versions; the local name carries it.
 dg_sotc_zip_url: "https://github.com/{{ dg_sotc_repo }}/releases/download/{{ dg_sotc_tag }}/SotC-PC.zip"
-dg_sotc_zip_sha256: 07d18ec030de100a096c73bca81d5331617255709a172343836ab2506851ecad
+dg_sotc_zip_sha256: d8b6a6c64f4177fc1f493501f3f61ee912d7877c4a872beb8e949445d1bba799
 
 # Merged EU 1.01 game folder (base 1.00 PKG + 1.01 update PKG, extracted with
 # shadPKG; the update's cachedfiles.psarc replaced the base's under the base's

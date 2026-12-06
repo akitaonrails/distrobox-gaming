@@ -9,10 +9,10 @@
 # the RTX. See docs/pgr1-recomp.md.
 
 dg_pgr1_repo: hk21x/pgr1-recomp
-dg_pgr1_version: v1.4
+dg_pgr1_version: v1.8
 dg_pgr1_launcher_url: "https://github.com/{{ dg_pgr1_repo }}/releases/download/{{ dg_pgr1_version }}/PGR1Launcher.exe"
 dg_pgr1_launcher_archive: "{{ dg_roms_final_root }}/PC/releases/PGR1Launcher-{{ dg_pgr1_version }}.exe"
-dg_pgr1_launcher_sha256: 655f5355460bd890dafb39feba53d70d68c96900a099f29bd14a57ce234a7da7
+dg_pgr1_launcher_sha256: 072d27e597e8a8dbce38b6fde21e872de21a2a62e0431e9893dc055ff99bd73d
 
 # mozilla/fxc2 vendors Microsoft's real d3dcompiler_47.dll (x64 + x86); Wine's
 # built-in vkd3d-shader HLSL compiler rejects the title's generated shaders
