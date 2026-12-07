@@ -142,6 +142,19 @@ bind mount are untouched.
   upgrade restarts the runtime (which also restarts the box, wiping its
   tmpfs `/run` — see `docs/box-steam-dbus.md`) and may leave the daemon
   stopped (`sudo systemctl start containerd docker`).
+- **Container-manager pin (docker vs podman).** distrobox autodetects a
+  manager, and its autodetect prefers **podman** over docker. The moment
+  podman lands on the host (often pulled in as a dependency) every
+  `distrobox`/`distrobox-enter` call that doesn't pin the manager —
+  terminal, GUI `.desktop` launchers, and ansible alike — autodetects the
+  empty podman and fails with `no such container "gaming"` (and, as above,
+  may offer to create a new box — never accept). `create_box` now writes
+  `container_manager="{{ dg_container_manager }}"` (default `docker`) to
+  the host's `~/.config/distrobox/distrobox.conf` as its **first** task, so
+  the manager resolves deterministically regardless of shell or
+  environment. This also removes the need to prefix background/ansible
+  shells with `DBX_CONTAINER_MANAGER=docker` (the historical workaround;
+  harmless to keep). On a podman-based host, override `dg_container_manager`.
 - **Run in the foreground.** Do not launch a full rebuild detached or
   backgrounded (`nohup … &`, a tmux pane you detach from, etc.). Slow
   steps — Wine installers, large archive extraction — have been killed

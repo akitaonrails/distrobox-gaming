@@ -5,6 +5,18 @@ dg_box_name: gaming
 dg_image: "archlinux:latest"
 dg_box_username: "{{ lookup('env', 'USER') }}"
 
+# The box is docker-backed. distrobox autodetects a manager, and once podman is
+# also installed on the host (e.g. pulled in as a dependency) its autodetect
+# prefers podman — so every `distrobox`/`distrobox-enter` call without this pin
+# lands on the empty podman and fails with `no such container "gaming"` (GUI
+# launchers, terminal, and ansible alike). create_box writes this value to the
+# host's distrobox.conf so the manager is resolved deterministically. Override
+# to "podman" only on a podman-based host.
+dg_container_manager: docker
+# Host-side distrobox config the create_box role manages (read by every host
+# distrobox invocation regardless of shell or environment).
+dg_distrobox_conf: "{{ ansible_facts.env.HOME }}/.config/distrobox/distrobox.conf"
+
 # NAS requires UID/GID 1026 for file access.
 dg_host_uid: 1026
 dg_host_gid: 1026
