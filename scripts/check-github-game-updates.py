@@ -155,6 +155,8 @@ PIN_VARS = {
     "voldorium": ("voldorium.yml", "dg_voldorium_version"),
     "gaming-super-hang-on-ultimate": ("super_hang_on_ultimate.yml", "dg_sho_version"),
     "gaming-vf4ft-recomp": ("vf4ft_recomp.yml", "dg_vf4ft_version"),
+    "gaming-pdz-restored": ("pdz_restored.yml", "dg_pdzr_version"),
+    "gaming-fm2-recomp": ("fm2_recomp.yml", "dg_fm2_version"),
 }
 
 # One repository publishes several unrelated games under separate tag prefixes.
@@ -162,7 +164,7 @@ TAG_PREFIXES = {
     "gaming-dkr-r": "Version",
     "gaming-midnightclubla": "midnightclubla-",
 }
-PRERELEASE_CHANNELS = {"gaming-rygt-gt-sport", "gaming-redline"}
+PRERELEASE_CHANNELS = {"gaming-rygt-gt-sport", "gaming-redline", "gaming-fm2-recomp"}
 
 
 def catalog_games():

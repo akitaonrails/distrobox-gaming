@@ -35,9 +35,11 @@ installing the optional games. Existing launchers still use
 that makes this work. `ansible-playbook migrate-gaming-box.yml` runs just the
 migration. A second run must report `changed=0`.
 
-The old Distrobox's NVIDIA mounts leave zero-byte placeholders in a committed
-image. Migration binds the host's current Vulkan ICD and implicit-layer JSON
-files read-only, sets the NVIDIA graphics/display driver capabilities, and
+The old Distrobox's NVIDIA and `/etc/localtime` mounts leave zero-byte
+placeholders in a committed image. Migration binds the host's current Vulkan ICD
+and implicit-layer JSON files read-only, replaces `/etc/localtime` with a real
+`/usr/share/zoneinfo/<zone>` symlink matching the host timezone
+(`dg_box_timezone`), sets the NVIDIA graphics/display driver capabilities, and
 runs the existing 32-bit NVIDIA library repair after the new container starts.
 The repair links the matching extracted 32-bit libraries from the persistent
 game home. The migration also restores NVIDIA EGL platform links from the

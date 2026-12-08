@@ -1,0 +1,86 @@
+#!/usr/bin/env sh
+# Perfect Dark Zero — PDZ Restored (PDZRestored/PerfectDarkZeroRestored)
+# Xbox 360 TU3 static recompilation (ReXGlue + XenosRecomp native D3D12).
+# Runs from the host through GE-Proton (VKD3D-Proton). Do NOT wrap in distrobox-enter.
+#
+#   pdz-restored              boot straight into PDZRestored.exe (4K 120 FPS, Restored mode)
+#   pdz-restored --settings   open the PDZ Restored Settings window before starting
+#   pdz-restored --safe-mode  emulated renderer fallback (locked 60 FPS)
+#   pdz-restored status       verify binary, prepared disc + TU3 data, shaders, and settings
+set -eu
+
+APP_DIR="{{ dg_pdzr_current }}"
+DATA_DIR="{{ dg_pdzr_data_dir }}"
+USER_DIR="{{ dg_pdzr_user_dir }}"
+CACHE_DIR="{{ dg_pdzr_cache_dir }}"
+CONFIG_DIR="{{ dg_pdzr_config_dir }}"
+PROTON="{{ dg_pdzr_proton }}"
+
+if [ "${1:-}" = status ]; then
+  test -f "$APP_DIR/PDZRestored.exe"
+  test -f "$DATA_DIR/setup.json"
+  test -f "$DATA_DIR/game/default.xex"
+  test -f "$DATA_DIR/game/default.xexp"
+  test -f "$DATA_DIR/update/Pdz/Assets/PackageData/1726605008.pkg"
+  test -f "$CACHE_DIR/native_shaders/generated.json"
+  test -f "$CONFIG_DIR/hardware.toml"
+  test -f "$CONFIG_DIR/mapping.toml"
+  printf 'PDZ Restored ready: %s (data: %s, shaders: %s/native_shaders)\n' \
+    "$APP_DIR/PDZRestored.exe" "$DATA_DIR" "$CACHE_DIR"
+  exit 0
+fi
+
+if [ ! -f "$APP_DIR/PDZRestored.exe" ]; then
+  printf 'PDZ Restored binary missing at %s/PDZRestored.exe (run install-pdz-restored.yml).\n' "$APP_DIR" >&2
+  exit 1
+fi
+if [ ! -f "$DATA_DIR/setup.json" ] || [ ! -f "$DATA_DIR/game/default.xex" ]; then
+  printf 'PDZ Restored game data missing at %s (run install-pdz-restored.yml).\n' "$DATA_DIR" >&2
+  exit 1
+fi
+if [ ! -x "$PROTON" ]; then
+  printf 'Configured GE-Proton missing at %s.\n' "$PROTON" >&2
+  exit 1
+fi
+
+python3 - <<'PY' 2>/dev/null || true
+import socket, os, glob
+sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+xdg = os.environ.get("XDG_RUNTIME_DIR", "/run/user/{{ dg_host_uid }}")
+paths = [f"{xdg}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{xdg}/hypr/*/.socket.sock")
+if paths:
+    s = socket.socket(socket.AF_UNIX); s.connect(paths[0])
+    s.sendall(b'eval hl.dispatch(hl.dsp.focus({ monitor = "{{ dg_pdzr_main_output }}" }))'); s.recv(256); s.close()
+PY
+
+export STEAM_COMPAT_CLIENT_INSTALL_PATH="{{ dg_pdzr_steam_root }}"
+export STEAM_COMPAT_DATA_PATH="{{ dg_pdzr_compatdata }}"
+export SteamAppId=0
+export SteamGameId=0
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export PROTON_ENABLE_NVAPI=1
+export DXVK_ENABLE_NVAPI=1
+export PROTON_HIDE_NVIDIA_GPU=0
+export PROTON_USE_XALIA=0
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
+export SDL_JOYSTICK_WGI=0
+export WINEDLLOVERRIDES="windows.gaming.input=d${WINEDLLOVERRIDES:+;$WINEDLLOVERRIDES}"
+
+mkdir -p "$STEAM_COMPAT_DATA_PATH" "$USER_DIR" "$CACHE_DIR"
+
+EXTRA_ARGS=""
+if [ "${1:-}" = "--settings" ]; then
+  shift
+  EXTRA_ARGS="--pdz_settings_open=true"
+elif [ "${1:-}" = "--safe-mode" ]; then
+  shift
+  EXTRA_ARGS="--pdz_safe_mode=true"
+fi
+
+cd "$APP_DIR"
+if [ -n "$EXTRA_ARGS" ]; then
+  exec "$PROTON" run "$APP_DIR/PDZRestored.exe" "$EXTRA_ARGS" "$@"
+fi
+exec "$PROTON" run "$APP_DIR/PDZRestored.exe" "$@"

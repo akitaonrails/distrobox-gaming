@@ -1,0 +1,52 @@
+# PDZ Restored input mapping settings (seeded once by install_pdz_restored).
+# Couch gamepad-first baseline: SDL3 auto-maps physical XInput/SDL controllers
+# (8BitDo Ultimate 2, Xbox, DualSense) to the Xbox 360 layout with rumble and
+# Guide button enabled. Keyboard-as-controller (mnk_mode) is off by default so
+# desk mouse jitter never steals player 1 or disables controller aim assist.
+
+input_backend = "sdl"
+hid_mappings_file = "gamecontrollerdb.txt"
+guide_button = true
+
+mnk_mode = {{ dg_pdzr_mnk_mode | lower }}
+mnk_mouse = {{ dg_pdzr_mnk_mode | lower }}
+mnk_sensitivity = 5.0
+right_stick_deadzone_percentage = 0.2
+
+pdz_mouse_look = {{ dg_pdzr_mnk_mode | lower }}
+pdz_mouse_sensitivity = 2.0
+pdz_mouse_invert = false
+pdz_mouse_aim_assist_off = true
+pdz_mouse_wheel_zoom = true
+
+# Keyboard and mouse bindings (active only when mnk_mode = true)
+keybind_right_trigger = "LMB"
+keybind_left_trigger = "RMB"
+keybind_x = "R"
+keybind_a = "Space,E"
+keybind_lstick_press = "Control,C"
+keybind_y = "Q,WheelUp,WheelDown"
+keybind_right_shoulder = "F,MMB"
+keybind_b = "V,Mouse4"
+keybind_left_shoulder = "Shift,Mouse5"
+keybind_rstick_press = "Z"
+keybind_start = "Escape,P"
+keybind_back = "Tab"
+
+keybind_lstick_up = "W"
+keybind_lstick_down = "S"
+keybind_lstick_left = "A"
+keybind_lstick_right = "D"
+
+keybind_dpad_up = "1,Up"
+keybind_dpad_right = "2,Right"
+keybind_dpad_down = "3,Down"
+keybind_dpad_left = "4,Left"
+
+keybind_rstick_up = "Numpad8"
+keybind_rstick_down = "Numpad2"
+keybind_rstick_left = "Numpad4"
+keybind_rstick_right = "Numpad6"
+
+keybind_guide = ""
+bind_third_person = "F8"

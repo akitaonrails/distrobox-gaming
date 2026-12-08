@@ -1,0 +1,79 @@
+#!/usr/bin/env sh
+# Forza Motorsport 2 (Xbox 360, Title ID 4D5307EA) static recompilation
+# (Alexbeav/forza-motorsport-2-recompilation, ReXGlue + Xenos Direct3D 12).
+# Runs from the host through GE-Proton (VKD3D-Proton). Do NOT wrap in distrobox-enter.
+set -eu
+
+APP_DIR='{{ dg_fm2_app_dir }}'
+GAME_DIR='{{ dg_fm2_game_dir }}'
+USER_DIR='{{ dg_fm2_user_dir }}'
+CONTENT_DIR='{{ dg_fm2_content_dir }}'
+PROTON='{{ dg_fm2_proton }}'
+
+if [ "${1:-}" = status ] || [ "${1:-}" = --status ]; then
+  test -f "$APP_DIR/fm2.exe"
+  test -f "$APP_DIR/rexgpu-xenos.dll"
+  test -f "$APP_DIR/rexruntime.dll"
+  test -f "$APP_DIR/TracyClient.dll"
+  test -f "$APP_DIR/fm2.toml"
+  test -f "$GAME_DIR/default.xex"
+  test -x "$PROTON"
+  printf 'FM2 Recomp ready: %s (proton: %s)\n' "$APP_DIR/fm2.exe" "$PROTON"
+  exit 0
+fi
+
+if [ ! -f "$APP_DIR/fm2.exe" ]; then
+  printf 'FM2 Recomp binary missing at %s/fm2.exe (run install-fm2-recomp.yml).\n' "$APP_DIR" >&2
+  exit 1
+fi
+if [ ! -f "$GAME_DIR/default.xex" ]; then
+  printf 'FM2 extracted disc missing at %s/default.xex (run install-fm2-recomp.yml).\n' "$GAME_DIR" >&2
+  exit 1
+fi
+if [ ! -x "$PROTON" ]; then
+  printf 'Configured GE-Proton missing at %s.\n' "$PROTON" >&2
+  exit 1
+fi
+
+python3 - <<'PY' 2>/dev/null || true
+import socket, os, glob
+sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+xdg = os.environ.get("XDG_RUNTIME_DIR", "/run/user/{{ dg_host_uid }}")
+paths = [f"{xdg}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{xdg}/hypr/*/.socket.sock")
+if paths:
+    s = socket.socket(socket.AF_UNIX); s.connect(paths[0])
+    s.sendall(b'eval hl.dispatch(hl.dsp.focus({ monitor = "{{ dg_fm2_main_output }}" }))'); s.recv(256); s.close()
+PY
+
+export STEAM_COMPAT_CLIENT_INSTALL_PATH='{{ dg_fm2_steam_root }}'
+export STEAM_COMPAT_DATA_PATH='{{ dg_fm2_compatdata }}'
+export SteamAppId=0
+export SteamGameId=0
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export PROTON_ENABLE_NVAPI=1
+export DXVK_ENABLE_NVAPI=1
+export PROTON_HIDE_NVIDIA_GPU=0
+export PROTON_USE_XALIA=0
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS="${SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS:-1}"
+export SDL_JOYSTICK_WGI=0
+export SDL_VIDEO_ALLOW_SCREENSAVER=0
+export WINEDLLOVERRIDES="windows.gaming.input=d${WINEDLLOVERRIDES:+;$WINEDLLOVERRIDES}"
+export FM2_SKIP_INTRO="${FM2_SKIP_INTRO:-{{ dg_fm2_skip_intro }}}"
+
+mkdir -p "$STEAM_COMPAT_DATA_PATH" "$USER_DIR"
+cd "$APP_DIR"
+
+if [ -d "$CONTENT_DIR" ]; then
+  exec "$PROTON" run "$APP_DIR/fm2.exe" \
+    --game_data_root='{{ dg_fm2_game_dir_win }}' \
+    --user_data_root='{{ dg_fm2_user_dir_win }}' \
+    --fm2_content_root='{{ dg_fm2_content_dir_win }}' \
+    "$@"
+fi
+
+exec "$PROTON" run "$APP_DIR/fm2.exe" \
+  --game_data_root='{{ dg_fm2_game_dir_win }}' \
+  --user_data_root='{{ dg_fm2_user_dir_win }}' \
+  "$@"

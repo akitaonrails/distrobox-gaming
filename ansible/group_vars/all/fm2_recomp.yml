@@ -1,0 +1,112 @@
+---
+# Forza Motorsport 2 Recompiled — Alexbeav/forza-motorsport-2-recompilation.
+# Experimental Xbox 360 static recompilation (Title ID 4D5307EA) built on
+# ReXGlue + Xenos Direct3D 12. Upstream ships a deterministic source release
+# (builder-first, no redistributed game executable) and only validates the
+# Windows AMD64 + Direct3D 12 target (ReXGlue 0.9.0's unvalidated Vulkan
+# spirv_translator triggers an NVIDIA Blackwell Xid 109 shader hang at the
+# title screen on VS 9019CA190338DA7F / PS C2CEBB8B5B098150). Our role builds
+# the native Linux rexglue codegen CLI once inside the gaming box, cross-builds
+# the Windows AMD64 Direct3D 12 runtime + fm2.exe reproducibly on Linux via
+# Clang/LLD + SHA256-pinned xwin, and runs fm2.exe from the host through
+# GE-Proton (VKD3D-Proton). Both the European retail default.xex (Media ID
+# 3E3180AE) and the multi-language USA retail default.xex (Media ID 0DF2D3F6,
+# identical 11,022,336-byte size and PowerPC code addresses) are accepted.
+# See docs/fm2-recomp.md.
+
+dg_fm2_revert: false
+
+dg_fm2_repo: Alexbeav/forza-motorsport-2-recompilation
+dg_fm2_version: v0.1.0-alpha.2
+dg_fm2_source_version: "0.1.0-alpha.2"
+dg_fm2_asset_name: "fm2-recomp-source-{{ dg_fm2_source_version }}.zip"
+dg_fm2_asset_url: >-
+  https://github.com/{{ dg_fm2_repo }}/releases/download/{{ dg_fm2_version }}/{{ dg_fm2_asset_name }}
+dg_fm2_asset_sha256: 4de9e2e84b80eed5ef766d59b936de8776eafa78a4a9cd1c353aa1d52ce552cf
+dg_fm2_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_fm2_asset_name }}"
+
+# Pinned continuation-aware ReXGlue SDK fork from release/release-policy.json,
+# built locally with release/sdk-fps-cap.patch and release/sdk-window-pixels.patch.
+dg_fm2_sdk_repo: https://github.com/Alexbeav/rexglue-sdk.git
+dg_fm2_sdk_commit: f16992c92e610c2d71773994436b442d9946f4e1
+
+# Pinned Linux -> Windows MSVC/Windows SDK cross-sysroot tool (Jake-Shadle/xwin).
+dg_fm2_xwin_repo: Jake-Shadle/xwin
+dg_fm2_xwin_version: "0.10.0"
+dg_fm2_xwin_asset_name: "xwin-{{ dg_fm2_xwin_version }}-x86_64-unknown-linux-musl.tar.gz"
+dg_fm2_xwin_asset_url: >-
+  https://github.com/{{ dg_fm2_xwin_repo }}/releases/download/{{ dg_fm2_xwin_version }}/{{ dg_fm2_xwin_asset_name }}
+dg_fm2_xwin_asset_sha256: d870eb4b2f390878af6da1ccd3cf321d22fcb72720984853b4be732ae597fc88
+dg_fm2_xwin_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_fm2_xwin_asset_name }}"
+
+# Owned Xbox 360 retail ISO (Title ID 4D5307EA) and optional DLC folder.
+dg_fm2_iso: "{{ dg_roms_final_root }}/xbox360/Forza Motorsport 2 (USA) (En,Ja,Fr,De,Es,It,Zh,Ko,Pl,Cs,Hu).iso"
+dg_fm2_dlc_dir: "{{ dg_roms_final_root }}/xbox360/Forza Motorsport 2 DLCs"
+dg_fm2_xex_size: 11022336
+dg_fm2_supported_xex_sha256s:
+  - 9726066f0c546c4e51340ed02a32ae44a89d4175de82a2d55aaaf5451d9b120a  # Europe retail (Media ID 3E3180AE)
+  - 95008eb3166cc2720f763e26152c4bc0b7938379e8b5aff962c994db91731e7c  # Multi-language USA retail (Media ID 0DF2D3F6, identical PPC code)
+
+# Local install and build layout under dg_box_home.
+dg_fm2_root: "{{ dg_box_home }}/tools/fm2-recomp"
+dg_fm2_src_parent: "{{ dg_fm2_root }}/src"
+dg_fm2_src_dir: "{{ dg_fm2_src_parent }}/fm2-recomp-source-{{ dg_fm2_source_version }}"
+dg_fm2_sdk_src: "{{ dg_fm2_root }}/rexglue-sdk"
+dg_fm2_sdk_install: "{{ dg_fm2_root }}/sdk-install"
+dg_fm2_sdk_win_install: "{{ dg_fm2_root }}/sdk-win-install"
+dg_fm2_xwin_bin_dir: "{{ dg_fm2_root }}/xwin-bin"
+dg_fm2_xwin_dir: "{{ dg_fm2_root }}/xwin"
+dg_fm2_win_toolchain: "{{ dg_fm2_root }}/win-x64-msvc.cmake"
+dg_fm2_work_dir: "{{ dg_fm2_root }}/work"
+dg_fm2_app_dir: "{{ dg_fm2_root }}/app"
+dg_fm2_bin: "{{ dg_fm2_app_dir }}/fm2.exe"
+dg_fm2_toml: "{{ dg_fm2_app_dir }}/fm2.toml"
+dg_fm2_game_dir: "{{ dg_fm2_root }}/game"
+dg_fm2_content_dir: "{{ dg_fm2_root }}/content"
+dg_fm2_user_dir: "{{ dg_fm2_root }}/user"
+dg_fm2_compatdata: "{{ dg_box_home }}/compatdata/fm2-recomp"
+dg_fm2_proton: "{{ ansible_facts.env.HOME }}/.steam/steam/compatibilitytools.d/GE-Proton11-1/proton"
+dg_fm2_steam_root: "{{ ansible_facts.env.HOME }}/.steam/steam"
+dg_fm2_launcher: "{{ dg_box_home }}/bin/fm2-recomp"
+dg_fm2_main_output: DP-1
+
+dg_fm2_bs: '\'
+dg_fm2_game_dir_win: 'Z:{{ dg_fm2_game_dir | replace("/", dg_fm2_bs) }}'
+dg_fm2_user_dir_win: 'Z:{{ dg_fm2_user_dir | replace("/", dg_fm2_bs) }}'
+dg_fm2_content_dir_win: 'Z:{{ dg_fm2_content_dir | replace("/", dg_fm2_bs) }}'
+
+dg_fm2_build_packages:
+  - clang
+  - lld
+  - llvm
+  - cmake
+  - ninja
+  - git
+  - unzip
+  - sdl3
+  - vulkan-headers
+  - vulkan-icd-loader
+  - gtk3
+  - libx11
+  - libxcb
+  - xcb-util-wm
+
+dg_fm2_compile_jobs: 24
+
+# Documented-safe maximal baseline for RTX 5090 + 4K 240 Hz DP-1 display:
+# - 3840x2160 physical-pixel borderless fullscreen swapchain on DP-1
+#   (monitor = 2 on dual-monitor XWayland where portrait DP-2 sits at +0+0).
+# - Internal Xenos render scale MUST stay 1 in v0.1.0-alpha.2 (upstream warns
+#   2x produces stained-glass/wavy corruption and 3x is untested).
+# - 16x anisotropic filtering (anisotropic_override = 5) + native 2x MSAA.
+# - 60 FPS host swap cap + VSync matching FM2's 60 Hz guest vblank.
+dg_fm2_fullscreen: true
+dg_fm2_vsync: true
+dg_fm2_monitor: 2
+dg_fm2_window_width: 3840
+dg_fm2_window_height: 2160
+dg_fm2_max_fps: 60
+dg_fm2_scale: 1
+dg_fm2_anisotropic_override: 5
+dg_fm2_native_2x_msaa: true
+dg_fm2_skip_intro: "1"

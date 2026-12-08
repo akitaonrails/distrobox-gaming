@@ -1,12 +1,12 @@
 ---
 # Project Gotham Racing (original Xbox) — hk21x's XboxXBERecomp native port,
-# same SDK family as install_nightfire_recomp. The upstream launcher builds a
-# Windows D3D11/D3D12 executable from the owned disc on the user's own machine
-# (the game's code only compiles on Windows; it runs here under Wine). Our
-# opt-in role stages the pinned build launcher, verifies the owned USA disc,
-# creates a dedicated Wine prefix with native d3dcompiler + DXVK, publishes the
-# menu entry, and checks the build completed. Plays through gamescope at 4K on
-# the RTX. See docs/pgr1-recomp.md.
+# same SDK family as install_pgr2_recomp / install_nightfire_recomp. Starting in
+# v1.4+, upstream ships a self-contained ~70 MB package (PGR1.exe + compiler/
+# with clang, lld-link, xbe_recomp, XDK, and PGR1.lib): on first start PGR1.exe
+# recompiles the owned disc's default.xbe and links PGR1.dll locally in ~12 s
+# (no game code is downloaded, and no GUI step or 1.4 GB toolchain is needed).
+# Runs under Wine with DXVK (Direct3D 11 backend) + native d3dcompiler_47 at 4K
+# 120 FPS through gamescope. See docs/pgr1-recomp.md.
 
 dg_pgr1_repo: hk21x/pgr1-recomp
 dg_pgr1_version: v1.8
@@ -14,10 +14,14 @@ dg_pgr1_launcher_url: "https://github.com/{{ dg_pgr1_repo }}/releases/download/{
 dg_pgr1_launcher_archive: "{{ dg_roms_final_root }}/PC/releases/PGR1Launcher-{{ dg_pgr1_version }}.exe"
 dg_pgr1_launcher_sha256: 072d27e597e8a8dbce38b6fde21e872de21a2a62e0431e9893dc055ff99bd73d
 
+dg_pgr1_package_name: PGR1-USA-package.zip
+dg_pgr1_package_url: "https://github.com/{{ dg_pgr1_repo }}/releases/download/{{ dg_pgr1_version }}/{{ dg_pgr1_package_name }}"
+dg_pgr1_package_archive: "{{ dg_roms_final_root }}/PC/releases/PGR1-USA-package-{{ dg_pgr1_version }}.zip"
+dg_pgr1_package_sha256: 54c6a9a18f6cb8c6eca6bcb653d3d01bb4f51dd54e5843006b972f264a1e6457
+
 # mozilla/fxc2 vendors Microsoft's real d3dcompiler_47.dll (x64 + x86); Wine's
 # built-in vkd3d-shader HLSL compiler rejects the title's generated shaders
 # (error E5000, "expecting ')' or ','") and leaves a black/flickering window.
-# Same checksum-pinned DLLs install_nightfire_recomp uses on this SDK.
 dg_pgr1_compiler_dlls:
   - name: x64
     url: https://raw.githubusercontent.com/mozilla/fxc2/807d26f4e4e9e9d0d0d6c1e05493b28eafb20e91/dll/d3dcompiler_47.dll
@@ -28,10 +32,8 @@ dg_pgr1_compiler_dlls:
     sha256: 2ad0d4987fc4624566b190e747c9d95038443956ed816abfd1e2d389b5ec0851
     dest: "{{ dg_pgr1_prefix }}/drive_c/windows/syswow64/d3dcompiler_47.dll"
 
-# The owned USA disc (title id 4D530003). The launcher accepts an .iso image or
-# a folder with the disc's files, and verifies default.xbe's SHA-1 before it
-# builds. On another machine, override dg_pgr1_iso and its checksum in host
-# vars.
+# The owned USA 1.0 disc (title id 4D530003). Extracted once via xiso-extract.py
+# into dg_pgr1_assets; default.xbe SHA-1 is verified before compiling PGR1.dll.
 dg_pgr1_iso: "{{ dg_roms_final_root }}/xbox-iso/Project Gotham Racing (USA).iso"
 dg_pgr1_iso_sha256: 7798dd31728676f342e7c17db1b3b336ce00cad0ab77138d46d561cfb712dd9b
 dg_pgr1_default_xbe_sha1: 0d55fff29ceb34ab4dfcfc4820e823d967ca1469
@@ -39,11 +41,16 @@ dg_pgr1_title_id: 4d530003
 
 dg_pgr1_root: "{{ dg_box_home }}/Games/pgr1"
 dg_pgr1_play: "{{ dg_pgr1_root }}/PGR1/play"
+dg_pgr1_assets: "{{ dg_pgr1_play }}/assets"
+dg_pgr1_built_dll: "{{ dg_pgr1_play }}/PGR1.dll"
+dg_pgr1_settings: "{{ dg_pgr1_play }}/pgr1.toml"
 dg_pgr1_prefix: "{{ dg_box_home }}/wineprefixes/pgr1"
 dg_pgr1_launcher: "{{ dg_box_home }}/bin/pgr1-recomp"
 
 dg_pgr1_display_width: 3840
 dg_pgr1_display_height: 2160
+dg_pgr1_frame_rate: 120
+dg_pgr1_fps_cap: 120
 
 # DXVK translates the title's D3D11 to Vulkan on the RTX (WineD3D runs it far
 # too slowly). PGR1's D3D11 backend only needs dxgi + d3d11.

@@ -1,0 +1,24 @@
+## Forza Motorsport 2 Recompiled — runtime configuration (managed once by
+## install_fm2_recomp with force:false so player edits survive reruns).
+log_file = "fm2.log"
+gpu_plugin = "xenos"
+gpu_allow_invalid_fetch_constants = true
+allow_game_relative_writes = true
+# Upstream v0.1.0-alpha.2 explicitly warns 2x produces stained-glass/wavy
+# corruption; keep internal Xenos scale at 1 while presenting to a 4K window
+# with native 2x MSAA and 16x anisotropic filtering (anisotropic_override = 5).
+resolution_scale = {{ dg_fm2_scale }}
+draw_resolution_scale_x = {{ dg_fm2_scale }}
+draw_resolution_scale_y = {{ dg_fm2_scale }}
+native_2x_msaa = {{ dg_fm2_native_2x_msaa | lower }}
+anisotropic_override = {{ dg_fm2_anisotropic_override }}
+fm2_content_trace = false
+vsync = {{ dg_fm2_vsync | lower }}
+fullscreen = {{ dg_fm2_fullscreen | lower }}
+monitor = {{ dg_fm2_monitor }}
+window_width = {{ dg_fm2_window_width }}
+window_height = {{ dg_fm2_window_height }}
+window_size_in_pixels = true
+gpu_max_fps = {{ dg_fm2_max_fps }}
+input_backend = "sdl"
+mnk_mode = false

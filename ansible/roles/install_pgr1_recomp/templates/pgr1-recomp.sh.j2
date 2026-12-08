@@ -2,14 +2,17 @@
 set -eu
 
 if [ ! -e /.dockerenv ]; then
+  cd '{{ dg_box_home }}'
   exec distrobox-enter -n {{ dg_box_name }} -- sh "$0" "$@"
 fi
 
-root="{{ dg_pgr1_root }}"
 prefix="{{ dg_pgr1_prefix }}"
 play="{{ dg_pgr1_play }}"
+
 if [ "${1:-}" = status ]; then
   test -f "$play/PGR1.exe"
+  test -f "$play/PGR1.dll"
+  test -f "$play/assets/default.xbe"
   printf 'PGR1 ready: %s\n' "$play"
   exit 0
 fi
@@ -18,7 +21,9 @@ export WINEPREFIX="$prefix" WINEDEBUG="${WINEDEBUG:--all}"
 export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
 export __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia
 export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
+export SDL_VIDEO_ALLOW_SCREENSAVER=0
 unset PYTHONHOME PYTHONPATH
+
 cleanup() {
   if [ -n "${gamescope_group:-}" ]; then
     kill -TERM -- "-$gamescope_group" 2>/dev/null || true
@@ -32,20 +37,23 @@ trap cleanup 0
 trap 'exit 143' TERM
 trap 'exit 130' INT
 trap 'exit 129' HUP
-# No PGR1.exe yet (or an explicit "build"): open the upstream GUI launcher so
-# the user picks their disc and builds the game. It builds into PGR1/ beside
-# itself. Otherwise play the built game, presented fullscreen at 4K by
-# gamescope on the RTX (WineD3D-free: the prefix carries DXVK + native
-# d3dcompiler).
-if [ "${1:-}" = build ] || [ ! -f "$play/PGR1.exe" ]; then
-  cd "$root"
-  wine PGR1Launcher.exe
-else
-  cd "$play"
-  setsid gamescope \
-    -W {{ dg_pgr1_display_width }} -H {{ dg_pgr1_display_height }} \
-    -w {{ dg_pgr1_display_width }} -h {{ dg_pgr1_display_height }} -f \
-    -- wine PGR1.exe "$@" &
-  gamescope_group=$!
-  wait "$gamescope_group"
+
+if [ "${1:-}" = "--build" ] || [ "${1:-}" = "build" ]; then
+  shift
+  rm -f "$play/PGR1.dll"
+  cd "$play" && exec wine ./PGR1.exe "$@"
 fi
+
+if [ ! -f "$play/PGR1.dll" ]; then
+  printf '%s\n' 'PGR1.dll has not been built yet; run install-pgr1-recomp.yml.' >&2
+  exit 1
+fi
+
+cd "$play"
+setsid gamescope \
+  -W {{ dg_pgr1_display_width }} -H {{ dg_pgr1_display_height }} \
+  -w {{ dg_pgr1_display_width }} -h {{ dg_pgr1_display_height }} \
+  -r {{ dg_pgr1_frame_rate }} -f \
+  -- wine ./PGR1.exe "$@" &
+gamescope_group=$!
+wait "$gamescope_group"

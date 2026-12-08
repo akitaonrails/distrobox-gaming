@@ -895,6 +895,18 @@ dg_ogm_games:
     category: recomp
     sgdb_query: "Alex Kidd in Miracle World"
     github: "{{ dg_akmw40_repo }}"
+  - desktop_id: gaming-pdz-restored
+    id: pdz-restored
+    name: "Perfect Dark Zero (PDZ Restored)"
+    category: recomp
+    sgdb_query: "Perfect Dark Zero"
+    github: "{{ dg_pdzr_repo }}"
+  - desktop_id: gaming-fm2-recomp
+    id: fm2-recomp
+    name: "Forza Motorsport 2 (Recomp)"
+    category: recomp
+    sgdb_query: "Forza Motorsport 2"
+    github: "{{ dg_fm2_repo }}"
   # Wanszai arcade-to-PC wrappers under Wine (ridge_racer.yml / sega_rally.yml
   # / model1.yml).
   - desktop_id: ridge-racer

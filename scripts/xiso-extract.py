@@ -28,6 +28,8 @@ def read_tree(image, root_sector: int, root_size: int):
     pending = [(root_sector, root_size, "")]
     while pending:
         sector, size, prefix = pending.pop()
+        if size == 0:
+            continue
         image.seek(sector * SECTOR)
         table = image.read(size)
         seen: set[int] = set()
@@ -38,20 +40,25 @@ def read_tree(image, root_sector: int, root_size: int):
                 continue
             seen.add(off)
             left, right = struct.unpack_from("<HH", table, off)
+            if left == 0xFFFF and right == 0xFFFF:
+                continue
             start, length = struct.unpack_from("<II", table, off + 4)
             attr = table[off + 12]
             nlen = table[off + 13]
+            if off + 14 + nlen > len(table):
+                continue
             name = table[off + 14 : off + 14 + nlen].decode("latin1")
             # Siblings are relative to the table start, in 4-byte units.
-            if left:
+            if left and left != 0xFFFF:
                 stack.append(left * 4)
-            if right:
+            if right and right != 0xFFFF:
                 stack.append(right * 4)
             if nlen == 0:
                 continue
             if attr & 0x10:
                 yield (prefix + name, start, length, True)
-                pending.append((start, length, prefix + name + "/"))
+                if length > 0:
+                    pending.append((start, length, prefix + name + "/"))
             else:
                 yield (prefix + name, start, length, False)
 

@@ -247,3 +247,23 @@
 # REA Colin McRae Rally: override if the original PC v1.5 game is elsewhere.
 # dg_cmr1_source_dir: "{{ dg_roms_final_root }}/PC/games/CMRally"
 # dg_cmr1_rally_sha256: "46500c8e22ce3e943b6855eca63ae9288261162347ca76fa36cad77cbb19c0bb"
+#
+# Perfect Dark Zero — PDZ Restored (opt-in install-pdz-restored.yml / --tags pdz_restored).
+# Defaults to the NTSC-U retail ISO (Media ID 41EEAFCB) and USA v3 Title Update 3 zip.
+# dg_pdzr_iso: "{{ dg_rom_heavy_root }}/xbox360/Perfect Dark Zero [NTSCU].iso"
+# dg_pdzr_iso_size: 7834892288
+# dg_pdzr_tu3_zip: "{{ dg_rom_heavy_root }}/xbox360-updates/Perfect Dark Zero/Perfect Dark Zero (USA) (v3).zip"
+# dg_pdzr_tu3_zip_sha256: "79d6d3e8d067fb065c4cc3d18899514a03bb4656c0def7f19406d5a4e64c907b"
+# dg_pdzr_monitor: 2  # 1-based XWayland display index (0 = primary; 2 = DP-1 240 Hz when DP-2 is at +0+0)
+#
+# Forza Motorsport 2 Recompiled (opt-in install-fm2-recomp.yml / --tags fm2_recomp).
+# Accepts either the European retail ISO (Media ID 3E3180AE) or the multi-language
+# USA retail ISO (Media ID 0DF2D3F6, identical 11,022,336-byte PowerPC executable).
+# dg_fm2_iso: "{{ dg_roms_final_root }}/xbox360/Forza Motorsport 2 (USA) (En,Ja,Fr,De,Es,It,Zh,Ko,Pl,Cs,Hu).iso"
+# dg_fm2_dlc_dir: "{{ dg_roms_final_root }}/xbox360/Forza Motorsport 2 DLCs"
+# dg_fm2_proton: "{{ ansible_facts.env.HOME }}/.steam/steam/compatibilitytools.d/GE-Proton11-1/proton"
+# dg_fm2_monitor: 2  # 1-based XWayland display index (0 = primary; 2 = DP-1 240 Hz when DP-2 is at +0+0)
+#
+# Override the gaming box timezone only when it should differ from the host's
+# /etc/localtime symlink target (e.g. "America/Sao_Paulo").
+# dg_box_timezone: ""

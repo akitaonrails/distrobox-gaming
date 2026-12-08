@@ -1,0 +1,463 @@
+---
+# Forza Motorsport 2 Recompiled (Alexbeav/forza-motorsport-2-recompilation).
+# Stages the pinned deterministic source archive and xwin sysroot tool in
+# ROMS_FINAL/PC/releases/, extracts the owned Forza Motorsport 2 Xbox 360 ISO
+# (and optional STFS car-pack zips), builds the pinned continuation-aware
+# ReXGlue SDK fork with upstream's two frame-pacing and pixel-window patches,
+# translates default.xex via native Linux rexglue codegen, cross-compiles the
+# validated Windows AMD64 Direct3D 12 runtime + fm2.exe reproducibly on Linux
+# via Clang/LLD + xwin, seeds a 4K 60 FPS 16x-AF fm2.toml, and publishes the
+# host GE-Proton launcher and OGM desktop entry.
+
+- name: Revert Forza Motorsport 2 Recompiled when requested
+  when: dg_fm2_revert | bool
+  block:
+    - name: Remove FM2 Recomp launcher, desktop entry, prefix, and install tree (registered saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        dg_revert_paths:
+          - "{{ dg_fm2_launcher }}"
+          - "{{ dg_fm2_root }}"
+          - "{{ dg_fm2_compatdata }}"
+          - "{{ dg_desktop_render_dir }}/gaming-fm2-recomp.desktop"
+
+    - name: Refresh host launchers after removing FM2 Recomp
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      changed_when: true
+
+- name: Install Forza Motorsport 2 Recompiled
+  when: not (dg_fm2_revert | bool)
+  block:
+    - name: Check for a running FM2 Recomp session
+      ansible.builtin.command: pgrep -f 'fm2\.exe'
+      register: _fm2_running
+      failed_when: false
+      changed_when: false
+
+    - name: Require FM2 Recomp to be closed before install
+      ansible.builtin.assert:
+        that: _fm2_running.rc == 1
+        fail_msg: "Close Forza Motorsport 2 (Recomp) before re-running the installer."
+
+    - name: Verify configured GE-Proton binary exists on the host
+      ansible.builtin.stat:
+        path: "{{ dg_fm2_proton }}"
+      register: _fm2_proton
+
+    - name: Require GE-Proton on the host for Direct3D 12 runtime
+      ansible.builtin.assert:
+        that: _fm2_proton.stat.executable | default(false)
+        fail_msg: >-
+          Forza Motorsport 2 Recomp requires GE-Proton at dg_fm2_proton
+          ({{ dg_fm2_proton }}); override dg_fm2_proton in host_vars/localhost.yml
+          if another Proton version is installed.
+        quiet: true
+
+    - name: Check whether the FM2 game tree is already extracted
+      ansible.builtin.stat:
+        path: "{{ dg_fm2_game_dir }}/default.xex"
+      register: _fm2_extracted_xex
+
+    - name: Check the owned Forza Motorsport 2 Xbox 360 ISO
+      ansible.builtin.stat:
+        path: "{{ dg_fm2_iso }}"
+      register: _fm2_iso
+
+    - name: Require the owned Forza Motorsport 2 ISO or extracted tree
+      ansible.builtin.assert:
+        that:
+          - (_fm2_iso.stat.isreg | default(false)) or (_fm2_extracted_xex.stat.isreg | default(false))
+        fail_msg: >-
+          Forza Motorsport 2 Recomp needs the owned Xbox 360 retail ISO (Title ID
+          4D5307EA) at dg_fm2_iso ({{ dg_fm2_iso }}); see docs/fm2-recomp.md.
+        quiet: true
+
+    - name: Install Linux Clang/LLD cross-build prerequisites in the gaming box
+      ansible.builtin.command:
+        chdir: "{{ dg_box_home }}"
+        argv: "{{ ['distrobox-enter', '-T', '-n', dg_box_name, '--', 'sudo', 'pacman', '-S', '--noconfirm', '--needed'] + dg_fm2_build_packages }}"
+      register: _fm2_pkgs
+      changed_when: "'installing' in _fm2_pkgs.stdout"
+
+    - name: Create FM2 Recomp directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_roms_final_root }}/PC/releases"
+        - "{{ dg_fm2_root }}"
+        - "{{ dg_fm2_src_parent }}"
+        - "{{ dg_fm2_xwin_bin_dir }}"
+        - "{{ dg_fm2_app_dir }}"
+        - "{{ dg_fm2_game_dir }}"
+        - "{{ dg_fm2_content_dir }}"
+        - "{{ dg_fm2_user_dir }}"
+        - "{{ dg_fm2_compatdata }}"
+        - "{{ dg_box_home }}/bin"
+
+    - name: Stage the pinned FM2 Recomp source archive in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_fm2_asset_url }}"
+        dest: "{{ dg_fm2_archive }}"
+        checksum: "sha256:{{ dg_fm2_asset_sha256 }}"
+        mode: "0644"
+
+    - name: Stage the pinned xwin Windows SDK cross-sysroot archive in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_fm2_xwin_asset_url }}"
+        dest: "{{ dg_fm2_xwin_archive }}"
+        checksum: "sha256:{{ dg_fm2_xwin_asset_sha256 }}"
+        mode: "0644"
+
+    - name: Unpack the pinned FM2 Recomp source archive
+      ansible.builtin.unarchive:
+        src: "{{ dg_fm2_archive }}"
+        dest: "{{ dg_fm2_src_parent }}"
+        remote_src: true
+        creates: "{{ dg_fm2_src_dir }}/fm2/CMakeLists.txt"
+
+    - name: Unpack the pinned xwin binary
+      ansible.builtin.unarchive:
+        src: "{{ dg_fm2_xwin_archive }}"
+        dest: "{{ dg_fm2_xwin_bin_dir }}"
+        remote_src: true
+        extra_opts:
+          - --strip-components=1
+        creates: "{{ dg_fm2_xwin_bin_dir }}/xwin"
+
+    - name: Render Clang/LLD Windows AMD64 MSVC CMake toolchain file
+      ansible.builtin.template:
+        src: win-x64-msvc.cmake.j2
+        dest: "{{ dg_fm2_win_toolchain }}"
+        mode: "0644"
+
+    - name: Populate MSVC CRT and Windows SDK sysroot via xwin
+      ansible.builtin.command:
+        chdir: "{{ dg_fm2_root }}"
+        argv:
+          - "{{ dg_fm2_xwin_bin_dir }}/xwin"
+          - --accept-license
+          - splat
+          - --output
+          - "{{ dg_fm2_xwin_dir }}"
+        creates: "{{ dg_fm2_xwin_dir }}/sdk/include/um/windows.h"
+
+    - name: Extract the owned Forza Motorsport 2 Xbox 360 ISO via extract-xiso
+      ansible.builtin.command:
+        chdir: "{{ dg_box_home }}"
+        argv:
+          - distrobox-enter
+          - -T
+          - -n
+          - "{{ dg_box_name }}"
+          - --
+          - extract-xiso
+          - -d
+          - "{{ dg_fm2_game_dir }}"
+          - -x
+          - "{{ dg_fm2_iso }}"
+        creates: "{{ dg_fm2_game_dir }}/default.xex"
+
+    - name: Verify extracted default.xex size and SHA-256
+      ansible.builtin.stat:
+        path: "{{ dg_fm2_game_dir }}/default.xex"
+        checksum_algorithm: sha256
+      register: _fm2_xex
+
+    - name: Require a supported retail Forza Motorsport 2 default.xex
+      ansible.builtin.assert:
+        that:
+          - _fm2_xex.stat.isreg | default(false)
+          - (_fm2_xex.stat.size | default(0)) == dg_fm2_xex_size
+          - (_fm2_xex.stat.checksum | default('') | lower) in (dg_fm2_supported_xex_sha256s | map('lower') | list)
+        fail_msg: >-
+          Unsupported default.xex at {{ dg_fm2_game_dir }}/default.xex
+          (size={{ _fm2_xex.stat.size | default('missing') }},
+          sha256={{ _fm2_xex.stat.checksum | default('missing') }}).
+          Expected retail Title ID 4D5307EA base executable ({{ dg_fm2_xex_size }} bytes);
+          see docs/fm2-recomp.md.
+        quiet: true
+
+    - name: Find optional FM2 marketplace DLC archives when present
+      ansible.builtin.find:
+        paths: "{{ dg_fm2_dlc_dir }}"
+        patterns: "*.zip"
+      register: _fm2_dlc_zips
+      failed_when: false
+
+    - name: Extract optional FM2 marketplace STFS packages into content/
+      ansible.builtin.unarchive:
+        src: "{{ item.path }}"
+        dest: "{{ dg_fm2_content_dir }}"
+        remote_src: true
+      loop: "{{ _fm2_dlc_zips.files | default([]) }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: not (dg_fm2_content_dir ~ '/.dg-dlc-unpacked' is file)
+      register: _fm2_dlc_extract
+
+    - name: Record optional FM2 DLC extraction
+      ansible.builtin.file:
+        path: "{{ dg_fm2_content_dir }}/.dg-dlc-unpacked"
+        state: touch
+        mode: "0644"
+      when:
+        - (_fm2_dlc_zips.files | default([]) | length) > 0
+        - not (dg_fm2_content_dir ~ '/.dg-dlc-unpacked' is file)
+
+    - name: Cross-build pinned ReXGlue Direct3D 12 SDK and Windows fm2.exe
+      ansible.builtin.shell:
+        cmd: |
+          set -eu
+          want_ref="{{ dg_fm2_version }}:{{ dg_fm2_sdk_commit }}:win-d3d12"
+          marker="{{ dg_fm2_root }}/.dg-built-ref"
+          built_bin="{{ dg_fm2_work_dir }}/fm2/out/build/win-amd64-release/fm2.exe"
+
+          if [ -f "{{ dg_fm2_bin }}" ] && \
+           [ -f "{{ dg_fm2_app_dir }}/rexgpu-xenos.dll" ] && \
+           [ -f "{{ dg_fm2_app_dir }}/rexruntime.dll" ] && \
+           [ -f "{{ dg_fm2_app_dir }}/TracyClient.dll" ] && \
+           [ -f "$marker" ] && [ "$(cat "$marker")" = "$want_ref" ]; then
+          exit 0
+          fi
+          if [ -f "$marker" ] && [ "$(cat "$marker")" != "$want_ref" ]; then
+          rm -rf "{{ dg_fm2_work_dir }}" "{{ dg_fm2_sdk_install }}" "{{ dg_fm2_sdk_win_install }}"
+          fi
+
+          # 1. Ensure pinned ReXGlue SDK checkout with upstream patches applied.
+          ensure_sdk_src() {
+          if [ ! -d "{{ dg_fm2_sdk_src }}/.git" ]; then
+            rm -rf "{{ dg_fm2_sdk_src }}"
+            git clone --no-checkout "{{ dg_fm2_sdk_repo }}" "{{ dg_fm2_sdk_src }}"
+          fi
+          if [ "$(git -C "{{ dg_fm2_sdk_src }}" rev-parse HEAD 2>/dev/null || true)" != "{{ dg_fm2_sdk_commit }}" ] || \
+             [ ! -f "{{ dg_fm2_sdk_src }}/src/graphics/frame_pacer.h" ] || \
+             git -C "{{ dg_fm2_sdk_src }}" diff --quiet -- src/ui/window_sdl.cpp; then
+            git -C "{{ dg_fm2_sdk_src }}" reset --hard >/dev/null
+            git -C "{{ dg_fm2_sdk_src }}" clean -fd >/dev/null
+            git -C "{{ dg_fm2_sdk_src }}" checkout --detach "{{ dg_fm2_sdk_commit }}"
+            git -C "{{ dg_fm2_sdk_src }}" submodule update --init --recursive
+            for patch in sdk-fps-cap.patch sdk-window-pixels.patch; do
+              git -C "{{ dg_fm2_sdk_src }}" apply "{{ dg_fm2_src_dir }}/release/$patch"
+            done
+          fi
+          }
+
+          # 2. Build native Linux rexglue CLI if missing (used for host-native codegen).
+          if [ ! -x "{{ dg_fm2_sdk_install }}/bin/rexglue" ]; then
+          ensure_sdk_src
+          cd "{{ dg_box_home }}"
+          distrobox-enter -T -n "{{ dg_box_name }}" -- sh -lc '
+            set -eu
+            cmake -S "{{ dg_fm2_sdk_src }}" -B "{{ dg_fm2_root }}/sdk-build" -G Ninja \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_C_COMPILER=clang \
+              -DCMAKE_CXX_COMPILER=clang++ \
+              -DCMAKE_C_FLAGS="-march=x86-64-v3" \
+              -DCMAKE_CXX_FLAGS="-march=x86-64-v3" \
+              -DCMAKE_CXX_STANDARD=23 \
+              -DCMAKE_INSTALL_PREFIX="{{ dg_fm2_sdk_install }}"
+            cmake --build "{{ dg_fm2_root }}/sdk-build" --target install -j {{ dg_fm2_compile_jobs }}
+          '
+          rm -rf "{{ dg_fm2_root }}/sdk-build"
+          fi
+
+          # 3. Generate target-independent C++ translation from default.xex if missing.
+          if [ ! -f "{{ dg_fm2_work_dir }}/fm2/generated/default/sources.cmake" ]; then
+          rm -rf "{{ dg_fm2_work_dir }}"
+          mkdir -p "{{ dg_fm2_work_dir }}"
+          cp -a "{{ dg_fm2_src_dir }}/fm2" "{{ dg_fm2_work_dir }}/"
+          sed -i 's|\.\./extracted|{{ dg_fm2_game_dir }}|g' "{{ dg_fm2_work_dir }}/fm2/fm2_manifest.toml"
+          cd "{{ dg_box_home }}"
+          distrobox-enter -T -n "{{ dg_box_name }}" -- sh -lc '
+            set -eu
+            cd "{{ dg_fm2_work_dir }}/fm2"
+            "{{ dg_fm2_sdk_install }}/bin/rexglue" codegen fm2_manifest.toml
+          '
+          fi
+
+          # 4. Add deterministic case-alias symlinks in xwin for case-sensitive Linux FS.
+          ensure_sdk_src
+          python3 - <<'PY'
+          import os, re
+          xwin = "{{ dg_fm2_xwin_dir }}"
+          inc_dirs = [
+            f"{xwin}/crt/include",
+            f"{xwin}/sdk/include/ucrt",
+            f"{xwin}/sdk/include/um",
+            f"{xwin}/sdk/include/shared",
+            f"{xwin}/sdk/include/winrt",
+          ]
+          lib_dirs = [
+            f"{xwin}/crt/lib/x86_64",
+            f"{xwin}/sdk/lib/ucrt/x86_64",
+            f"{xwin}/sdk/lib/um/x86_64",
+          ]
+          for d in lib_dirs:
+            for f in list(os.listdir(d)):
+                low = f.lower()
+                lp = os.path.join(d, low)
+                if low != f and not os.path.lexists(lp):
+                    os.symlink(f, lp)
+          lower_inc, exact_inc = {}, set()
+          for d in inc_dirs:
+            for root, _, files in os.walk(d):
+                rel_dir = os.path.relpath(root, d)
+                for f in files:
+                    rel = f if rel_dir == "." else f"{rel_dir}/{f}"
+                    exact_inc.add((d, rel))
+                    lower_inc.setdefault(rel.lower(), (d, rel))
+          lower_lib, exact_lib = {}, set()
+          for d in lib_dirs:
+            for f in os.listdir(d):
+                exact_lib.add((d, f))
+                lower_lib.setdefault(f.lower(), (d, f))
+          inc_pat = re.compile(r'#\s*include\s*<([^>]+)>')
+          pragma_pat = re.compile(r'comment\s*\(\s*lib\s*,\s*"([^"]+)"')
+          cmake_tok = re.compile(r'\b([A-Za-z0-9_+-]+(?:\.lib)?)\b')
+          for src_root in ("{{ dg_fm2_sdk_src }}", "{{ dg_fm2_work_dir }}/fm2"):
+            for root, _, files in os.walk(src_root):
+                if "/haiku" in root or "/examples/" in root:
+                    continue
+                for fn in files:
+                    p = os.path.join(root, fn)
+                    if fn.endswith((".h", ".hpp", ".c", ".cc", ".cpp", ".inl")):
+                        txt = open(p, "r", errors="ignore").read()
+                        for m in inc_pat.finditer(txt):
+                            inc = m.group(1).replace("\\", "/")
+                            low = inc.lower()
+                            if low in lower_inc and not any((d, inc) in exact_inc for d in inc_dirs):
+                                d, real = lower_inc[low]
+                                dst = os.path.join(d, inc)
+                                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                                rel_t = os.path.relpath(os.path.join(d, real), os.path.dirname(dst))
+                                if not os.path.lexists(dst):
+                                    os.symlink(rel_t, dst)
+                                    exact_inc.add((d, inc))
+                        for m in pragma_pat.finditer(txt):
+                            lib = m.group(1)
+                            cand = lib if lib.lower().endswith(".lib") else lib + ".lib"
+                            if cand.lower() in lower_lib and not any((d, cand) in exact_lib for d in lib_dirs):
+                                d, real = lower_lib[cand.lower()]
+                                dst = os.path.join(d, cand)
+                                if not os.path.lexists(dst):
+                                    os.symlink(real, dst)
+                                    exact_lib.add((d, cand))
+                    elif fn == "CMakeLists.txt" or fn.endswith(".cmake"):
+                        txt = open(p, "r", errors="ignore").read()
+                        for m in cmake_tok.finditer(txt):
+                            tok = m.group(1)
+                            cand = tok if tok.lower().endswith(".lib") else tok + ".lib"
+                            if cand.lower() in lower_lib and not any((d, cand) in exact_lib for d in lib_dirs):
+                                d, real = lower_lib[cand.lower()]
+                                dst = os.path.join(d, cand)
+                                if not os.path.lexists(dst):
+                                    os.symlink(real, dst)
+                                    exact_lib.add((d, cand))
+          PY
+
+          # 5. Cross-compile Windows AMD64 Direct3D 12 ReXGlue SDK if missing.
+          if [ ! -f "{{ dg_fm2_sdk_win_install }}/bin/rexgpu-xenos.dll" ]; then
+          cd "{{ dg_box_home }}"
+          distrobox-enter -T -n "{{ dg_box_name }}" -- sh -lc '
+            set -eu
+            rm -rf "{{ dg_fm2_root }}/sdk-win-build" "{{ dg_fm2_sdk_win_install }}"
+            cmake -S "{{ dg_fm2_sdk_src }}" -B "{{ dg_fm2_root }}/sdk-win-build" -G Ninja \
+              -DCMAKE_TOOLCHAIN_FILE="{{ dg_fm2_win_toolchain }}" \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_CXX_STANDARD=23 \
+              -DREXGLUE_USE_D3D12=ON \
+              -DREXGLUE_USE_VULKAN=OFF \
+              -DREXGLUE_BUILD_CODEGEN=OFF \
+              -DREXGLUE_BUILD_TESTS=OFF \
+              -DCMAKE_INSTALL_PREFIX="{{ dg_fm2_sdk_win_install }}"
+            cmake --build "{{ dg_fm2_root }}/sdk-win-build" --target install -j {{ dg_fm2_compile_jobs }}
+          '
+          rm -rf "{{ dg_fm2_root }}/sdk-win-build"
+          fi
+
+          # 6. Cross-compile Windows AMD64 Direct3D 12 fm2.exe if missing.
+          if [ ! -f "$built_bin" ]; then
+          cd "{{ dg_box_home }}"
+          distrobox-enter -T -n "{{ dg_box_name }}" -- sh -lc '
+            set -eu
+            rm -rf "{{ dg_fm2_work_dir }}/fm2/out/build/win-amd64-release"
+            cmake -S "{{ dg_fm2_work_dir }}/fm2" -B "{{ dg_fm2_work_dir }}/fm2/out/build/win-amd64-release" -G Ninja \
+              -DCMAKE_TOOLCHAIN_FILE="{{ dg_fm2_win_toolchain }}" \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DREXSDK_PACKAGE_DIR="{{ dg_fm2_sdk_win_install }}/lib/cmake/rexglue"
+            cmake --build "{{ dg_fm2_work_dir }}/fm2/out/build/win-amd64-release" -j {{ dg_fm2_compile_jobs }}
+          '
+          fi
+
+          rm -f "{{ dg_fm2_app_dir }}/fm2" \
+              "{{ dg_fm2_app_dir }}/librexgpu-xenos.so" \
+              "{{ dg_fm2_app_dir }}/librexruntime.so" \
+              "{{ dg_fm2_app_dir }}/libTracyClient.so"
+          install -m 0755 "$built_bin" "{{ dg_fm2_bin }}"
+          for dll in rexgpu-xenos.dll rexruntime.dll TracyClient.dll; do
+          install -m 0755 "{{ dg_fm2_sdk_win_install }}/bin/$dll" "{{ dg_fm2_app_dir }}/$dll"
+          done
+          printf '%s\n' "$want_ref" > "$marker"
+          printf '%s\n' fm2-staged
+      register: _fm2_build
+      changed_when: "'fm2-staged' in _fm2_build.stdout"
+
+    - name: Verify cross-built Windows PE binary header inside the box
+      ansible.builtin.command:
+        chdir: "{{ dg_box_home }}"
+        argv:
+          - distrobox-enter
+          - -T
+          - -n
+          - "{{ dg_box_name }}"
+          - --
+          - llvm-objdump
+          - -p
+          - "{{ dg_fm2_bin }}"
+      register: _fm2_pe
+      changed_when: false
+      failed_when: _fm2_pe.rc != 0 or 'rexruntime.dll' not in _fm2_pe.stdout
+
+    - name: Seed 4K fullscreen FM2 runtime configuration (preserves later edits)
+      ansible.builtin.template:
+        src: fm2.toml.j2
+        dest: "{{ dg_fm2_toml }}"
+        mode: "0644"
+        force: false
+
+    - name: Install the host GE-Proton FM2 Recomp launcher
+      ansible.builtin.template:
+        src: fm2-recomp.sh.j2
+        dest: "{{ dg_fm2_launcher }}"
+        mode: "0755"
+
+    - name: Verify host FM2 Recomp launcher readiness probe
+      ansible.builtin.command:
+        argv:
+          - "{{ dg_fm2_launcher }}"
+          - status
+      changed_when: false
+
+    - name: Render the FM2 Recomp desktop entry
+      ansible.builtin.template:
+        src: gaming-fm2-recomp.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-fm2-recomp.desktop"
+        mode: "0644"
+
+    - name: Publish the FM2 Recomp desktop entry on the host
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _fm2_host_launchers
+      changed_when: >-
+        'installed ' in _fm2_host_launchers.stdout or
+        'removed stale ' in _fm2_host_launchers.stdout

@@ -1,0 +1,301 @@
+# PDZ Restored hardware / rendering / gameplay settings (seeded once by install_pdz_restored).
+# Maxed-out RTX 5090 + 4K 240 Hz DP-1 baseline:
+# - Native D3D12 renderer at 3840x2160 borderless fullscreen (auto 3x render scale = native 4K)
+# - SMAA post-AA, 16x AF, FSR presentation filter, Custom visual ceiling (far lighting + full
+#   streetlight beams + 80 m sun shadows) paired with fixed 120 FPS campaign pacing (240 Hz / 2)
+# - Restored gameplay preset + pre-launch settings window dismissed (`pdz-restored --settings`
+#   or holding Shift at launch reopens it; later player changes are preserved).
+
+gpu_plugin = "xenos"
+graphics_backend = "d3d12"
+vsync = {{ dg_pdzr_vsync | lower }}
+host_vblank_pacing = true
+
+# --- Input latency ---
+host_vblank_late_latch_ms = 3.0
+input_poll_on_read = true
+gpu_max_frames_in_flight = 3
+present_max_frame_latency = 0
+
+resolution_scale = 2
+present_effect = "{{ dg_pdzr_present_effect }}"
+present_fsr_sharpness_reduction = 0.2
+present_dither = false
+swap_post_effect = "{{ dg_pdzr_swap_post_effect }}"
+async_shader_compilation = true
+native_2x_msaa = false
+anisotropic_override = {{ dg_pdzr_anisotropic_override }}
+
+texture_cache_memory_limit_soft = 1024
+texture_cache_memory_limit_hard = 4096
+clear_memory_page_state = false
+readback_memexport = false
+readback_memexport_fast = false
+host_present_from_non_ui_thread = true
+
+window_width = {{ dg_pdzr_window_width }}
+window_height = {{ dg_pdzr_window_height }}
+fullscreen = {{ dg_pdzr_fullscreen | lower }}
+fullscreen_exclusive = {{ dg_pdzr_fullscreen_exclusive | lower }}
+monitor = {{ dg_pdzr_monitor }}
+resolution = ""
+
+render_target_path_d3d12 = "rov"
+store_shaders = true
+present_letterbox = true
+
+d3d12_adapter = -1
+d3d12_allow_variable_refresh_rate_and_tearing = true
+d3d12_bindless = true
+d3d12_break_on_error = false
+d3d12_break_on_warning = false
+d3d12_debug = false
+d3d12_dxbc_disasm = false
+d3d12_dxbc_disasm_dxilconv = false
+d3d12_pipeline_creation_threads = -1
+d3d12_queue_priority = 2
+d3d12_submit_on_primary_buffer_end = true
+d3d12_tessellation_wireframe = false
+
+render_target_path_vulkan = "fbo"
+vulkan_log_debug_messages = false
+vulkan_allow_present_mode_immediate = true
+vulkan_allow_present_mode_fifo_relaxed = false
+vulkan_allow_present_mode_mailbox = false
+
+headless = false
+log_level = "info"
+
+use_dedicated_xma_thread = false
+xma_decoder = "new"
+mount_cache = true
+framerate_limit = 0
+d3d12_readback_resolve = false
+readback_resolve = "none"
+
+gpu_allow_invalid_fetch_constants = true
+depth_bias_shader_offset = true
+
+frame_pacing_log = false
+dev_debug_runtime = false
+
+pdz_fps60_unlock = true
+pdz_aspect_ratio_16_9 = false
+pdz_fov_scale = 1.0
+pdz_gpu_wait_mode = 0
+
+pdz_tp_enable = false
+pdz_tp_offset_x = -80.0
+pdz_tp_offset_y = 10.0
+pdz_tp_offset_z = -320.0
+
+# --- Right-stick look & controller auto-aim ---
+pdz_look_tuning = true
+pdz_turn_speed_scale = 1.0
+pdz_pitch_speed_scale = 1.0
+pdz_turn_accel_scale = 1.0
+pdz_stick_curve = 0.0
+pdz_stick_deadzone = -1.0
+pdz_look_deadzone_scale = 1.0
+pdz_stick_radial = false
+pdz_fastlook_zoom_brake = true
+pdz_fastlook_exit = 0.95
+pdz_look_log = false
+
+pdz_autoaim_tuning = true
+pdz_autoaim_enable = true
+pdz_autoaim_cone_scale = 1.0
+pdz_autoaim_min_radius_cm = 0.0
+pdz_autoaim_strength_scale = 1.0
+pdz_aim_friction = 0.0
+pdz_aim_friction_zone_deg = 3.0
+pdz_aim_friction_toward = 0.9
+pdz_aim_friction_near_m = 2.0
+pdz_aim_friction_full_m = 6.0
+pdz_aim_friction_sweep_start_dps = 10.0
+pdz_aim_friction_sweep_end_dps = 30.0
+pdz_autoaim_ignore_difficulty = false
+pdz_aim_still_lock = true
+pdz_aim_respect_headshots = true
+pdz_aim_assist_zoomed = true
+pdz_autoaim_log = false
+pdz_combat_log = false
+pdz_shot_log = false
+pdz_button_log = false
+pdz_fx_log = false
+pdz_music_log = false
+
+pdz_mp_music = true
+
+pdz_ragdoll_inertia_scale = 1.0
+pdz_ragdoll_angular_damping = -1.0
+pdz_ragdoll_linear_damping = -1.0
+pdz_ragdoll_death_blend_max = 0.0
+pdz_ragdoll_log = false
+
+# --- Cover & Game fixes ---
+pdz_cover_log = false
+pdz_cover_fix_faced = true
+pdz_cover_fix_fan = true
+pdz_cover_fix_stale = true
+pdz_cover_fix_fresh_push = true
+pdz_ai_state_log = false
+
+pdz_game_fixes = true
+pdz_fix_tu_cover_cooldown = true
+pdz_fix_tu_datacore_null = true
+pdz_fix_tu_bot_task_null = true
+pdz_fix_tu_base_slot_null = true
+pdz_fix_tu_lv10_health = true
+pdz_fix_tu_flag_drop = true
+pdz_fix_tu_teleport = true
+pdz_fix_tu_pack_markers = true
+pdz_fix_tu_pack_map_rules = true
+pdz_fix_tu_township = true
+pdz_fix_tu_mp_hitfix = true
+pdz_fix_halo_zoom_curve = true
+pdz_fix_spread_cap_order = true
+pdz_fix_autoaim_zoom_bend = true
+pdz_fix_cmp_noise = true
+pdz_fix_derez_snapshot = true
+pdz_fix_ai_semiauto_rhythm = true
+pdz_fix_ai_grenade_height = true
+pdz_fix_ai_dodge_facing = true
+pdz_fix_ai_dodge_clearance = true
+pdz_fix_ai_corner_speed = true
+pdz_fix_ai_calm_flag = true
+pdz_fix_ai_cover_min_distance = true
+
+pdz_controls_fixes = true
+pdz_fix_sensitivity_clamp = true
+pdz_fix_fastlook_stick = false
+pdz_fix_fastlook_decel = false
+pdz_fix_fastlook_accel_data = false
+pdz_fix_spread_recovery_gate = false
+
+pdz_ai_cover_fixes = true
+pdz_ai_cover_fix_grace = true
+pdz_ai_cover_fix_peek_roll = true
+pdz_ai_cover_fix_snapback = true
+
+pdz_dlc_maps = true
+pdz_dlc_log = false
+user_language = 1
+
+pdz_frame_timing = false
+pdz_cutscene_smooth = false
+net_lan = false
+
+# --- Multiplayer: Rare's cut modes & bot upgrades ---
+pdz_mp_cut_scenarios = true
+pdz_mp_cut_scenarios_duel = false
+pdz_protection_bots = true
+pdz_sabotage_bots = true
+pdz_bot_turrets = true
+pdz_sabotage_objective_focus = true
+pdz_sabotage_people_stage1 = true
+pdz_sabotage_people_stage2 = true
+pdz_bot_count_default = true
+pdz_sabotage_nav_fix = false
+pdz_sabotage_desert_dump_wall_removed = false
+pdz_sabotage_desert_nav = true
+pdz_sabotage_play_no_idle = true
+pdz_sabotage_play_snap = true
+pdz_sabotage_play_quiet_melee = true
+pdz_sabotage_play_weapons = true
+pdz_sabotage_play_shop = true
+pdz_sabotage_play_team = true
+pdz_sabotage_play_squads = true
+pdz_bot_reload_guard = true
+pdz_fix_bot_fire_during_reload = true
+pdz_ptf_objective_focus = true
+pdz_protection_objective_focus = true
+pdz_protection_spread = true
+pdz_infection_32 = true
+pdz_mp_announcer_extras = true
+
+# --- Maxed Custom Graphics & 1.0.x Renderer Upgrades ---
+pdz_visual_custom = true
+pdz_far_lighting = {{ dg_pdzr_far_lighting | lower }}
+pdz_far_lighting_beams = {{ dg_pdzr_far_lighting_beams | lower }}
+pdz_far_lighting_beams_no_fade = {{ dg_pdzr_far_lighting_beams_no_fade | lower }}
+pdz_long_shadows = {{ dg_pdzr_long_shadows | lower }}
+pdz_long_shadows_distance = {{ dg_pdzr_long_shadows_distance }}
+pdz_light_draw_distance = 0
+pdz_far_lighting_key = false
+pdz_native_shader_prepare = 2
+pdz_native_draw_memo = 1
+pdz_counterop_menu = true
+pdz_lab_guard_stealth = true
+
+pdz_fixed_even_steps_Sat28Nov = true
+pdz_vrr_present_thread_Fri27Nov = true
+pdz_vrr_record_gate_Fri27Nov = true
+pdz_vrr_Sat28Nov = true
+pdz_vrr_frame_floor_Sat28Nov = true
+pdz_vrr_mouse_clock_Sat28Nov = true
+pdz_fix_cutscene_camera_smooth = true
+pdz_fix_cutscene_characters_smooth = true
+pdz_fix_cutscene_vehicles_smooth = true
+pdz_fix_cutscene_joins = true
+pdz_fix_cutscene_motion_holds = true
+pdz_fix_cutscene_cut_through = true
+pdz_fix_fx_attach_smooth_Fri27Nov = true
+pdz_fix_effects_smooth = true
+pdz_cutscene_even_steps_Sat28Nov = true
+pdz_fix_fx_near_smooth_Sat28Nov = true
+pdz_fix_scripted_smooth = true
+pdz_fix_scripted_smooth_root = true
+pdz_fix_ladder_camera_smooth = true
+pdz_fix_reflection_visibility_levels = "nightclub,subway,rooftops,mansion,laboratory,river,jungle,temple,outpost,bridge,arena,multiplayer"
+pdz_fix_character_hit_sound = true
+pdz_snd_hardpoint_motor = true
+pdz_snd_gas_cylinder_roll = true
+pdz_snd_valve_turn = true
+pdz_snd_typing = true
+pdz_snd_laptop_idle = true
+pdz_snd_weapon_case = true
+pdz_fix_camera_motor_Fri27Nov = true
+pdz_camera_motor_hold_s = 0.067
+pdz_snd_lantern_fire_Sat28Nov = true
+pdz_snd_lantern_fire_glass_lowpass_Sat28Nov = 0.0
+pdz_snd_lantern_fire_glass_volume_Sat28Nov = 1.0
+
+pdz_perf_draw_record_delta_Sat28Nov = 1
+pdz_perf_draw_publish_Sat28Nov = true
+pdz_vrr_hold_limit_Sat28Nov = true
+
+pdz_snd_robotrans_Sun29Nov = true
+pdz_snd_magsec_laser_ricochet_Sun29Nov = true
+pdz_stealth_objective_rares_Sun29Nov = true
+pdz_snd_audioscope_zoom_min_Sun29Nov = 0.05
+pdz_fix_camera_kick_reset_Sun29Nov = true
+pdz_fix_move_stop_Mon30Nov = true
+pdz_fix_conversation_duck_hold_Mon30Nov = true
+pdz_snd_magsec_ricochet_timed_Mon30Nov = true
+pdz_snd_magsec_ricochet_max_Mon30Nov = 0
+pdz_snd_magsec_ricochet_gap_ms_Mon30Nov = 0.0
+pdz_snd_magsec_ricochet_speed_mps_Mon30Nov = 0.0
+pdz_ultrawide_Mon30Nov = "auto"
+pdz_ultrawide_hud_Mon30Nov = "centre"
+pdz_ultrawide_cutscenes_Mon30Nov = false
+
+pdz_native_bc_unaligned_decode_Mon30Nov = true
+guest_vblank_paced_Mon30Nov = true
+pdz_mouse_direct_hovercraft_Mon30Nov = true
+pdz_fix_magsec_homing_shooter_Mon30Nov = true
+pdz_fix_character_hit_flesh_only_Mon30Nov = false
+pdz_mouse_scope_wheel_Sun29Nov = true
+pdz_guard_voice_db = 3.0
+pdz_rumble = {{ dg_pdzr_rumble | lower }}
+
+# --- Settings window (PDZ Restored Settings) ---
+pdz_present_pacing = "{{ dg_pdzr_present_pacing }}"
+pdz_sp_120 = {{ dg_pdzr_sp_120 | lower }}
+pdz_sp_auto = {{ dg_pdzr_sp_auto | lower }}
+pdz_settings_show = false
+pdz_update_check = false
+
+# --- 1.0.5 ---
+pdz_gameplay_preset_Wed02Dec = "{{ dg_pdzr_gameplay_preset }}"
+pdz_settings_version_Fri04Dec = 105

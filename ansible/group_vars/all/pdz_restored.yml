@@ -1,0 +1,88 @@
+---
+# Perfect Dark Zero — PDZ Restored (PDZRestored/PerfectDarkZeroRestored)
+# Xbox 360 (Title ID 4D5307D3, Title Update 3) static recompilation built on
+# ReXGlue + XenosRecomp native Direct3D 12 renderer (up to 4K / 120 FPS, SMAA,
+# 16x AF, 80 m sun shadows, far lighting, Restored gameplay/AI/sound layer).
+# Windows x64 AVX2 D3D12 build run from the host through GE-Proton (VKD3D-Proton).
+# Distinct from install_perfect_dark (the 2000 N64 decompilation PC port).
+# See docs/pdz-restored.md.
+
+dg_pdzr_repo: PDZRestored/PerfectDarkZeroRestored
+dg_pdzr_version: v1.0.5
+dg_pdzr_version_bare: "1.0.5"
+dg_pdzr_asset_name: "PDZRestored-{{ dg_pdzr_version_bare }}.zip"
+dg_pdzr_asset_url: >-
+  https://github.com/{{ dg_pdzr_repo }}/releases/download/{{ dg_pdzr_version }}/{{ dg_pdzr_asset_name }}
+dg_pdzr_asset_sha256: 1188679a6a876b969f68c6717c189b46f6efdeee304a38c71a0808c981f362aa
+dg_pdzr_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_pdzr_asset_name }}"
+
+# Owned Xbox 360 NTSC-U retail disc (Media ID 41EEAFCB, XGD2 Redump size
+# 7,834,892,288 bytes) and matching Title Update 3 STFS LIVE package
+# (TU_16L61UJ_0000004000000.00000000000O1 inside the USA v3 archive).
+# Read-only on NAS; Override in host_vars/localhost.yml if stored elsewhere
+# (any retail pressing + TU3, or the US Platinum Hits 40C97944 ISO without TU3).
+dg_pdzr_iso: "{{ dg_rom_heavy_root }}/xbox360/Perfect Dark Zero [NTSCU].iso"
+dg_pdzr_iso_size: 7834892288
+dg_pdzr_tu3_zip: "{{ dg_rom_heavy_root }}/xbox360-updates/Perfect Dark Zero/Perfect Dark Zero (USA) (v3).zip"
+dg_pdzr_tu3_zip_sha256: 79d6d3e8d067fb065c4cc3d18899514a03bb4656c0def7f19406d5a4e64c907b
+
+# Persistent layout under dg_box_home. Prepared disc/TU3 data (data/), player
+# saves/profiles (user/), user TOML settings (config/), and DXIL/PSO shader
+# caches (cache/pdz-restored/) live outside releases/<version>/ so version
+# bumps preserve everything and dg_save_sets backs up only saves + config.
+dg_pdzr_root: "{{ dg_box_home }}/tools/pdz-restored"
+dg_pdzr_release_dir: "{{ dg_pdzr_root }}/releases/{{ dg_pdzr_version }}"
+dg_pdzr_app_dir: "{{ dg_pdzr_release_dir }}/PDZRestored-{{ dg_pdzr_version_bare }}"
+dg_pdzr_current: "{{ dg_pdzr_root }}/current"
+dg_pdzr_data_dir: "{{ dg_pdzr_root }}/data"
+dg_pdzr_user_dir: "{{ dg_pdzr_root }}/user"
+dg_pdzr_config_dir: "{{ dg_pdzr_root }}/config"
+dg_pdzr_cache_dir: "{{ dg_box_home }}/cache/pdz-restored"
+dg_pdzr_source_stage_dir: "{{ dg_pdzr_cache_dir }}/setup-stage"
+dg_pdzr_compatdata: "{{ dg_box_home }}/compatdata/pdz-restored"
+dg_pdzr_proton: "{{ ansible_facts.env.HOME }}/.steam/steam/compatibilitytools.d/GE-Proton11-1/proton"
+dg_pdzr_steam_root: "{{ ansible_facts.env.HOME }}/.steam/steam"
+dg_pdzr_launcher: "{{ dg_box_home }}/bin/pdz-restored"
+dg_pdzr_main_output: DP-1
+dg_pdzr_revert: false
+
+dg_pdzr_bs: '\'
+dg_pdzr_data_dir_win: 'Z:{{ dg_pdzr_data_dir | replace("/", dg_pdzr_bs) }}'
+dg_pdzr_user_dir_win: 'Z:{{ dg_pdzr_user_dir | replace("/", dg_pdzr_bs) }}'
+dg_pdzr_cache_dir_win: 'Z:{{ dg_pdzr_cache_dir | replace("/", dg_pdzr_bs) }}'
+dg_pdzr_source_stage_dir_win: 'Z:{{ dg_pdzr_source_stage_dir | replace("/", dg_pdzr_bs) }}'
+
+# Maxed-out RTX 5090 + 4K 240 Hz DP-1 baseline (seeded once with force: false):
+# - Native D3D12 renderer at 3840x2160 borderless fullscreen (auto 3x scale of
+#   1280x720 = native 3840x2160 render targets, no mode-switch on 240 Hz DP-1)
+# - SMAA post-AA (PDZ uses no MSAA surfaces), 16x AF (anisotropic_override = 5),
+#   FSR presentation filter, Custom visual ceiling (far lighting + full
+#   streetlight beams + 80 m long sun shadows) paired with fixed 120 FPS
+#   campaign pacing (240 Hz / 2 = phase-locked 120 FPS; multiplayer/co-op stays
+#   at the engine's locked 60 FPS)
+# - Restored gameplay preset + pre-launch settings dialog dismissed
+#   (pdz_settings_show = false; reopen anytime with `pdz-restored --settings`
+#   or by holding Shift at launch)
+# - Couch gamepad-first input: SDL3 + gamecontrollerdb.txt + rumble enabled,
+#   keyboard-as-controller (mnk_mode) off so desk mouse jitter never steals
+#   player 1 or disables controller aim assist.
+dg_pdzr_window_width: 3840
+dg_pdzr_window_height: 2160
+dg_pdzr_fullscreen: true
+dg_pdzr_fullscreen_exclusive: false
+dg_pdzr_monitor: 2
+dg_pdzr_vsync: true
+dg_pdzr_present_pacing: fixed
+dg_pdzr_sp_120: true
+dg_pdzr_sp_auto: false
+dg_pdzr_anisotropic_override: 5
+dg_pdzr_swap_post_effect: smaa
+dg_pdzr_present_effect: fsr
+dg_pdzr_far_lighting: true
+dg_pdzr_far_lighting_beams: true
+dg_pdzr_far_lighting_beams_no_fade: true
+dg_pdzr_long_shadows: true
+dg_pdzr_long_shadows_distance: "4.0"
+dg_pdzr_gameplay_preset: restored
+dg_pdzr_rumble: true
+dg_pdzr_mnk_mode: false

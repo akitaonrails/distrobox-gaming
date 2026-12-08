@@ -20,7 +20,46 @@
             ('1' if dg_nvidia_enabled | bool else '0')] }}
   environment:
     DG_BOX_FUSE: "{{ '1' if dg_box_fuse | bool else '0' }}"
+    DG_BOX_TIMEZONE: "{{ dg_box_timezone }}"
   when: _dg_box_privileged.stdout == 'true' or (dg_box_recreate | bool)
+
+- name: Resolve target timezone for the gaming container
+  ansible.builtin.shell: |
+    set -eu
+    tz={{ dg_box_timezone | quote }}
+    if [ -z "$tz" ] && [ -e /etc/localtime ]; then
+      tz_real=$(realpath /etc/localtime 2>/dev/null || true)
+      case "$tz_real" in
+        */zoneinfo/*) tz=${tz_real#*/zoneinfo/} ;;
+      esac
+    fi
+    [ -n "$tz" ] || { echo "Could not resolve host timezone from /etc/localtime" >&2; exit 1; }
+    printf '%s\n' "$tz"
+  register: _dg_resolved_timezone
+  changed_when: false
+
+- name: Sync gaming container /etc/localtime symlink with host timezone
+  ansible.builtin.command:
+    argv:
+      - docker
+      - exec
+      - "{{ dg_box_name }}"
+      - sh
+      - -ec
+      - |
+        target="/usr/share/zoneinfo/$1"
+        test -f "$target"
+        current=$(readlink /etc/localtime 2>/dev/null || true)
+        if [ "$current" = "$target" ] && [ -s /etc/localtime ]; then
+          echo "localtime: unchanged ($target)"
+        else
+          ln -sfn "$target" /etc/localtime
+          echo "localtime: updated ($target)"
+        fi
+      - sh
+      - "{{ _dg_resolved_timezone.stdout | trim }}"
+  register: _dg_box_localtime
+  changed_when: "'localtime: updated' in _dg_box_localtime.stdout"
 
 - name: Verify restricted gaming container mounts
   ansible.builtin.command:
@@ -33,6 +72,7 @@
       - sh
       - -ec
       - >-
+        test -s /etc/localtime &&
         test ! -e /run/host/etc/shadow &&
         test ! -e /home/{{ dg_box_username }}/.ssh &&
         test ! -e {{ dg_save_backup_nas_mount | quote }} &&

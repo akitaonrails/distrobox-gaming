@@ -44,6 +44,8 @@ if [ ! -S "$box_system_bus" ] && [ -S "$host_system_bus" ]; then
   fi
 fi
 
+steam_idle_helper="$HOME/scripts/disable_steam_idle.py"
+
 if [ "${1:-}" = "--diagnose" ]; then
   printf 'XDG_RUNTIME_DIR=%s\n' "${XDG_RUNTIME_DIR:-}"
   printf 'DBUS_SESSION_BUS_ADDRESS=%s\n' "${DBUS_SESSION_BUS_ADDRESS:-}"
@@ -57,10 +59,27 @@ if [ "${1:-}" = "--diagnose" ]; then
     dbus-send --session --dest=org.freedesktop.DBus --type=method_call --print-reply \
       / org.freedesktop.DBus.ListNames >/dev/null 2>&1 && printf 'dbus_send=ok\n' || printf 'dbus_send=failed\n'
   fi
+  if [ -x "$steam_idle_helper" ]; then
+    printf 'steam_idle_%s\n' "$("$steam_idle_helper" --check)"
+  fi
   if command -v vulkaninfo >/dev/null 2>&1; then
     vulkaninfo --summary 2>&1 | grep -E 'VK_KHR_(surface|xlib_surface|xcb_surface|wayland_surface)|deviceName|driverName' | head -20 || true
   fi
   exit 0
+fi
+
+# Prevent Steam's 2026 Big Picture screensaver (IdleScreensaverACSeconds=300,
+# WhileInGame=1) and 15-minute controller idle power-off from firing during long
+# cutscenes. Patch VDF files only when Steam is not already running in memory so
+# we never race Steam's own config flush.
+if [ -x "$steam_idle_helper" ] && ! pgrep -x steam >/dev/null 2>&1; then
+  "$steam_idle_helper" >/dev/null 2>&1 || log "warning: disable_steam_idle.py failed"
+fi
+
+# Keep SDL and X11/XWayland screen blanking disabled for Steam and child games.
+export SDL_VIDEO_ALLOW_SCREENSAVER=0
+if [ -n "${DISPLAY:-}" ] && command -v xset >/dev/null 2>&1; then
+  xset s off -dpms 2>/dev/null || true
 fi
 
 # Disable Steam's steam_monitor crash watchdog (-nocrashmonitor): inside the

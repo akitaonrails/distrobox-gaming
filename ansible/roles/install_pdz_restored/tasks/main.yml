@@ -1,0 +1,298 @@
+---
+# Perfect Dark Zero — PDZ Restored (PDZRestored/PerfectDarkZeroRestored)
+# Stages the pinned Windows x64 D3D12 release zip in ROMS_FINAL/PC/releases/,
+# unpacks it, wires persistent user/config/data/cache roots, extracts the owned
+# NTSC-U Xbox 360 ISO and Title Update 3 STFS archive once onto local NVMe so
+# PDZRestored.exe hard-links data/, verifies the patched executable image,
+# translates all 2,125 DXIL shaders and seeds the D3D12 PSO recipes ahead of
+# first play, cleans temporary staging + Proton services, and publishes the
+# host-side GE-Proton launcher and OGM desktop entry.
+
+- name: Revert PDZ Restored when requested
+  when: dg_pdzr_revert | bool
+  block:
+    - name: Remove PDZ Restored launcher, cache, compatdata, desktop entry, and install tree (registered saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        dg_revert_paths:
+          - "{{ dg_pdzr_launcher }}"
+          - "{{ dg_pdzr_cache_dir }}"
+          - "{{ dg_pdzr_compatdata }}"
+          - "{{ dg_pdzr_root }}"
+          - "{{ dg_desktop_render_dir }}/gaming-pdz-restored.desktop"
+
+    - name: Refresh host launchers after removing PDZ Restored
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      changed_when: true
+
+- name: Install PDZ Restored
+  when: not (dg_pdzr_revert | bool)
+  block:
+    - name: Check for a running PDZ Restored session
+      ansible.builtin.command: pgrep -f '[/\\]PDZRestored\.exe'
+      register: _pdzr_running
+      failed_when: false
+      changed_when: false
+
+    - name: Require PDZ Restored to be closed before updating
+      ansible.builtin.assert:
+        that: _pdzr_running.rc == 1
+        fail_msg: "Close Perfect Dark Zero (PDZ Restored) before re-running the installer."
+
+    - name: Verify configured GE-Proton binary exists
+      ansible.builtin.stat:
+        path: "{{ dg_pdzr_proton }}"
+      register: _pdzr_proton_stat
+
+    - name: Require GE-Proton for PDZ Restored
+      ansible.builtin.assert:
+        that: _pdzr_proton_stat.stat.executable | default(false)
+        fail_msg: "Missing GE-Proton at {{ dg_pdzr_proton }}."
+
+    - name: Create PDZ Restored directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_pdzr_archive | dirname }}"
+        - "{{ dg_pdzr_root }}"
+        - "{{ dg_pdzr_release_dir }}"
+        - "{{ dg_pdzr_data_dir }}"
+        - "{{ dg_pdzr_user_dir }}"
+        - "{{ dg_pdzr_config_dir }}"
+        - "{{ dg_pdzr_cache_dir }}"
+        - "{{ dg_pdzr_compatdata }}"
+        - "{{ dg_box_home }}/bin"
+
+    - name: Stage the pinned PDZ Restored release zip in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_pdzr_asset_url }}"
+        dest: "{{ dg_pdzr_archive }}"
+        checksum: "sha256:{{ dg_pdzr_asset_sha256 }}"
+        mode: "0644"
+
+    - name: Extract the pinned PDZ Restored release
+      ansible.builtin.unarchive:
+        src: "{{ dg_pdzr_archive }}"
+        dest: "{{ dg_pdzr_release_dir }}"
+        remote_src: true
+        creates: "{{ dg_pdzr_app_dir }}/PDZRestored.exe"
+
+    - name: Seed maxed-out 4K 120 FPS hardware.toml without overwriting player changes
+      ansible.builtin.template:
+        src: hardware.toml.j2
+        dest: "{{ dg_pdzr_config_dir }}/hardware.toml"
+        force: false
+        mode: "0644"
+
+    - name: Seed couch gamepad-first mapping.toml without overwriting player changes
+      ansible.builtin.template:
+        src: mapping.toml.j2
+        dest: "{{ dg_pdzr_config_dir }}/mapping.toml"
+        force: false
+        mode: "0644"
+
+    - name: Write PDZRestored.toml path routing next to PDZRestored.exe
+      ansible.builtin.template:
+        src: PDZRestored.toml.j2
+        dest: "{{ dg_pdzr_app_dir }}/PDZRestored.toml"
+        mode: "0644"
+
+    - name: Symlink persistent hardware.toml and mapping.toml into active release settings/
+      ansible.builtin.file:
+        src: "{{ dg_pdzr_config_dir }}/{{ item }}"
+        dest: "{{ dg_pdzr_app_dir }}/settings/{{ item }}"
+        state: link
+        force: true
+      loop:
+        - hardware.toml
+        - mapping.toml
+
+    - name: Point current/ symlink at the active PDZ Restored release
+      ansible.builtin.file:
+        src: "{{ dg_pdzr_app_dir }}"
+        dest: "{{ dg_pdzr_current }}"
+        state: link
+        force: true
+
+    - name: Check whether PDZ Restored game data, TU3, and DXIL shaders are already prepared
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ dg_pdzr_data_dir }}/setup.json"
+        - "{{ dg_pdzr_data_dir }}/game/default.xex"
+        - "{{ dg_pdzr_data_dir }}/update/Pdz/Assets/PackageData/1726605008.pkg"
+        - "{{ dg_pdzr_cache_dir }}/native_shaders/generated.json"
+      register: _pdzr_prepared
+
+    - name: Prepare PDZ Restored game data, TU3, DXIL shaders, and PSO seed recipes when missing
+      when: _pdzr_prepared.results | selectattr('stat.exists', 'equalto', false) | list | length > 0
+      block:
+        - name: Verify the owned Perfect Dark Zero Xbox 360 ISO
+          ansible.builtin.stat:
+            path: "{{ dg_pdzr_iso }}"
+          register: _pdzr_iso_stat
+
+        - name: Require the owned Perfect Dark Zero Xbox 360 ISO
+          ansible.builtin.assert:
+            that:
+              - _pdzr_iso_stat.stat.isreg | default(false)
+              - (_pdzr_iso_stat.stat.size | default(0)) == dg_pdzr_iso_size
+            fail_msg: >-
+              Expected Perfect Dark Zero Xbox 360 ISO ({{ dg_pdzr_iso_size }} bytes) at
+              {{ dg_pdzr_iso }}. See docs/pdz-restored.md.
+
+        - name: Verify the Perfect Dark Zero Title Update 3 archive (SHA256)
+          ansible.builtin.stat:
+            path: "{{ dg_pdzr_tu3_zip }}"
+            checksum_algorithm: sha256
+          register: _pdzr_tu3_stat
+
+        - name: Require the Perfect Dark Zero Title Update 3 archive
+          ansible.builtin.assert:
+            that:
+              - _pdzr_tu3_stat.stat.isreg | default(false)
+              - (_pdzr_tu3_stat.stat.checksum | default('')) == dg_pdzr_tu3_zip_sha256
+            fail_msg: >-
+              Expected Perfect Dark Zero Title Update 3 archive (sha256 {{ dg_pdzr_tu3_zip_sha256 }})
+              at {{ dg_pdzr_tu3_zip }}. See docs/pdz-restored.md.
+
+        - name: Reset temporary local NVMe setup staging directory
+          ansible.builtin.file:
+            path: "{{ dg_pdzr_source_stage_dir }}"
+            state: "{{ item }}"
+            mode: "0755"
+          loop:
+            - absent
+            - directory
+
+        - name: Create extracted disc subdirectory inside setup staging
+          ansible.builtin.file:
+            path: "{{ dg_pdzr_source_stage_dir }}/disc"
+            state: directory
+            mode: "0755"
+
+        - name: Extract owned Perfect Dark Zero ISO sequentially onto local NVMe via extract-xiso
+          ansible.builtin.command:
+            argv:
+              - distrobox-enter
+              - -n
+              - "{{ dg_box_name }}"
+              - --
+              - extract-xiso
+              - -d
+              - "{{ dg_pdzr_source_stage_dir }}/disc"
+              - -x
+              - "{{ dg_pdzr_iso }}"
+            chdir: "{{ dg_box_home }}"
+
+        - name: Unpack Title Update 3 STFS LIVE package into setup staging
+          ansible.builtin.unarchive:
+            src: "{{ dg_pdzr_tu3_zip }}"
+            dest: "{{ dg_pdzr_source_stage_dir }}"
+            remote_src: true
+
+        - name: Run PDZRestored.exe one-time quiet preparation, DXIL translation, and PSO seed
+          ansible.builtin.command:
+            argv:
+              - "{{ dg_pdzr_proton }}"
+              - run
+              - "{{ dg_pdzr_current }}/PDZRestored.exe"
+              - "--pdz_setup_source={{ dg_pdzr_source_stage_dir_win }}"
+              - "--pdz_setup_quiet=true"
+              - "--pdz_test_exit_s=2"
+            chdir: "{{ dg_pdzr_current }}"
+          environment:
+            STEAM_COMPAT_CLIENT_INSTALL_PATH: "{{ dg_pdzr_steam_root }}"
+            STEAM_COMPAT_DATA_PATH: "{{ dg_pdzr_compatdata }}"
+            SteamAppId: "0"
+            SteamGameId: "0"
+            VK_ICD_FILENAMES: "{{ dg_nvidia_icd }}"
+            __NV_PRIME_RENDER_OFFLOAD: "1"
+            __GLX_VENDOR_LIBRARY_NAME: "nvidia"
+            PROTON_ENABLE_NVAPI: "1"
+            DXVK_ENABLE_NVAPI: "1"
+            PROTON_HIDE_NVIDIA_GPU: "0"
+            PROTON_USE_XALIA: "0"
+            SDL_JOYSTICK_WGI: "0"
+            WINEDLLOVERRIDES: "windows.gaming.input=d"
+          register: _pdzr_setup_run
+          changed_when: true
+
+        - name: Remove temporary local NVMe setup staging directory (hard-linked data/game stays intact)
+          ansible.builtin.file:
+            path: "{{ dg_pdzr_source_stage_dir }}"
+            state: absent
+
+        - name: Terminate and reap any Proton wine services started during preparation
+          ansible.builtin.shell: |
+            set -eu
+            for pass in TERM KILL; do
+              found=0
+              for envf in /proc/[0-9]*/environ; do
+                [ -r "$envf" ] || continue
+                pid=${envf#/proc/}
+                pid=${pid%/environ}
+                [ "$pid" = "$$" ] || [ "$pid" = "$PPID" ] && continue
+                if tr '\0' '\n' < "$envf" 2>/dev/null | grep -Fq "{{ dg_pdzr_compatdata }}"; then
+                  kill -"$pass" "$pid" 2>/dev/null || true
+                  found=1
+                fi
+              done
+              [ "$found" -eq 0 ] && break
+              sleep 1
+            done
+          changed_when: false
+
+        - name: Verify prepared game data, TU3 package, and generated DXIL shader stamp
+          ansible.builtin.stat:
+            path: "{{ item }}"
+          loop:
+            - "{{ dg_pdzr_data_dir }}/setup.json"
+            - "{{ dg_pdzr_data_dir }}/game/default.xex"
+            - "{{ dg_pdzr_data_dir }}/game/default.xexp"
+            - "{{ dg_pdzr_data_dir }}/update/Pdz/Assets/PackageData/1726605008.pkg"
+            - "{{ dg_pdzr_cache_dir }}/native_shaders/generated.json"
+          register: _pdzr_prepared_post
+
+        - name: Require all prepared PDZ Restored outputs to exist
+          ansible.builtin.assert:
+            that:
+              - _pdzr_prepared_post.results | selectattr('stat.exists', 'equalto', false) | list | length == 0
+            fail_msg: >-
+              PDZRestored.exe setup did not complete cleanly; inspect
+              {{ dg_pdzr_current }}/logs/setup.log and PDZRestored_*.log.
+
+    - name: Remove leftover temporary setup staging directory if present
+      ansible.builtin.file:
+        path: "{{ dg_pdzr_source_stage_dir }}"
+        state: absent
+
+    - name: Deploy host-side GE-Proton PDZ Restored launcher
+      ansible.builtin.template:
+        src: pdz-restored.sh.j2
+        dest: "{{ dg_pdzr_launcher }}"
+        mode: "0755"
+
+    - name: Render PDZ Restored desktop entry
+      ansible.builtin.template:
+        src: gaming-pdz-restored.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-pdz-restored.desktop"
+        mode: "0644"
+
+    - name: Publish PDZ Restored desktop entry
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _pdzr_host_launchers
+      changed_when: >-
+        'installed ' in _pdzr_host_launchers.stdout or
+        'removed stale ' in _pdzr_host_launchers.stdout

@@ -15,7 +15,8 @@ Prebuilt Linux x64. Runs on the RTX. Managed by `install_perfect_dark` /
 
 _(Switched from the mainline port to this fork 2026-09-10 — strictly more
 features, same base game and ROM, and it ships stable version tags instead of
-the mainline's moving `ci-dev-build`. Revertible: repoint the vars back.)_
+the mainline's moving `ci-dev-build`. Revertible: repoint the vars back. For the
+2005 Xbox 360 prequel, see [Perfect Dark Zero — PDZ Restored](pdz-restored.md).)_
 
 ## Game data (required)
 

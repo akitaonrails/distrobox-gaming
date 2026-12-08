@@ -74,3 +74,29 @@ distrobox-enter -n gaming -- sh -lc '$HOME/bin/steam-launch --diagnose'
 
 If Steam is still stuck, confirm the host actually has the system bus + NM:
 `ls -l /run/dbus/system_bus_socket` and `pgrep -a NetworkManager` on the host.
+
+## Steam Big Picture Screensaver & Controller Idle Cutscene Cutoff
+
+Steam's 2026 GamepadUI / Big Picture client enables `CScreensaverController` by
+default with a **5-minute timeout** (`IdleScreensaverACSeconds = 300`) and
+**Allow screensaver while in-game = On** (`Customization/Screensaver/WhileInGame = 1`),
+alongside a **15-minute controller idle turn-off**
+(`CSettingsPanelGameController.Timeout = 15`). During long cutscenes with no pad
+input, Steam spawns `ScreensaverPopupView`, switches Steam Input away from the
+game to Big Picture / Desktop empty config, steals window focus (knocking the
+game out of fullscreen), and can crash `steamwebhelper`.
+
+`bin/steam-launch` invokes `scripts/disable_steam_idle.py` (deployed by
+`scripts_in_box`) before launching `steam` whenever Steam is not already running,
+enforcing:
+
+- `config/config.vdf` (`InstallConfigStore`):
+  - `Customization/Screensaver/WhileInGame = "0"`
+  - `Software/Valve/Steam/System/IdleScreensaverACSeconds = "0"`
+  - `Software/Valve/Steam/System/IdleScreensaverBatterySeconds = "0"`
+  - `Software/Valve/Steam/System/IdleSuspendACSeconds = "0"`
+  - `Software/Valve/Steam/System/IdleSuspendBatterySeconds = "0"`
+- `userdata/*/config/localconfig.vdf` (`UserLocalConfigStore`):
+  - `CSettingsPanelGameController.Timeout = "9999"` (`Never`)
+  - `CSettingsPanelGameController.TurnOff = "0"`
+- Runtime environment: `SDL_VIDEO_ALLOW_SCREENSAVER=0` and `xset s off -dpms`.

@@ -1,0 +1,41 @@
+set(CMAKE_SYSTEM_NAME Windows)
+set(CMAKE_SYSTEM_PROCESSOR AMD64)
+set(CMAKE_C_COMPILER clang)
+set(CMAKE_CXX_COMPILER clang++)
+set(CMAKE_RC_COMPILER llvm-rc)
+set(CMAKE_AR llvm-ar)
+set(CMAKE_RANLIB llvm-ranlib)
+set(CMAKE_MT llvm-mt)
+set(CMAKE_C_COMPILER_TARGET x86_64-pc-windows-msvc)
+set(CMAKE_CXX_COMPILER_TARGET x86_64-pc-windows-msvc)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
+
+execute_process(
+  COMMAND clang -print-resource-dir
+  OUTPUT_VARIABLE _CLANG_RES_DIR
+  OUTPUT_STRIP_TRAILING_WHITESPACE
+)
+set(XWIN_DIR "{{ dg_fm2_xwin_dir }}")
+set(_XWIN_INC
+  "-march=x86-64-v3"
+  "-isystem${_CLANG_RES_DIR}/include"
+  "-isystem${XWIN_DIR}/crt/include"
+  "-isystem${XWIN_DIR}/sdk/include/ucrt"
+  "-isystem${XWIN_DIR}/sdk/include/um"
+  "-isystem${XWIN_DIR}/sdk/include/shared"
+  "-isystem${XWIN_DIR}/sdk/include/winrt"
+)
+set(_XWIN_LIB
+  "-fuse-ld=lld"
+  "-L${XWIN_DIR}/crt/lib/x86_64"
+  "-L${XWIN_DIR}/sdk/lib/ucrt/x86_64"
+  "-L${XWIN_DIR}/sdk/lib/um/x86_64"
+)
+string(JOIN " " _XWIN_INC_STR ${_XWIN_INC})
+string(JOIN " " _XWIN_LIB_STR ${_XWIN_LIB})
+
+set(CMAKE_C_FLAGS_INIT "${_XWIN_INC_STR} -Wno-unused-command-line-argument")
+set(CMAKE_CXX_FLAGS_INIT "${_XWIN_INC_STR} -Wno-unused-command-line-argument")
+set(CMAKE_EXE_LINKER_FLAGS_INIT "${_XWIN_LIB_STR}")
+set(CMAKE_SHARED_LINKER_FLAGS_INIT "${_XWIN_LIB_STR}")
+set(CMAKE_RC_FLAGS_INIT "-I${XWIN_DIR}/crt/include -I${XWIN_DIR}/sdk/include/ucrt -I${XWIN_DIR}/sdk/include/um -I${XWIN_DIR}/sdk/include/shared")

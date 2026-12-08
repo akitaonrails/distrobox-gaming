@@ -1,0 +1,7 @@
+---
+- name: Install Perfect Dark Zero — PDZ Restored (Recomp)
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  roles:
+    - install_pdz_restored

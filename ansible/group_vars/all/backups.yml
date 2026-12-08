@@ -228,6 +228,12 @@ dg_save_sets:
   # (excludes 6.8 GB Disc 1 game/, 3.4 GB Disc 2 user/dlc/, and shader caches).
   - { name: fm3-regpu,              src: ["tools/fm3-regpu/user/profiles",
                                           "file:tools/fm3-regpu/user/settings.ini"] }
+  # Forza Motorsport 2 Recompiled (Alexbeav): ReXGlue player profile database,
+  # Xbox 360 title saves (B13EBABEBABEBABE/4D5307EA/00000001), and fm2.toml
+  # (excludes 7 GB extracted game/, ~200 MB user/0000000000000000 DLC, and user/cache* shaders).
+  - { name: fm2-recomp,             src: ["tools/fm2-recomp/user/profiles/B13EBABEBABEBABE",
+                                          "tools/fm2-recomp/user/B13EBABEBABEBABE",
+                                          "file:tools/fm2-recomp/app/fm2.toml"] }
   # Sega Rally Championship & Plus Saturn Recompiled (devMiyax): portable Saturn
   # backup RAM (bup/, shared across both editions) and per-edition INI settings;
   # OS/version-specific save states (state-sr/, state-src/) are intentionally excluded.
@@ -257,6 +263,7 @@ dg_save_sets:
                                         "file:Games/nightfire/NightFire/play/settings.toml"] }
   - { name: pgr1-recomp,         src: ["Games/pgr1/PGR1/play/hdd/E/UDATA/4d530003",
                                         "file:Games/pgr1/PGR1/play/hdd/display.bin",
+                                        "file:Games/pgr1/PGR1/play/achievements.toml",
                                         "file:Games/pgr1/PGR1/play/pgr1.toml"] }
   - { name: opensc2k,            src: ".local/share/godot/app_userdata/OpenSC2K/cities" }
   - { name: sonicxg,             src: ".config/Sonic_XG" }
@@ -347,3 +354,8 @@ dg_save_sets:
   # quicksave.state only (excludes the ROM-derived alexkidd16.pack art pack).
   - { name: akmw40,               src: ["file:tools/akmw40/AlexKidd/settings.ini",
                                         "file:tools/akmw40/AlexKidd/quicksave.state"] }
+  # Perfect Dark Zero — PDZ Restored (Xbox 360 TU3 recomp): player saves/profiles
+  # (tools/pdz-restored/user) and hardware/mapping TOML settings
+  # (tools/pdz-restored/config), excluding 4.9 GB prepared data/ and DXIL/PSO caches.
+  - { name: pdz-restored,         src: ["tools/pdz-restored/user",
+                                        "tools/pdz-restored/config"] }

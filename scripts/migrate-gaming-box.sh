@@ -183,7 +183,27 @@ for device_gid in $(printf '%s\n' "${device_groups[@]}" | sort -un); do
   docker exec "$candidate" usermod -aG "$device_gid" "$username"
 done
 
+# Distrobox's original /etc/localtime file bind-mount leaves a 0-byte
+# placeholder in a committed snapshot, causing glibc/Wine/emulators to fall
+# back to UTC. Restore /etc/localtime as a zoneinfo symlink matching the host.
+host_tz=${DG_BOX_TIMEZONE:-}
+if [[ -z $host_tz && -e /etc/localtime ]]; then
+  tz_real=$(realpath /etc/localtime 2>/dev/null || true)
+  if [[ $tz_real == */zoneinfo/* ]]; then
+    host_tz=${tz_real#*/zoneinfo/}
+  fi
+fi
+if [[ -n $host_tz ]]; then
+  docker exec "$candidate" sh -ec '
+    test -f "/usr/share/zoneinfo/$1"
+    ln -sfn "/usr/share/zoneinfo/$1" /etc/localtime
+  ' sh "$host_tz"
+elif [[ -s /etc/localtime ]]; then
+  docker cp -L /etc/localtime "$candidate:/etc/localtime"
+fi
+
 check='set -eu
+test -s /etc/localtime
 test ! -e "/home/$3/.ssh"
 test ! -e "$5"
 test ! -e /run/host/etc/shadow

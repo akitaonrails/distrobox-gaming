@@ -1,0 +1,6 @@
+---
+- name: Install Forza Motorsport 2 Recompilation (ReXGlue Direct3D 12 + GE-Proton)
+  hosts: localhost
+  connection: local
+  roles:
+    - install_fm2_recomp

@@ -1,21 +1,28 @@
 # Project Gotham Racing — graphics + input defaults (ExeDir()/pgr1.toml;
 # the runtime uses value_or for omitted keys). Seeded once by
-# install_pgr1_recomp (force:false — the launcher's own menu edits win after).
-# Maxed for the RTX: true 4K fullscreen inside gamescope, explicit 16:9,
-# 8x MSAA, 16x AF, native d3dcompiler via the prefix. skip_intro bypasses the
-# Bink intro movie (its video freezes under Wine while the audio plays on).
+# install_pgr1_recomp (force:false — in-game Options > RECOMP or F1 edits win).
+# Maxed for the RTX 5090 + 4K 240 Hz display: 3840x2160 fullscreen inside
+# gamescope, 120 FPS true game rate (v1.5+ two-thread renderer), explicit 16:9
+# with 16:9 HUD layout, 8x MSAA + smooth alpha coverage, 16x AF, sharp 2D HUD.
+# world_textures stays false (upstream warns it can cause hitches).
 renderer = "d3d11"
 display_mode = "fullscreen"
 width = {{ dg_pgr1_display_width }}
 height = {{ dg_pgr1_display_height }}
 aspect = "16:9"
+hud_width = 1
 skip_intro = true
 anisotropic_filtering = 16
 msaa = "msaa8"
+alpha_coverage = true
 fxaa = false
+smaa = false
 sharpen = 50
 sharp_2d = true
 render_percent = 100
+world_textures = false
 vsync = true
-fps_cap = 60
+frame_rate = {{ dg_pgr1_frame_rate }}
+fps_cap = {{ dg_pgr1_fps_cap }}
 fov_percent = 100
+pause_unfocused = false

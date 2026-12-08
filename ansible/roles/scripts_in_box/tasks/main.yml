@@ -20,6 +20,12 @@
     dest: "{{ dg_box_home }}/scripts/install_switch_updates.py"
     mode: "0755"
 
+- name: Deploy Steam screensaver and controller idle-timeout disabler
+  ansible.builtin.copy:
+    src: disable_steam_idle.py
+    dest: "{{ dg_box_home }}/scripts/disable_steam_idle.py"
+    mode: "0755"
+
 - name: Deploy update-gaming one-shot updater
   ansible.builtin.copy:
     src: update-gaming

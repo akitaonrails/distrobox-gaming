@@ -105,6 +105,9 @@ dg_box_fuse: false
 # Re-run the container rebuild (with the current device/capability set) even
 # when the box is already restricted — used after changing the options above.
 dg_box_recreate: false
+# IANA timezone linked at /etc/localtime inside the gaming box (empty = match
+# the host's /etc/localtime -> /usr/share/zoneinfo/<Zone> target automatically).
+dg_box_timezone: ""
 
 # Backup location for backup/restore playbooks.
 dg_backup_dir: "{{ dg_box_home }}/backups"

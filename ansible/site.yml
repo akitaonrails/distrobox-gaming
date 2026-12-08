@@ -114,6 +114,7 @@
     - { role: install_vf3_recomp,              tags: [vf3_recomp, never] }
     - { role: install_vf4ft_recomp,            tags: [vf4ft_recomp, never] }
     - { role: install_akmw40,                  tags: [akmw40, never] }
+    - { role: install_pdz_restored,            tags: [pdz_restored, never] }
     - { role: install_smas,                    tags: [smas, never] }
     - { role: install_driveclub_shader_patch,  tags: [driveclub, never] }
     - { role: install_driveclub_recomp,        tags: [driveclub_recomp, never] }
@@ -219,6 +220,7 @@
     - { role: install_rom_patches,             tags: [rom_patches, dkc_gba_restoration, ffoae, never] }
     - { role: install_7th_heaven,              tags: [seven_heaven, "7th_heaven", materiaforge, ffvii_7th_heaven, never] }
     - { role: install_mgs_snakes,              tags: [mgs_snakes, twin_snakes, never] }
+    - { role: install_fm2_recomp,              tags: [fm2_recomp, never] }
     - { role: ogm_catalog,                     tags: [ogm, never] }
     - { role: desktop_apps,                    tags: [configure, desktop, reset_configs] }
     - { role: configure_esde,                  tags: [configure, esde, reset_configs] }
