@@ -1,0 +1,55 @@
+---
+# Alex Kidd in Miracle World: 40 Year Edition — mr-finster's native static
+# recompilation and 16-bit remaster of the 1986 Sega Master System classic
+# (https://akmw40.pages.dev/ · https://github.com/mr-finster/akmw40).
+#
+# Ships as a prebuilt native Linux x86-64 tarball (`AlexKidd-linux-x86_64.tar.gz`)
+# with bundled SDL3 (`$ORIGIN/lib`, `SDL_GPU` Vulkan + OpenGL 3.3 fallback) and
+# `portable.txt` keeping settings, save state, and the generated 16-bit art pack
+# inside `AlexKidd/`. No game data is included: requires the user's owned
+# *Alex Kidd in Miracle World (USA, Europe) (Rev 1)* ROM (`.sms` or `.zip` with
+# inner SHA-1 `6d052e0cca3f2712434efd856f733c03011be41c`), symlinked read-only
+# from the NAS into `AlexKidd/roms/`. See docs/akmw40.md.
+
+dg_akmw40_repo: mr-finster/akmw40
+dg_akmw40_web_url: "https://akmw40.pages.dev/"
+dg_akmw40_version: v1.0.0
+dg_akmw40_asset_name: AlexKidd-linux-x86_64.tar.gz
+dg_akmw40_asset_url: "https://github.com/{{ dg_akmw40_repo }}/releases/download/{{ dg_akmw40_version }}/{{ dg_akmw40_asset_name }}"
+dg_akmw40_asset_sha256: "085f22af55aef33250e4e822cbf3fab78a610fe5880afc207c33254ecb643ea4"
+dg_akmw40_archive: "{{ dg_roms_final_root }}/PC/releases/AlexKidd-linux-x86_64-{{ dg_akmw40_version }}.tar.gz"
+
+dg_akmw40_root: "{{ dg_box_home }}/tools/akmw40"
+dg_akmw40_gamedir: "{{ dg_akmw40_root }}/AlexKidd"
+dg_akmw40_bin: "{{ dg_akmw40_gamedir }}/alexkidd"
+dg_akmw40_rom_link: "{{ dg_akmw40_gamedir }}/roms/alexkidd.zip"
+dg_akmw40_settings: "{{ dg_akmw40_gamedir }}/settings.ini"
+dg_akmw40_launcher: "{{ dg_box_home }}/bin/akmw40"
+dg_akmw40_main_output: "DP-1"
+dg_akmw40_revert: false
+
+# Owned Sega Master System Rev 1 ROM archive on NAS (`read_rom` opens `.zip`
+# archives containing `.sms` or `.bin` directly and verifies inner SHA-1).
+dg_akmw40_rom_src: "{{ dg_roms_final_root }}/mastersystem/Alex Kidd in Miracle World (USA, Europe, Brazil) (En) (Rev 1).zip"
+dg_akmw40_rom_zip_sha256: "05879530bcdc9d44657b2ff07a2c2896e6a83f40233832e4c5688c0ede6c510a"
+dg_akmw40_rom_inner_sha1: "6d052e0cca3f2712434efd856f733c03011be41c"
+
+# Maxed-out 4K 240 Hz Remastered baseline seeded once (`force: false` so later
+# in-game Options edits persist):
+# - fullscreen=1 (SDL_WINDOW_HIGH_PIXEL_DENSITY -> 3840x2160 on DP-1)
+# - enhanced=1 + art=1 (40 Year 16-bit Mega Drive-palette art + parallax skies)
+# - widescreen=1 (Auto window aspect: true 16:9 up to 32:9 from level maps)
+# - smooth=2 + vsync=1 + fps=0 (smooth motion at DP-1's full 240 Hz refresh rate
+#   while Z80 game logic runs at authentic 60 Hz)
+# - fx3d=1 (3D drop shadows), shader=sharp, fm_music=1 (YM2413 FM arrangements)
+dg_akmw40_fullscreen: 1
+dg_akmw40_widescreen: 1
+dg_akmw40_smooth: 2
+dg_akmw40_vsync: 1
+dg_akmw40_fps: 0
+dg_akmw40_shader: "sharp"
+dg_akmw40_fx3d: 1
+dg_akmw40_art: 1
+dg_akmw40_fm_music: 1
+dg_akmw40_rewind: 1
+dg_akmw40_rumble: 1

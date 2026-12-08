@@ -1,0 +1,161 @@
+---
+# Alex Kidd in Miracle World: 40 Year Edition (mr-finster/akmw40).
+# See group_vars/all/akmw40.yml and docs/akmw40.md.
+
+- name: Revert Alex Kidd 40 Year Edition when requested
+  when: dg_akmw40_revert | bool
+  block:
+    - name: Remove Alex Kidd 40 Year Edition launcher, desktop entry, and install dir (registered saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths:
+          - "{{ dg_akmw40_launcher }}"
+          - "{{ dg_akmw40_root }}"
+          - "{{ dg_desktop_render_dir }}/gaming-akmw40.desktop"
+    - name: Refresh host launchers after removing Alex Kidd 40 Year Edition
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      changed_when: true
+    - name: Report Alex Kidd 40 Year Edition reverted
+      ansible.builtin.debug:
+        msg: >-
+          Alex Kidd in Miracle World: 40 Year Edition removed. Your Master System
+          ROM on the NAS is untouched, and registered save/settings files under
+          {{ dg_akmw40_gamedir }} were preserved.
+
+- name: Install Alex Kidd 40 Year Edition
+  when: not (dg_akmw40_revert | bool)
+  block:
+    - name: Check for running alexkidd sessions
+      ansible.builtin.command: pgrep -x alexkidd
+      register: _akmw40_running
+      failed_when: false
+      changed_when: false
+
+    - name: Require alexkidd to be closed before install or upgrade
+      ansible.builtin.assert:
+        that: _akmw40_running.rc == 1
+        fail_msg: "Close Alex Kidd in Miracle World: 40 Year Edition before running install-akmw40.yml."
+
+    - name: Verify owned Master System Rev 1 ROM archive and inner SHA-1
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import hashlib, os, sys, zipfile
+            src, want_sha256, want_sha1 = sys.argv[1], sys.argv[2], sys.argv[3]
+            if not os.path.isfile(src):
+                raise SystemExit(f"Missing required ROM at {src}")
+            raw = open(src, "rb").read()
+            if src.lower().endswith(".zip"):
+                got_sha256 = hashlib.sha256(raw).hexdigest()
+                if want_sha256 and got_sha256 != want_sha256:
+                    raise SystemExit(f"ROM zip SHA-256 mismatch: got {got_sha256}, expected {want_sha256}")
+                with zipfile.ZipFile(src) as zf:
+                    matched = [
+                        zn for zn in zf.namelist()
+                        if hashlib.sha1(zf.read(zn)).hexdigest() == want_sha1
+                    ]
+                if not matched:
+                    raise SystemExit(f"No entry inside {src} matched required Rev 1 SHA-1 {want_sha1}")
+                print(f"rom-ok zip:{matched[0]}")
+            else:
+                got_sha1 = hashlib.sha1(raw).hexdigest()
+                if got_sha1 != want_sha1:
+                    raise SystemExit(f"ROM SHA-1 mismatch: got {got_sha1}, expected {want_sha1}")
+                print("rom-ok sms")
+          - "{{ dg_akmw40_rom_src }}"
+          - "{{ dg_akmw40_rom_zip_sha256 }}"
+          - "{{ dg_akmw40_rom_inner_sha1 }}"
+      register: _akmw40_rom
+      changed_when: false
+
+    - name: Create Alex Kidd 40 Year Edition directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_akmw40_archive | dirname }}"
+        - "{{ dg_akmw40_root }}"
+        - "{{ dg_box_home }}/bin"
+        - "{{ dg_desktop_render_dir }}"
+
+    - name: Stage the pinned AlexKidd Linux x86_64 release tarball in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_akmw40_asset_url }}"
+        dest: "{{ dg_akmw40_archive }}"
+        checksum: "sha256:{{ dg_akmw40_asset_sha256 }}"
+        mode: "0644"
+
+    - name: Extract the release (version+digest gated; extracts over top so settings/saves/art pack survive)
+      ansible.builtin.shell: |
+        set -eu
+        root="{{ dg_akmw40_root }}"
+        ref="{{ dg_akmw40_version }}-{{ dg_akmw40_asset_sha256[:12] }}"
+        if [ -x "{{ dg_akmw40_bin }}" ] && grep -qx "$ref" "$root/.dg-installed-ref" 2>/dev/null; then
+          exit 0
+        fi
+        tar xzf "{{ dg_akmw40_archive }}" -C "$root"
+        chmod 0755 "{{ dg_akmw40_bin }}" "{{ dg_akmw40_gamedir }}/AlexKidd.sh"
+        printf '%s\n' "$ref" > "$root/.dg-installed-ref"
+        printf '%s\n' "installed-akmw40"
+      register: _akmw40_extract
+      changed_when: "'installed-akmw40' in _akmw40_extract.stdout"
+
+    - name: Assert alexkidd links cleanly on the host
+      ansible.builtin.shell: >-
+        ldd "{{ dg_akmw40_bin }}" | grep -c "not found" || true
+      register: _akmw40_ldd
+      changed_when: false
+      failed_when: (_akmw40_ldd.stdout | trim) != "0"
+
+    - name: Symlink owned Master System Rev 1 ROM archive into AlexKidd/roms
+      ansible.builtin.file:
+        src: "{{ dg_akmw40_rom_src }}"
+        dest: "{{ dg_akmw40_rom_link }}"
+        state: link
+        force: true
+        follow: false
+
+    - name: Keep all state inside the install folder (portable mode)
+      ansible.builtin.copy:
+        dest: "{{ dg_akmw40_gamedir }}/portable.txt"
+        content: "Managed by install_akmw40: keep settings, save state and 40 Year art in this folder.\n"
+        mode: "0644"
+        force: false
+
+    - name: Seed maxed 4K 240 Hz Remastered settings once (later in-game edits preserved)
+      ansible.builtin.template:
+        src: settings.ini.j2
+        dest: "{{ dg_akmw40_settings }}"
+        mode: "0644"
+        force: false
+
+    - name: Deploy Alex Kidd 40 Year Edition host launcher
+      ansible.builtin.template:
+        src: akmw40.sh.j2
+        dest: "{{ dg_akmw40_launcher }}"
+        mode: "0755"
+
+    - name: Render Alex Kidd 40 Year Edition desktop entry
+      ansible.builtin.template:
+        src: gaming-akmw40.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-akmw40.desktop"
+        mode: "0644"
+
+    - name: Publish desktop entry to host applications directory
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _akmw40_host_launchers
+      changed_when: >-
+        'installed ' in _akmw40_host_launchers.stdout or
+        'removed stale ' in _akmw40_host_launchers.stdout

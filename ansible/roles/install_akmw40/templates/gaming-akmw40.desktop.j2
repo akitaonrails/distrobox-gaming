@@ -1,0 +1,12 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Name=Alex Kidd in Miracle World: 40 Year Edition
+Exec={{ dg_akmw40_launcher }}
+Terminal=false
+Type=Application
+Icon={{ dg_akmw40_gamedir }}/icon.png
+Comment=Sega Master System Alex Kidd in Miracle World native Linux recompilation and 16-bit remaster (widescreen, 240 Hz smooth motion, FM music, Miracle Run, 4P Arena)
+Categories=Game;
+Keywords=alex kidd;miracle world;master system;sega;recomp;remaster;akmw40;
+StartupWMClass=alexkidd
+{{ ogm_metadata('gaming-akmw40') }}

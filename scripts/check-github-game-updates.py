@@ -109,6 +109,7 @@ PIN_VARS = {
     "gaming-xerenge": ("xerenge.yml", "dg_xerenge_version"),
     "gaming-vf1": ("vf1_recomp.yml", "dg_vf1_release_tag"),
     "gaming-vf3-recomp": ("vf3_recomp.yml", "dg_vf3_release_tag"),
+    "gaming-akmw40": ("akmw40.yml", "dg_akmw40_version"),
     "ridge-racer": ("ridge_racer.yml", "dg_ridge_racer_version"),
     "sega-rally-hd": ("sega_rally.yml", "dg_sega_rally_version"),
     "sega-rally-2": ("sega_rally_2.yml", "dg_sr2_version"),

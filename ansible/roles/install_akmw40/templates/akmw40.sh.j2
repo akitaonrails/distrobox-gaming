@@ -1,0 +1,42 @@
+#!/usr/bin/env sh
+set -eu
+# Alex Kidd in Miracle World: 40 Year Edition launcher — native Linux x86-64
+# static recompilation & 16-bit remaster (SDL3 + Vulkan on NVIDIA RTX 5090).
+# Managed by install_akmw40.
+
+GAMEDIR="{{ dg_akmw40_gamedir }}"
+BIN="{{ dg_akmw40_bin }}"
+
+if [ ! -x "$BIN" ]; then
+  printf '%s\n' "ERROR: Alex Kidd in Miracle World: 40 Year Edition missing at $BIN." >&2
+  printf '%s\n' "Run: cd {{ dg_project_root }}/ansible && ansible-playbook install-akmw40.yml" >&2
+  exit 1
+fi
+if [ ! -e "{{ dg_akmw40_rom_link }}" ]; then
+  printf '%s\n' "ERROR: Master System Rev 1 ROM link missing at {{ dg_akmw40_rom_link }}." >&2
+  exit 1
+fi
+
+# Focus the main landscape 4K monitor before opening fullscreen SDL3 window.
+python3 - <<'PY' 2>/dev/null || true
+import glob, os, socket
+sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+xdg = os.environ.get("XDG_RUNTIME_DIR", "/run/user/{{ dg_host_uid }}")
+paths = [f"{xdg}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{xdg}/hypr/*/.socket.sock")
+if paths:
+    s = socket.socket(socket.AF_UNIX)
+    s.connect(paths[0])
+    s.sendall(b'eval hl.dispatch(hl.dsp.focus({ monitor = "{{ dg_akmw40_main_output }}" }))')
+    s.recv(256)
+    s.close()
+PY
+
+# Pin SDL_GPU Vulkan (and GL fallback) to the NVIDIA RTX 5090.
+export VK_DRIVER_FILES="${VK_DRIVER_FILES:-/usr/share/vulkan/icd.d/nvidia_icd.json}"
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/nvidia_icd.json}"
+export __NV_PRIME_RENDER_OFFLOAD="${__NV_PRIME_RENDER_OFFLOAD:-1}"
+export __GLX_VENDOR_LIBRARY_NAME="${__GLX_VENDOR_LIBRARY_NAME:-nvidia}"
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS="${SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS:-1}"
+
+cd "$GAMEDIR"
+exec ./alexkidd "$@"

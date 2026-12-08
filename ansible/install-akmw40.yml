@@ -1,0 +1,13 @@
+---
+# Install Alex Kidd in Miracle World: 40 Year Edition (mr-finster/akmw40).
+# Usage:
+#   cd ansible && ansible-playbook install-akmw40.yml
+# Revert (preserves settings.ini and quicksave.state registered in dg_save_sets):
+#   cd ansible && ansible-playbook install-akmw40.yml -e dg_akmw40_revert=true
+
+- name: Install Alex Kidd in Miracle World 40 Year Edition
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  roles:
+    - install_akmw40

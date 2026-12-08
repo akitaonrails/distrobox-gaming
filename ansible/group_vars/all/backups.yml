@@ -343,3 +343,7 @@ dg_save_sets:
   - { name: smas,                 src: ".local/share/SuperMarioAllStars" }
   - { name: ultratears,           src: "tools/ultratears/userdata" }  # UltraTears (TOTK) recomp saves + account.uid (game rebuilt from the NAS dump on rebuild)
   - { name: soulcalibur2,         src: ".local/share/Soulcalibur II" }  # SC2 recomp settings.ini + Xbox HDD save partitions (game reads the owned disc directly, not restaged)
+  # Alex Kidd in Miracle World: 40 Year Edition (portable): settings.ini and
+  # quicksave.state only (excludes the ROM-derived alexkidd16.pack art pack).
+  - { name: akmw40,               src: ["file:tools/akmw40/AlexKidd/settings.ini",
+                                        "file:tools/akmw40/AlexKidd/quicksave.state"] }

@@ -889,6 +889,12 @@ dg_ogm_games:
     sgdb_query: "Sega Rally Championship"
     web_url: "{{ dg_sr_saturn_web_url }}"
     update_regex: "{{ dg_sr_saturn_update_regex }}"
+  - desktop_id: gaming-akmw40
+    id: akmw40
+    name: "Alex Kidd in Miracle World: 40 Year Edition"
+    category: recomp
+    sgdb_query: "Alex Kidd in Miracle World"
+    github: "{{ dg_akmw40_repo }}"
   # Wanszai arcade-to-PC wrappers under Wine (ridge_racer.yml / sega_rally.yml
   # / model1.yml).
   - desktop_id: ridge-racer
