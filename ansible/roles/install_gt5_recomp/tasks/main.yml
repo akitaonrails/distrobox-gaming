@@ -301,7 +301,7 @@
     state: absent
   when: not (dg_gt5_recomp_money_cheat | bool)
 
-- name: Top up existing GT5 Recomp savedata credits to maximum
+- name: Top up existing GT5 Recomp savedata credits and apply clean 4K display flags
   ansible.builtin.command:
     argv:
       - python3
@@ -309,8 +309,10 @@
       - |
         import hashlib, os, struct, sys
         gt5_dir = sys.argv[1]
-        want_credits = int(sys.argv[2])
-        mm_sha1 = sys.argv[3].lower()
+        money_on = sys.argv[2].lower() == "true"
+        want_credits = int(sys.argv[3])
+        mm_sha1 = sys.argv[4].lower()
+        disable_taa = sys.argv[5].lower() == "true"
         sys.path.insert(0, os.path.join(gt5_dir, "scripts"))
         import save_backup, save_edit
 
@@ -341,50 +343,65 @@
         changed_any = False
         for p in targets:
             raw, spans = save_edit.read_file(p)
-            if "user_profile/cash" not in spans:
-                continue
-            cash_off, cash_t = spans["user_profile/cash"]
-            cash_fmt = save_edit.FMT[cash_t]
-            cur_cash = struct.unpack_from(cash_fmt, raw, cash_off)[0]
+            writes = []
 
-            lim_off, lim_fmt, cur_lim = None, None, None
-            if "config/cash_limit" in spans:
-                lim_off, lim_t = spans["config/cash_limit"]
-                lim_fmt = save_edit.FMT[lim_t]
-                cur_lim = struct.unpack_from(lim_fmt, raw, lim_off)[0]
+            if money_on and "user_profile/cash" in spans:
+                cash_off, cash_t = spans["user_profile/cash"]
+                cash_fmt = save_edit.FMT[cash_t]
+                cur_cash = struct.unpack_from(cash_fmt, raw, cash_off)[0]
 
-            eff_cap = cap
-            need_lim = False
-            if cur_lim is not None:
-                if is_mm and cur_lim < cap:
-                    need_lim = True
-                elif not is_mm and cur_lim > 0:
-                    eff_cap = min(cap, cur_lim)
+                lim_off, lim_fmt, cur_lim = None, None, None
+                if "config/cash_limit" in spans:
+                    lim_off, lim_t = spans["config/cash_limit"]
+                    lim_fmt = save_edit.FMT[lim_t]
+                    cur_lim = struct.unpack_from(lim_fmt, raw, lim_off)[0]
 
-            need_cash = cur_cash < eff_cap
-            if not need_cash and not need_lim:
+                eff_cap = cap
+                if cur_lim is not None:
+                    if is_mm and cur_lim < cap:
+                        writes.append((lim_fmt, lim_off, eff_cap))
+                    elif not is_mm and cur_lim > 0:
+                        eff_cap = min(cap, cur_lim)
+
+                if cur_cash < eff_cap:
+                    writes.append((cash_fmt, cash_off, eff_cap))
+
+            if disable_taa:
+                for key, want_v in (
+                    ("user_profile/option/temporal_aa", 0),
+                    ("user_profile/option/display_margin_hd", 0),
+                    ("user_profile/option/display_margin_hd_adjust_done", 1),
+                ):
+                    if key in spans:
+                        k_off, k_t = spans[key]
+                        k_fmt = save_edit.FMT[k_t]
+                        cur_v = struct.unpack_from(k_fmt, raw, k_off)[0]
+                        if cur_v != want_v:
+                            writes.append((k_fmt, k_off, want_v))
+
+            if not writes:
                 continue
 
             if not backed_up:
-                save_backup.backup(gt5_dir, "before install_gt5_recomp credits top-up", True)
+                save_backup.backup(gt5_dir, "before install_gt5_recomp save tuning", True)
                 backed_up = True
 
             out = bytearray(raw)
-            if need_lim:
-                struct.pack_into(lim_fmt, out, lim_off, eff_cap)
-            if need_cash:
-                struct.pack_into(cash_fmt, out, cash_off, eff_cap)
+            for fmt, off, val in writes:
+                struct.pack_into(fmt, out, off, val)
             save_edit.write_file(p, bytes(out))
             changed_any = True
 
         if changed_any:
             print("CHANGED")
       - "{{ dg_gt5_recomp_gt5_dir }}"
+      - "{{ dg_gt5_recomp_money_cheat | bool | string }}"
       - "{{ dg_gt5_recomp_target_credits }}"
       - "{{ dg_gt5_recomp_master_mod_eboot_sha1 }}"
+      - "{{ dg_gt5_recomp_disable_temporal_aa | bool | string }}"
   register: _gt5r_save_topup
   changed_when: "'CHANGED' in _gt5r_save_topup.stdout"
-  when: dg_gt5_recomp_money_cheat | bool
+  when: (dg_gt5_recomp_money_cheat | bool) or (dg_gt5_recomp_disable_temporal_aa | bool)
 
 - name: Render GT5 Recomp 4K Vulkan + controller settings.sh
   ansible.builtin.template:

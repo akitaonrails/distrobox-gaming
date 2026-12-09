@@ -26,14 +26,22 @@ dg_gt5_recomp_savedata_seed_root: "{{ dg_rpcs3_config_dir }}/dev_hdd0/home/00000
 dg_gt5_recomp_master_mod_eboot_sha1: "266ee27115b2aac6318ad0122dae56ede94b797f"
 
 # 4K Vulkan + RTX 5090 ceiling and 8BitDo Ultimate 2 controller defaults.
-# LD_RES_TARGET=2880 renders 3D targets at 5K (5120x2880, 2.667x) and tent-filters
-# down into the native 3840x2160 Wayland HiDPI swapchain for clean SSAA on Linux
-# Vulkan (where DLAA/SMAA is not wired yet). Change to 2160 for 1:1 4K.
+# Why PS3_VIDEO_MODE=720 + LD_RES_TARGET=2160 + LD_RES_AA=1 beats PS3_VIDEO_MODE=1080
+# on Linux Vulkan: GT5's PS3 1080p mode renders 3D races anamorphically at 1280x1080
+# with a 2x1 horizontal-only grid (no vertical supersampling, and Vulkan disables
+# 4-sample Alpha-to-Coverage on fences/trees on 2x1 grids). In 720p mode, GT5 renders
+# true square-pixel 16:9 with a 2x2 MSAA grid (enabling Vulkan's 4-sample A2C fence
+# smoothing); LD_RES_TARGET=2160 (exact 3.000x integer) + LD_RES_AA=1 scales that
+# 2x2 grid to 7680x4320 (8K) and resolves every 2x2 block cleanly into the native
+# 3840x2160 Wayland HiDPI swapchain. dg_gt5_recomp_disable_temporal_aa also turns off
+# GT5's PS3 sub-pixel temporal camera jitter (user_profile/option/temporal_aa=0).
 dg_gt5_recomp_main_output: DP-1
 dg_gt5_recomp_fullscreen: true
 dg_gt5_recomp_window_size: 3840x2160
-dg_gt5_recomp_video_mode: 1080
-dg_gt5_recomp_res_target: 2880
+dg_gt5_recomp_video_mode: 720
+dg_gt5_recomp_res_target: 2160
+dg_gt5_recomp_res_aa: true
+dg_gt5_recomp_disable_temporal_aa: true
 dg_gt5_recomp_shadows: ultra
 dg_gt5_recomp_extra_spus: 4
 dg_gt5_recomp_pad_triggers: drive

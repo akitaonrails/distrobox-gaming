@@ -29,16 +29,21 @@ ansible-playbook install-gt5-recomp.yml
 ceiling while preserving any later overrides saved from the in-game overlay menu
 (**Select + Start** held, or **F10**, persisted in `GT5/settings.bat`):
 
-- **5K→4K Supersampled Native Render Target & 4K Wayland Swapchain:**
-  `PS3_VIDEO_MODE=1080` (offers GT5 its sharper 1080p UI/HUD mode) paired with
-  `LD_RES_TARGET=2880` (**5120×2880** 5K internal colour and depth targets on
-  Vulkan, tent-filtered down into the `3840×2160` swapchain for clean SSAA
-  since Linux Vulkan has no DLAA/SMAA yet; switchable live between `4K` and `5K`
-  in **Select + Start** / **F10**). Upstream `v0.1.213` gated `PS3_WINDOW_SIZE`
-  and `SDL_WINDOW_RESIZABLE` behind `#ifdef _WIN32` and omitted
-  `SDL_WINDOW_ALLOW_HIGHDPI` + Wayland drawable-resize swapchain recreation
-  (which left Linux Wayland stuck on a `1280×720` swapchain); the role patches
-  `rsx_vulkan_backend.c` so the Vulkan swapchain presents at native **3840×2160**.
+- **8K→4K `2×2` Supersampled 3D Render Target & 4K Wayland Swapchain:**
+  `PS3_VIDEO_MODE=720` paired with `LD_RES_TARGET=2160` (exact **`3.000×`**
+  integer scale) and **`LD_RES_AA=1`** (`dg_gt5_recomp_res_aa: true`). Why `720`
+  beats `1080` for 3D racing on Linux Vulkan: GT5's PS3 `1080p` mode renders 3D
+  anamorphically at `1280×1080` with a `2×1` horizontal-only grid (`sy=1`),
+  which drops horizontal 3D resolution by 33% and disables Vulkan's 4-sample
+  Alpha-to-Coverage (`RSX_FP_ALPHA_A2C`) on catch fences and trees. In `720p`
+  mode, GT5 renders square-pixel 16:9 with a **`2×2` MSAA grid** (enabling
+  4-sample fence/foliage A2C), and `LD_RES_AA=1` scales that `2×2` grid by
+  `3.000×` to **`7680×4320` (true 8K)** before GT5's `2×2` resolve averages each
+  block cleanly into the **`3840×2160` Vulkan swapchain**. The role also sets
+  `user_profile/option/temporal_aa = 0` in `GT5.0` to turn off GT5's PS3
+  alternating-frame sub-pixel camera jitter, and patches `rsx_vulkan_backend.c`
+  (`SDL_WINDOW_ALLOW_HIGHDPI` + Wayland drawable-resize swapchain recreation) so
+  Linux Wayland presents at native **3840×2160** instead of `1280×720`.
 - **Display & Window:** `PS3RECOMP_VK_FULLSCREEN=1` (borderless fullscreen on
   `dg_gt5_recomp_main_output`, default `DP-1`), `PS3_WINDOW_SIZE=3840x2160`,
   and screen-fill enabled (`LD_FILL=""`, cropping PS3's 90% overscan border).
