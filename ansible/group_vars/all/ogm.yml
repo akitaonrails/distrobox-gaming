@@ -500,7 +500,7 @@ dg_ogm_games:
     github: "{{ dg_sotc_repo }}"
   - desktop_id: gaming-gt2-pc-port
     id: gt2-pc-port
-    category: wine
+    category: port
     sgdb_query: "Gran Turismo 2"
     github: "{{ dg_gt2_repo }}"
   - desktop_id: gaming-gt3-pc-enhanced
@@ -907,6 +907,12 @@ dg_ogm_games:
     category: recomp
     sgdb_query: "Forza Motorsport 2"
     github: "{{ dg_fm2_repo }}"
+  - desktop_id: gaming-gt5-recomp
+    id: gt5-recomp
+    name: "Gran Turismo 5 (Recomp)"
+    category: recomp
+    sgdb_query: "Gran Turismo 5"
+    github: "{{ dg_gt5_recomp_repo }}"
   # Wanszai arcade-to-PC wrappers under Wine (ridge_racer.yml / sega_rally.yml
   # / model1.yml).
   - desktop_id: ridge-racer

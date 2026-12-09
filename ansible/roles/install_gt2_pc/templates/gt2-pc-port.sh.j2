@@ -1,10 +1,21 @@
 #!/usr/bin/env sh
 # Gran Turismo 2 native Linux PC port (UGT2R-x86_64.AppImage).
 # Runs natively on the host (with FUSE) or inside the box via APPIMAGE_EXTRACT_AND_RUN=1.
+# Passes maxed-out 4K + 4x/8x HD upscaled texture defaults at Layer 2 so any
+# later choice saved on the in-game Port Options page (saves/options.txt) wins.
 set -eu
 
 A="{{ dg_gt2_release_dir }}"
 APP="{{ dg_gt2_appimage }}"
+
+if [ "${1:-}" = status ] || [ "${1:-}" = --status ]; then
+  test -x "$APP"
+  test -f "$A/data/manifest.json"
+  test -d "$A/data/builtin"
+  printf 'GT2 PC Port ready: %s (textures=%s, detail=%s)\n' \
+    "$APP" '{{ dg_gt2_scene_textures }}' '{{ dg_gt2_scene_detail }}'
+  exit 0
+fi
 
 if [ ! -x "$APP" ] || [ ! -f "$A/data/manifest.json" ]; then
   printf '%s\n' 'GT2 PC Port is not installed from the disc (docs/gt2-pc-port.md).' >&2
@@ -13,11 +24,42 @@ fi
 
 if [ -e /.dockerenv ]; then
   export APPIMAGE_EXTRACT_AND_RUN=1
+else
+  python3 - <<'PY' 2>/dev/null || true
+import socket, os, glob
+sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+xdg = os.environ.get("XDG_RUNTIME_DIR", "/run/user/{{ dg_host_uid }}")
+paths = [f"{xdg}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{xdg}/hypr/*/.socket.sock")
+if paths:
+    s = socket.socket(socket.AF_UNIX); s.connect(paths[0])
+    s.sendall(b'eval hl.dispatch(hl.dsp.focus({ monitor = "{{ dg_gt2_main_output }}" }))'); s.recv(256); s.close()
+PY
 fi
-export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/nvidia_icd.json}"
+
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
 export __NV_PRIME_RENDER_OFFLOAD=1
 export __GLX_VENDOR_LIBRARY_NAME=nvidia
 export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
+export PSX_SCENE_COAT="${PSX_SCENE_COAT:-{{ dg_gt2_scene_coat }}}"
 
 cd "$A"
-exec "$APP" "$@"
+exec "$APP" \
+  --fullscreen '{{ dg_gt2_fullscreen }}' \
+  --gpu-scale '{{ dg_gt2_gpu_scale }}' \
+  --widescreen '{{ dg_gt2_widescreen }}' \
+  --scene-textures '{{ dg_gt2_scene_textures }}' \
+  --scene-detail '{{ dg_gt2_scene_detail }}' \
+  --scene-lod '{{ dg_gt2_scene_lod }}' \
+  --scene-reach '{{ dg_gt2_scene_reach }}' \
+  --scene-aa '{{ dg_gt2_scene_aa }}' \
+  --scene-interp '{{ dg_gt2_scene_interp }}' \
+  --scene-fx '{{ dg_gt2_scene_fx }}' \
+  --fps-counter '{{ dg_gt2_fps_counter }}' \
+{% if dg_gt2_money_cheat | bool %}
+  --save-edit 'credits={{ dg_gt2_target_credits }}' \
+{% endif %}
+  --record off \
+  --debug-log off \
+  --watch off \
+  --debug-panel off \
+  "$@"

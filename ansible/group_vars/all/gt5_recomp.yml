@@ -1,0 +1,47 @@
+---
+# Gran Turismo 5 static recompilation (MormonFTP-hub/gt5-recomp, native Linux AVX2 + Vulkan + SDL2).
+dg_gt5_recomp_repo: MormonFTP-hub/gt5-recomp
+dg_gt5_recomp_version: "0.1.213"
+dg_gt5_recomp_archive: "{{ dg_roms_final_root }}/PC/releases/gt5-recomp-v{{ dg_gt5_recomp_version }}.tar.gz"
+dg_gt5_recomp_archive_url: "https://github.com/{{ dg_gt5_recomp_repo }}/archive/refs/tags/v{{ dg_gt5_recomp_version }}.tar.gz"
+dg_gt5_recomp_archive_sha256: "3f6fabe2dbe6cad1e254564b9ea6537893b68e7d0f4a0e60b04f2691602a58d4"
+dg_gt5_recomp_ps3recomp_commit: "4e8f3ca87a3e1d87bb83b8b7e9348fe2685cd514"
+
+dg_gt5_recomp_root: "{{ dg_box_home }}/tools/gt5-recomp"
+dg_gt5_recomp_src_dir: "{{ dg_gt5_recomp_root }}/gt5-recomp-{{ dg_gt5_recomp_version }}"
+dg_gt5_recomp_current: "{{ dg_gt5_recomp_root }}/current"
+dg_gt5_recomp_gt5_dir: "{{ dg_gt5_recomp_current }}/GT5"
+dg_gt5_recomp_binary: "{{ dg_gt5_recomp_gt5_dir }}/build-linux/gt5"
+dg_gt5_recomp_launcher: "{{ dg_box_home }}/bin/gt5-recomp"
+
+# User-owned retail PS3 disc dump (North America BCUS98114 v02.00) and optional
+# RPCS3 dev_hdd0 seed (update 02.11 + GT5 Master Mod 1.9.2). When the RPCS3
+# hdd0 install exists, it is reflink-copied once into GT5/hdd0/game/BCUS98114
+# (zero extra Btrfs disk space, isolated from RPCS3) alongside its matching
+# BCUS98114-GAME savedata so the garage DB and profile stay in sync.
+dg_gt5_recomp_title_id: BCUS98114
+dg_gt5_recomp_disc_dir: "{{ dg_roms_final_root }}/ps3/Gran Turismo 5 (USA) (EnJaFrEsPt) (v02.00)/PS3_GAME"
+dg_gt5_recomp_hdd0_seed: "{{ dg_rpcs3_dev_hdd0_game }}/{{ dg_gt5_recomp_title_id }}"
+dg_gt5_recomp_savedata_seed_root: "{{ dg_rpcs3_config_dir }}/dev_hdd0/home/00000001/savedata"
+dg_gt5_recomp_master_mod_eboot_sha1: "266ee27115b2aac6318ad0122dae56ede94b797f"
+
+# 4K Vulkan + RTX 5090 ceiling and 8BitDo Ultimate 2 controller defaults.
+dg_gt5_recomp_main_output: DP-1
+dg_gt5_recomp_fullscreen: true
+dg_gt5_recomp_window_size: 3840x2160
+dg_gt5_recomp_video_mode: 1080
+dg_gt5_recomp_res_target: 2160
+dg_gt5_recomp_shadows: ultra
+dg_gt5_recomp_extra_spus: 4
+dg_gt5_recomp_pad_triggers: drive
+dg_gt5_recomp_button_symbols: xbox
+dg_gt5_recomp_pad_background: true
+dg_gt5_recomp_skip_intro: true
+
+# Money & economy mod: enables GT5/mods/economy-boost/mod.json (10x event prizes
+# and 90% cheaper dealer cars) and tops up existing GT5.0 saves to 99,999,999 Cr
+# on Master Mod installs (or 20,000,000 Cr on vanilla installs).
+dg_gt5_recomp_money_cheat: true
+dg_gt5_recomp_car_price_scale: "x0.1"
+dg_gt5_recomp_event_prize_scale: "x10"
+dg_gt5_recomp_target_credits: 99999999

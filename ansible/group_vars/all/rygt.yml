@@ -20,3 +20,8 @@ dg_rygt_launcher: "{{ dg_box_home }}/bin/rygt-gt-sport"
 # sliver that looks like "did not launch". Portrait-sized windows are repaired
 # to this landscape size by the role; a sane landscape layout is left alone.
 dg_rygt_display_size: "3840,2160"
+
+# Enable Polyphony Digital's built-in GT Sport 1.69 Debug Menu ("product" -> "debug"
+# at 0x02b82af0 in GTSport.exe / 0x02ab2af0 in convert/eboot.elf; reversible) for
+# adding credits up to the cap, cars, tickets, and unlocking inventory offline.
+dg_rygt_debug_menu: true

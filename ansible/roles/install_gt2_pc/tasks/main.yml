@@ -80,7 +80,8 @@
     chdir: "{{ dg_gt2_release_dir }}"
     creates: "{{ dg_gt2_release_dir }}/data/manifest.json"
   environment:
-    VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/nvidia_icd.json
+    VK_ICD_FILENAMES: "{{ dg_nvidia_icd }}"
+    APPIMAGE_EXTRACT_AND_RUN: "1"
 
 - name: Build the Grand Tour 99 built-in menus
   ansible.builtin.command:
@@ -93,6 +94,151 @@
     chdir: "{{ dg_gt2_release_dir }}"
     creates: "{{ dg_gt2_release_dir }}/data/builtin"
 
+- name: Configure GT2 economy-boost mod and top up existing save slots to max credits
+  when: dg_gt2_money_cheat | bool
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import glob, os, shutil, struct, zlib
+
+        rel = {{ dg_gt2_release_dir | to_json }}
+        saves_dir = os.path.join({{ dg_gt2_user_dir | to_json }}, "saves")
+        target_cr = int({{ dg_gt2_target_credits }})
+        prize_mult = int({{ dg_gt2_prize_multiplier }})
+        car_div = int({{ dg_gt2_car_price_divisor }})
+        part_div = int({{ dg_gt2_part_price_divisor }})
+        changed = False
+
+        # 1. Build mods/economy-boost/carparam/{usa_gtmode_race.dat,usa_gtmode_data.dat}
+        src_dir = os.path.join(rel, "data", "gt2vol", "inflated", "carparam")
+        mod_dir = os.path.join(rel, "mods", "economy-boost", "carparam")
+        os.makedirs(mod_dir, exist_ok=True)
+
+        rb = bytearray(open(os.path.join(src_dir, "usa_gtmode_race.dat"), "rb").read())
+        ev_off, ev_sz = struct.unpack_from("<2I", rb, 8)
+        assert ev_sz == 248 * 156, f"Unexpected GT2 event block size: {ev_sz}"
+        for i in range(248):
+            base = ev_off + i * 156 + 0x78
+            prizes = list(struct.unpack_from("<6H", rb, base))
+            prizes = [min(65000, p * prize_mult) if p > 0 else 0 for p in prizes]
+            struct.pack_into("<6H", rb, base, *prizes)
+
+        db = bytearray(open(os.path.join(src_dir, "usa_gtmode_data.dat"), "rb").read())
+        blocks = [struct.unpack_from("<2I", db, 8 + b * 8) for b in range(31)]
+        part_rec_sizes = {
+            0: 12, 1: 16, 4: 12, 5: 28, 7: 12, 8: 12, 9: 12, 10: 12, 11: 12,
+            12: 20, 14: 12, 15: 16, 16: 12, 17: 36, 18: 76, 19: 12, 20: 12,
+            21: 32, 22: 16, 27: 16, 28: 16,
+        }
+        for b, rsz in part_rec_sizes.items():
+            off, sz = blocks[b]
+            assert sz % rsz == 0, f"Unexpected GT2 part block {b} size {sz} % {rsz}"
+            for idx in range(sz // rsz):
+                poff = off + idx * rsz + 4
+                price = struct.unpack_from("<I", db, poff)[0]
+                if price > 0:
+                    struct.pack_into("<I", db, poff, max(1, price // part_div))
+
+        c_off, c_sz = blocks[30]
+        assert c_sz == 618 * 72, f"Unexpected GT2 car block size: {c_sz}"
+        for idx in range(618):
+            poff = c_off + idx * 72 + 68
+            price = struct.unpack_from("<I", db, poff)[0]
+            if price > 0:
+                struct.pack_into("<I", db, poff, max(100, price // car_div))
+
+        for fn, payload in (("usa_gtmode_race.dat", bytes(rb)), ("usa_gtmode_data.dat", bytes(db))):
+            out_p = os.path.join(mod_dir, fn)
+            old = open(out_p, "rb").read() if os.path.exists(out_p) else None
+            if old != payload:
+                with open(out_p, "wb") as f:
+                    f.write(payload)
+                changed = True
+
+        lo_path = os.path.join(rel, "mods", "load-order.txt")
+        lo_txt = open(lo_path, "r", encoding="utf-8").read() if os.path.exists(lo_path) else ""
+        active = [ln.strip() for ln in lo_txt.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+        if "economy-boost" not in active:
+            if lo_txt and not lo_txt.endswith("\n"):
+                lo_txt += "\n"
+            lo_txt += "economy-boost\n"
+            with open(lo_path, "w", encoding="utf-8") as f:
+                f.write(lo_txt)
+            changed = True
+
+        # 2. Top up existing GT2S save slots whose credits < target_cr
+        for sp in sorted(glob.glob(os.path.join(saves_dir, "slot*.gt2s"))):
+            raw = open(sp, "rb").read()
+            if len(raw) < 32 or raw[:4] != b"GT2S":
+                continue
+            ver, hdr_field = struct.unpack_from("<2I", raw, 4)
+            pos = 16
+            chunks = []
+            ok = True
+            need_patch = False
+            while pos + 12 <= len(raw):
+                tag = raw[pos:pos+4]
+                ln, crc = struct.unpack_from("<2I", raw, pos + 4)
+                body = bytearray(raw[pos+12 : pos+12+ln])
+                if len(body) != ln or (zlib.crc32(body) & 0xFFFFFFFF) != crc:
+                    ok = False
+                    break
+                if tag == b"PROG" and ln >= 12:
+                    cur_cr = struct.unpack_from("<Q", body, 4)[0]
+                    if cur_cr < target_cr:
+                        struct.pack_into("<Q", body, 4, target_cr)
+                        need_patch = True
+                elif tag == b"META" and ln >= 45:
+                    # META: u16, u16 ver_len, ver_str, 8-byte ts, 6 zeros, u16 name_len, name, u32 day, u64 credits
+                    ver_len = struct.unpack_from("<H", body, 2)[0]
+                    nlen_off = 4 + ver_len + 14
+                    if nlen_off + 2 <= ln:
+                        nlen = struct.unpack_from("<H", body, nlen_off)[0]
+                        cr_off = nlen_off + 2 + nlen + 4
+                        if cr_off + 8 <= ln:
+                            cur_cr = struct.unpack_from("<Q", body, cr_off)[0]
+                            if cur_cr < target_cr:
+                                struct.pack_into("<Q", body, cr_off, target_cr)
+                chunks.append((tag, bytes(body)))
+                pos += 12 + ln
+            if ok and pos == len(raw) and need_patch:
+                bak = sp + ".pre-cheat.bak"
+                if not os.path.exists(bak):
+                    shutil.copy2(sp, bak)
+                rebuilt_body = bytearray()
+                for tag, bbytes in chunks:
+                    rebuilt_body += tag + struct.pack("<2I", len(bbytes), zlib.crc32(bbytes) & 0xFFFFFFFF) + bbytes
+                full = b"GT2S" + struct.pack("<3I", ver, hdr_field, zlib.crc32(rebuilt_body) & 0xFFFFFFFF) + bytes(rebuilt_body)
+                with open(sp, "wb") as f:
+                    f.write(full)
+                changed = True
+
+        if changed:
+            print("gt2-cheat-updated")
+  register: _gt2_cheat
+  changed_when: "'gt2-cheat-updated' in _gt2_cheat.stdout"
+
+- name: Pre-warm 4x/8x HD upscaled textures and dense track/car meshes into scene-cache
+  ansible.builtin.shell:
+    chdir: "{{ dg_gt2_release_dir }}"
+    creates: "{{ dg_gt2_warmup_stamp }}"
+    cmd: |
+      set -eu
+      '{{ dg_gt2_appimage }}' \
+        --warmup-all \
+        --warmup-set '{{ dg_gt2_warmup_set }}' \
+        --warmup-threads '{{ dg_gt2_warmup_threads }}' \
+        --scene-detail '{{ dg_gt2_scene_detail }}' \
+        --scene-textures '{{ dg_gt2_scene_textures }}' \
+        --scene-lod '{{ dg_gt2_scene_lod }}'
+      mkdir -p '{{ dg_gt2_release_dir }}/data/scene-cache'
+      touch '{{ dg_gt2_warmup_stamp }}'
+  environment:
+    APPIMAGE_EXTRACT_AND_RUN: "1"
+  when: dg_gt2_warmup | bool
+
 - name: Verify the install matches the disc
   ansible.builtin.command:
     argv:
@@ -101,6 +247,8 @@
       - --install-only
       - --verify-data
     chdir: "{{ dg_gt2_release_dir }}"
+  environment:
+    APPIMAGE_EXTRACT_AND_RUN: "1"
   register: _gt2_verify
   changed_when: false
 - ansible.builtin.assert:

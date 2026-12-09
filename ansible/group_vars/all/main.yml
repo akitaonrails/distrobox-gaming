@@ -223,6 +223,18 @@ dg_retroarch_core_options:
     settings:
       - { key: parallel-n64-gfxplugin, value: '"parallel"' }
       - { key: parallel-n64-rspplugin, value: '"parallel"' }
+  # Metropolis Street Racer (Dreamcast): disable Flycast's generic PVR
+  # widescreen geometry hack (which exposes solid blue PVR background bands and
+  # side frustum-clipping glitches) and enable the built-in MK-51012 /
+  # MK-5102250 16:9 anamorphic widescreen memory cheat instead.
+  - path: "{{ dg_retroarch_dir }}/config/Flycast/Metropolis Street Racer.opt"
+    settings:
+      - { key: reicast_widescreen_hack, value: '"disabled"' }
+      - { key: reicast_widescreen_cheats, value: '"enabled"' }
+  - path: "{{ dg_retroarch_dir }}/config/Flycast/MSR - Metropolis Street Racer (USA) (Rev A).opt"
+    settings:
+      - { key: reicast_widescreen_hack, value: '"disabled"' }
+      - { key: reicast_widescreen_cheats, value: '"enabled"' }
 dg_retroarch_cores:
   - melonds
   - bsnes

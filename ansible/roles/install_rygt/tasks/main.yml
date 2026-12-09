@@ -134,6 +134,48 @@
   ansible.builtin.assert:
     that: _rygt_converted_files.results | selectattr('stat.isreg', 'defined') | selectattr('stat.isreg') | list | length == 3
 
+- name: Configure GT Sport 1.69 native Debug Menu mode in GTSport.exe (credits/cars/inventory)
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import os, shutil, sys
+        rel = sys.argv[1]
+        enable = sys.argv[2].lower() == "true"
+        want = b"debug\x00\x00\x00" if enable else b"product\x00"
+        other = b"product\x00" if enable else b"debug\x00\x00\x00"
+        targets = [
+            (os.path.join(rel, "GTSport.exe"), 0x02B82AF0),
+            (os.path.join(rel, "convert", "eboot.elf"), 0x02AB2AF0),
+        ]
+        changed = False
+        for path, off in targets:
+            if not os.path.isfile(path):
+                continue
+            with open(path, "r+b") as f:
+                f.seek(off - 16)
+                window = f.read(32)
+                assert window[:16] == b"\x00" * 16 and window[24:32] == b"\x00" * 8, (
+                    f"Unexpected context around {hex(off)} in {path}: {window!r}"
+                )
+                cur = window[16:24]
+                if cur == want:
+                    continue
+                assert cur == other, f"Unexpected mode string at {hex(off)} in {path}: {cur!r}"
+                bak = path + ".orig.bak"
+                if enable and not os.path.exists(bak):
+                    shutil.copy2(path, bak)
+                f.seek(off)
+                f.write(want)
+                changed = True
+        if changed:
+            print("rygt-debug-updated")
+      - "{{ dg_rygt_release_dir }}"
+      - "{{ dg_rygt_debug_menu | bool | string }}"
+  register: _rygt_debug
+  changed_when: "'rygt-debug-updated' in _rygt_debug.stdout"
+
 - name: Repair the converter's unsupported NAS junction and seed title metadata
   ansible.builtin.command:
     argv:

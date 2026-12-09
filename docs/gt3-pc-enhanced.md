@@ -71,6 +71,18 @@ their filenames are PCSX2 GS-upload hashes, a different scheme, so none of them
 match. The images could in principle be re-keyed by a dump-and-match pipeline,
 but that is a separate effort, not a drop-in.
 
+## Money & Economy Mod (`dg_gt3pc_money_cheat`)
+
+Enabled by default in `ansible/group_vars/all/gt3_pc_enhanced.yml`:
+
+- Configures `[Game] StartingCredits=custom`, `StartingCreditsCustom=100000000`,
+  and `[Debug] FillMoney=1` in `gt3pc.ini`.
+- Preserves `*.orig.bak` backups of `paramdb_us.sqlite3`, `paramdb.sqlite3`, and
+  `product.sqlite3`, then sets `100,000,000 Cr` starting cash, `1 Cr` oil
+  changes / car washes / wheel purchases, **10×** race prize payouts, and **90%
+  lower** car and tuning-part prices. Set `dg_gt3pc_money_cheat: false` and
+  re-run `install-gt3-pc-enhanced.yml` to restore the original databases.
+
 ## Disc, saves, paths
 
 - Disc: `dg_gt3pc_disc` — the owned NTSC-U image (SCUS-97102 / PBPX-95503),

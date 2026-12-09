@@ -264,6 +264,14 @@
 # dg_fm2_proton: "{{ ansible_facts.env.HOME }}/.steam/steam/compatibilitytools.d/GE-Proton11-1/proton"
 # dg_fm2_monitor: 2  # 1-based XWayland display index (0 = primary; 2 = DP-1 240 Hz when DP-2 is at +0+0)
 #
+# Gran Turismo 5 Recomp (opt-in install-gt5-recomp.yml / --tags gt5_recomp).
+# Native Linux Vulkan build from your PS3_GAME disc folder + optional RPCS3
+# 02.11 + GT5 Master Mod 1.9.2 dev_hdd0 seed.
+# dg_gt5_recomp_title_id: BCUS98114
+# dg_gt5_recomp_disc_dir: "{{ dg_roms_final_root }}/ps3/Gran Turismo 5 (USA) (EnJaFrEsPt) (v02.00)/PS3_GAME"
+# dg_gt5_recomp_hdd0_seed: "{{ dg_rpcs3_dev_hdd0_game }}/{{ dg_gt5_recomp_title_id }}"
+# dg_gt5_recomp_money_cheat: true
+#
 # Override the gaming box timezone only when it should differ from the host's
 # /etc/localtime symlink target (e.g. "America/Sao_Paulo").
 # dg_box_timezone: ""

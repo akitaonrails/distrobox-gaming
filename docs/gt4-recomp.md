@@ -70,16 +70,14 @@ pinned game code).
 
 ## Cheats, money, easy mode
 
-GT4Recomp has **no cheat, mod or money hook** — prizes and prices are compiled
-into the recompiled game code, and no pnach system exists. The only moddable
-surfaces are the HD texture packs above and the GSdx renderer settings. For
-money/easy mode the working route is **save editing** with
-[Nenkai/GT4SaveEditor](https://github.com/Nenkai/GT4SaveEditor) (Windows GUI,
-.NET 9; edits credits, garage, event progress, used-car dealership): extract
-the `BASCUS-97328GAMEDATA` save from this install's `data/memcards/gt4.ps2`
-with [mymc](https://github.com/ps2homebrew/mymc-plus), edit, re-import —
-while the game is not running. Not wired into the role (skipped on request,
-2026-10-28); back up the card before editing.
+Enabled by default (`dg_gt4r_money_cheat: true`, `dg_gt4r_target_credits: 99999999`
+in `ansible/group_vars/all/gt4_recomp.yml`): the role reversibly patches the two
+unique lifted x86-64 routines in `game/gt4.exe` that XOR-decode and XOR-encode
+GT4's credits (`GameData::GetCredits` and `GameData::SetCredits`, key
+`0x7A726F706C6C525E`), keeping `game/gt4.exe.orig.bak` alongside it. Credits are
+locked at **`99,999,999 Cr`** in every menu, shop, and memory-card save with no
+background trainer process. Set `dg_gt4r_money_cheat: false` and re-run
+`install-gt4-recomp.yml` to restore the unpatched binary.
 
 ## GT4Recomp v1.3.0-rc6 — direct launch (the GUI cannot run here)
 

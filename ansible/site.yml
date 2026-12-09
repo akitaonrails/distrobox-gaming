@@ -47,6 +47,7 @@
     - { role: install_code_veronica,           tags: [code_veronica, never] }
     - { role: install_rsc2,                    tags: [rsc2, never] }
     - { role: install_gt4_recomp,              tags: [gt4_recomp, never] }
+    - { role: install_gt5_recomp,              tags: [gt5_recomp, never] }
     - { role: install_gt6_recomp,              tags: [gt6_recomp, never] }
     - { role: install_mickey_donald,           tags: [mickey_donald, never] }
     - { role: install_twine,                   tags: [twine, never] }

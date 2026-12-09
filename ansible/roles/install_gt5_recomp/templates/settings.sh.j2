@@ -1,0 +1,31 @@
+# Managed by distrobox-gaming (install_gt5_recomp).
+# Sourced by GT5/play.sh before starting GT5/build-linux/gt5.
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
+{% if dg_gt5_recomp_fullscreen | bool %}
+export PS3RECOMP_VK_FULLSCREEN=1
+{% endif %}
+export PS3_WINDOW_SIZE="{{ dg_gt5_recomp_window_size }}"
+export PS3_VIDEO_MODE="{{ dg_gt5_recomp_video_mode }}"
+export LD_RES_TARGET="{{ dg_gt5_recomp_res_target }}"
+export LD_SHADOWS="{{ dg_gt5_recomp_shadows }}"
+export SPURS_EXTRA_SPUS="{{ dg_gt5_recomp_extra_spus }}"
+export PAD_TRIGGERS="{{ dg_gt5_recomp_pad_triggers }}"
+export GT5_BUTTON_SYMBOLS="{{ dg_gt5_recomp_button_symbols }}"
+export PAD_BACKGROUND="{{ '1' if (dg_gt5_recomp_pad_background | bool) else '0' }}"
+export PS3_SKIP_INTRO="{{ '1' if (dg_gt5_recomp_skip_intro | bool) else '0' }}"
+export GT5_MOD_ECONOMY_BOOST="{{ '1' if (dg_gt5_recomp_money_cheat | bool) else '0' }}"
+
+# Preserve any later choices saved from the in-game overlay menu (Select+Start /
+# F10), which writes Windows-style `set "KEY=VAL"` lines to GT5/settings.bat.
+if [ -f "$HERE/settings.bat" ]; then
+  eval "$(python3 - "$HERE/settings.bat" <<'PY'
+import re, shlex, sys
+for raw in open(sys.argv[1], encoding="utf-8", errors="ignore"):
+    m = re.match(r'^\s*set\s+"([A-Za-z_][A-Za-z0-9_]*)=(.*)"\s*$', raw)
+    if m and m.group(2) != "":
+        k, v = m.group(1), m.group(2)
+        if not k.startswith("GT5_LAUNCH"):
+            print(f"export {k}={shlex.quote(v)}")
+PY
+)"
+fi

@@ -1,0 +1,6 @@
+---
+- name: Install Gran Turismo 5 Recomp (native Linux Vulkan + 4K + Economy Mod)
+  hosts: localhost
+  connection: local
+  roles:
+    - install_gt5_recomp

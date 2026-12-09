@@ -219,3 +219,96 @@
     state: touch
     mode: "0644"
   when: not _gt3pc_settings_seeded.stat.exists
+
+- name: Configure GT3 PC Enhanced max starting credits in gt3pc.ini
+  when: dg_gt3pc_money_cheat | bool
+  community.general.ini_file:
+    path: "{{ dg_gt3pc_bin }}/gt3pc.ini"
+    section: "{{ item.section }}"
+    option: "{{ item.option }}"
+    value: "{{ item.value }}"
+    no_extra_spaces: true
+    mode: "0644"
+  loop:
+    - { section: Game, option: StartingCredits, value: custom }
+    - { section: Game, option: StartingCreditsCustom, value: "{{ dg_gt3pc_starting_credits }}" }
+    - { section: Debug, option: FillMoney, value: "1" }
+
+- name: Apply GT3 PC Enhanced SQLite economy boost (100M start, 10x prizes, 90% off cars/parts)
+  when: dg_gt3pc_money_cheat | bool
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import os, shutil, sqlite3
+
+        data_dir = {{ dg_gt3pc_data | to_json }}
+        start_cr = int({{ dg_gt3pc_starting_credits }})
+        prize_mult = int({{ dg_gt3pc_prize_multiplier }})
+        car_div = int({{ dg_gt3pc_car_price_divisor }})
+        part_div = int({{ dg_gt3pc_part_price_divisor }})
+        want_stamp = f"start={start_cr}:prize={prize_mult}:car={car_div}:part={part_div}\n"
+        stamp_path = os.path.join(data_dir, ".dg-gt3pc-economy-v1")
+
+        dbs = [
+            os.path.join(data_dir, "database", "paramdb_us.sqlite3"),
+            os.path.join(data_dir, "database", "paramdb.sqlite3"),
+            os.path.join(data_dir, "gameconf", "product.sqlite3"),
+        ]
+        if os.path.exists(stamp_path) and open(stamp_path).read() == want_stamp and all(os.path.exists(p + ".orig.bak") for p in dbs if os.path.exists(p)):
+            raise SystemExit(0)
+
+        for p in dbs:
+            if not os.path.exists(p):
+                continue
+            bak = p + ".orig.bak"
+            if not os.path.exists(bak):
+                shutil.copy2(p, bak)
+            else:
+                shutil.copy2(bak, p)
+
+        for pdb in dbs[:2]:
+            if not os.path.exists(pdb):
+                continue
+            con = sqlite3.connect(pdb)
+            with con:
+                con.execute(
+                    """UPDATE "EVENT" SET
+                       "Prize1" = "Prize1" * ?,
+                       "Prize2" = "Prize2" * ?,
+                       "Prize3" = "Prize3" * ?,
+                       "Prize4" = "Prize4" * ?,
+                       "Prize5" = "Prize5" * ?,
+                       "Prize6" = "Prize6" * ?""",
+                    (prize_mult,) * 6,
+                )
+                con.execute(
+                    'UPDATE "CAR" SET "Price" = MAX(100, CAST("Price" / ? AS INTEGER)) WHERE "Price" > 0',
+                    (car_div,),
+                )
+                tables = [r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]
+                for tbl in tables:
+                    if tbl in ("CAR", "EVENT"):
+                        continue
+                    cols = [r[1] for r in con.execute(f'PRAGMA table_info("{tbl}")').fetchall()]
+                    if "Price" in cols:
+                        con.execute(
+                            f'UPDATE "{tbl}" SET "Price" = MAX(1, CAST("Price" / ? AS INTEGER)) WHERE "Price" > 0',
+                            (part_div,),
+                        )
+            con.close()
+
+        prod_db = dbs[2]
+        if os.path.exists(prod_db):
+            con = sqlite3.connect(prod_db)
+            with con:
+                con.execute("UPDATE services SET price = ? WHERE service = 'initial'", (start_cr,))
+                con.execute("UPDATE services SET price = 1 WHERE service != 'initial' AND price > 0")
+            con.close()
+
+        with open(stamp_path, "w") as f:
+            f.write(want_stamp)
+        print("gt3pc-economy-updated")
+  register: _gt3pc_econ
+  changed_when: "'gt3pc-economy-updated' in _gt3pc_econ.stdout"

@@ -183,8 +183,37 @@
       {
         "MenuFullHd": true,
         "ScreenRealRes": 3,
-        "MenuLang": 1
+        "MenuLang": 1,
+        "CreditsLock": {{ (dg_gt6_recomp_money_cheat | bool) | to_json }},
+        "CreditsLockValue": {{ dg_gt6_recomp_credits_lock_value }}
       }
+
+- name: Enable GT6 built-in trainer CreditsLock once on existing GT6Menu.settings.json
+  when: dg_gt6_recomp_money_cheat | bool
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import json, os
+        p = {{ dg_gt6_recomp_settings | to_json }}
+        stamp = {{ (dg_gt6_recomp_root ~ '/.dg-gt6-credits-seeded') | to_json }}
+        if os.path.exists(stamp):
+            raise SystemExit(0)
+        data = json.load(open(p, "r", encoding="utf-8")) if os.path.exists(p) else {}
+        changed = False
+        if data.get("CreditsLock") is not True or data.get("CreditsLockValue") != int({{ dg_gt6_recomp_credits_lock_value }}):
+            data["CreditsLock"] = True
+            data["CreditsLockValue"] = int({{ dg_gt6_recomp_credits_lock_value }})
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2)
+                f.write("\n")
+            changed = True
+        open(stamp, "w").write("1\n")
+        if changed:
+            print("gt6-credits-seeded")
+  register: _gt6_credits
+  changed_when: "'gt6-credits-seeded' in _gt6_credits.stdout"
 
 - name: Symlink persistent game/, scratch/, logs/, and settings into release dir
   ansible.builtin.file:

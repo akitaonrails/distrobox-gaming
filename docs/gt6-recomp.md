@@ -55,6 +55,10 @@ runtime-HLSL class of fix the sibling hk21x recomps need.
   Vulkan ICD for VKD3D-Proton.
 - Press **F2** in-game for the settings overlay (resolution, looser chase camera,
   LAN mode, trainer/unlocks).
+- **Credits Lock (`dg_gt6_recomp_money_cheat: true`):** Seeds `"CreditsLock": true`
+  and `"CreditsLockValue": 50000000` (GT6 1.22's 50,000,000 Cr ceiling) in
+  `GT6Menu.settings.json` once via `.dg-gt6-credits-seeded` so later **F2**
+  toggles persist across reruns.
 
 ## Gamepad Policy
 

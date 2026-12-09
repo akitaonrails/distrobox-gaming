@@ -1,72 +1,117 @@
-# Gran Turismo 2 — native PC port (GT2-PC-Port-Mod-Kit)
+# Gran Turismo 2 — Native Linux PC Port (`UGT2R`)
 
 [CurtisSlone/GT2-PC-Port-Mod-Kit](https://github.com/CurtisSlone/GT2-PC-Port-Mod-Kit)
-`0.5.1` runs **Gran Turismo 2 natively on Linux** via `UGT2R-x86_64.AppImage`
+(`0.5.1`) runs **Gran Turismo 2 natively on Linux** via `UGT2R-x86_64.AppImage`
 and `gt2-tools` — a byte-matched decompilation on the PSX Runtime (not an
-emulator). No Wine/GE-Proton or AntiMicroX bridge is needed; native Linux
-gamepad input works directly through the AppImage.
-Managed by `install_gt2_pc` / `install-gt2-pc-port.yml`.
+emulator) using Vulkan (`wgpu`). No Wine, GE-Proton, or AntiMicroX bridge is
+used. Managed by `install_gt2_pc` / `install-gt2-pc-port.yml`.
 
-## Game data (user-provided, exact)
+```sh
+cd ansible
+ansible-playbook install-gt2-pc-port.yml
+"$DG_BOX_HOME/bin/gt2-pc-port" status
+```
 
-The installer accepts **one disc**: *Gran Turismo 2 (USA), Simulation Mode,
-v1.0* (SCUS-94488; redump disc/85; 680,497,104 bytes; md5
-`7f3e9b9555556da8638d475fd6e46e01`), as `.cue`+`.bin`. It fingerprints the disc
-and refuses everything else. This library collected all the wrong ones first:
-Rev 1 (disc/2643), Rev 2/Greatest Hits (disc/2818) and the patched v1.2 in the
-DuckStation tree are all rejected — keep hunting for the **unsuffixed first
-print** ("(v1.0)" / no Rev tag). The one-time install (`--install-only` under
-Proton, ~1 min) copies the game into `data/` (~2 GB); the disc is not needed
-afterwards. The role re-verifies with `--verify-data` on every run.
+## Game Data (Exact v1.0 Disc Required)
 
-## Run
+The installer fingerprints the disc and accepts **only** *Gran Turismo 2 (USA),
+Simulation Mode, v1.0* (`SCUS-94488`, Redump `disc/85`, `680,497,104` bytes, MD5
+`7f3e9b9555556da8638d475fd6e46e01`) as `.cue` + `.bin` at `dg_gt2_cue`. Rev 1
+(`disc/2643`), Rev 2 / Greatest Hits (`disc/2818`), and patched v1.2 dumps are
+refused by design.
 
-Walker entry: **Gran Turismo 2 · PC Port**; launcher
-`/mnt/data/distrobox/gaming/bin/gt2-pc-port` → `psx-play.exe --hle` through
-GE-Proton. Saves go to `cards/card1.mcr` (a standard 128 KB PlayStation
-memory card — copy your DuckStation card over it to bring progress across;
-a timestamped backup lands in `cards-backup/` before each session's first
-write). Screenshots (F12) into `shots/`. Both live in
-`~/.local/share/gt2-pc/`, symlinked so they survive kit upgrades.
+During `install-gt2-pc-port.yml`:
 
-Keys: F3 widescreen, F4 perspective-correct textures, F5 sub-pixel vertices,
-F6 dither, F7 render scale, F8 software/GPU renderer, F12 screenshot, P pause,
-Tab fast-forward. Gamepad: XInput/DualShock/DualSense or keyboard
-(arrows=D-pad, X/Z/S/A=✕/○/□/△, Q/W/E/R=shoulders, Enter=Start).
+1. `UGT2R-x86_64.AppImage <cue> --install-only` extracts the disc into `data/`
+   (~2 GB); the `.cue`/`.bin` is only re-read for `--verify-data`.
+2. `gt2-tools builtin build --data data` builds the **Grand Tour 99** city-map
+   menus into `data/builtin`.
+3. `UGT2R-x86_64.AppImage --warmup-all --warmup-set main` pre-warms all 30 main
+   courses and every car in every light set (`3,360` items) with **4×/8× HD
+   upscaled textures** and **dense** geometry into `data/scene-cache/` across 24
+   threads so races start without background upscaling stutter (reverse, 2P,
+   license, and test variants warm automatically on first use).
 
-## Mod kit
+## Graphics, HD Textures & Frame-Pacing Baseline
 
-Blender 4.2+ track tools (`kit/setup-kit.bat`, .NET 8 for the pez2k car
-tools), course export/import, track compiler — untouched here; see the kit's
-guides if track modding is wanted.
+`bin/gt2-pc-port` focuses `dg_gt2_main_output` (`DP-1`) via Hyprland and passes
+the maxed-out RTX 5090 + 4K 240 Hz flags at `UGT2R`'s Layer 2 (so any later
+adjustment you make in-game at **Title Screen → Options → Port Options** saves
+to `saves/options.txt` and overrides the launcher cleanly across reruns):
 
-## Status
+- **Display & Aspect:** `--fullscreen borderless`, `--gpu-scale 8` (highest
+  `1..8` internal GPU scale), `--widescreen 16:9` (wide race/license/replay
+  frustum culling with pillarboxed 2D menus).
+- **Built-in 4×/8× HD Upscaled Textures (`--scene-textures upscaled`):** No
+  external texture pack download exists or is needed — `UGT2R` redraws every
+  course/world texture at **4×** resolution and car paint at **8×** resolution
+  locally from your disc, and enables procedural grass/rock/road detail plus
+  volumetric 3D trees and bushes (`trees3d`). Toggle live in a session with
+  `Left Alt + F1`.
+- **Geometry, LOD & Draw Distance:** `--scene-detail dense` (densified track
+  bends, trackside objects, and cars), `--scene-lod upscaled` (rounded LOD-0 car
+  bodies at every distance), `--draw-distance 2.5` (built-in 8 MB RAM ceiling),
+  and `--scene-reach 8` (8× detailed trackside object reach, eliminating pop-in).
+- **Anti-Aliasing, Effects & Reflections:** `--scene-aa msaa4+smaa` (4× MSAA +
+  SMAA), `--scene-fx all,dust,headlights` (adds night headlights and off-road
+  rally dust on top of `all`), and `PSX_SCENE_COAT=coat` (`Gloss` Fresnel
+  clear-coat live cube-map reflections).
+- **High-Refresh Pacing & Interpolation:** Adaptive FIFO V-Sync (`4` refreshes
+  per field on 240 Hz `DP-1`) paired with `--scene-interp on` (smooth camera and
+  world motion interpolated between GT2's game ticks at display refresh rate).
+- **Clean Telemetry Defaults:** `--fps-counter off --record off --debug-log off
+  --watch off --debug-panel off` so beta input/debug logs do not accumulate in
+  `shots/` on every session (`F10` still toggles the debug panel, `F12` saves
+  PNG screenshots to `shots/`).
 
-Installed and disc-verified 2026-10-27 (manifest `known: true`, title
-*(v1.0)*, data-track sha256 `0cc97dbd…` = the port's pinned fingerprint).
-**Not yet launched** — first boot is the verification step.
+### In-Game Gameplay Option Left at Authentic Default
 
-## Controller — broken under Wine, cause isolated (2026-10-28)
+- **Physics (`Title Screen → Options → Port Options → Game → Physics`):** Left
+  at **`Classic`** (GT2's authentic byte-matched physics) so career and license
+  behavior match the original game. You can switch to **`Modern`** (`120 Hz`
+  rigid-body physics, optionally paired with **`120 Hz camera: On`** and
+  **`Ghosts: Smooth`**) anytime on the Port Options page.
 
-psx-play's pad input is **gilrs 0.11.2** (Rust), whose default Windows backend
-enumerates through WinRT **Windows.Gaming.Input** and builds its gamepad set
-from the `GamepadAdded`/`RawGameControllerAdded` **events**. Verified with a
-probe exe under this exact prefix and launch method:
+## Gamepad Support
 
-- the pad is visible at every layer below: SDL in the box (8BitDo Ultimate 2,
-  vid 2dc8 pid 310b), Wine **XInput** (`XInputGetState(0)` = connected, both
-  via `proton run` and plain wine), and the WGI **lists**
-  (`Gamepad.Gamepads` = 1, `RawGameControllers` = 1, correct name);
-- the WGI **arrival events never fire** under Wine/GE-Proton 11-1 — so gilrs
-  reports zero gamepads and psx-play prints "no gamepad found yet".
+`UGT2R-x86_64.AppImage` reads Linux controllers natively via `evdev` as a
+**DualShock (`SCPH-1200`) with Analog Mode and Rumble enabled** at power-on (no
+wrapper needed). Verified on this box:
 
-This is not fixable by configuration: the registry/WineBus/SDL tweaks do not
-touch the WGI event path, and gilrs' XInput fallback is a compile-time feature
-of the app (`gilrs = { default-features = false, features = ["xinput"] }`).
-Keyboard input works (its events were observed through --pad-debug).
+```text
+UGT2R: players: P1 8BitDo Ultimate 2 Wireless Controller (#1) [port 1, + keyboard]
+UGT2R: rumble on 8BitDo Ultimate 2 Wireless Controller (player 1; PSX_RUMBLE=off: none)
+UGT2R: pads: DualShock (SCPH-1200) on both ports, analog mode on at power-on
+```
 
-**Fix belongs upstream**: reported 2026-10-28 with the probe evidence —
-[CurtisSlone/GT2-PC-Port-Mod-Kit#1](https://github.com/CurtisSlone/GT2-PC-Port-Mod-Kit/issues/1)
-(ship the gilrs xinput feature or a runtime fallback). Until then the interim
-option is a controller-to-keyboard bridge (AntimicroX in the box) mapped to
-the documented keyboard controls; say the word and it gets wired.
+Hotkeys while playing: `Select + R3` (or `M`) toggles DualShock analog mode,
+`Select + L1 + R1` (or `T`) opens Track Select Test Run, `F12` takes a
+screenshot, `P` pauses, `Tab` holds fast-forward.
+
+## Money & Economy Boost (`dg_gt2_money_cheat`)
+
+Enabled by default in `ansible/group_vars/all/gt2_pc.yml`:
+
+- Passes `--save-edit 'credits=99999999'` to `UGT2R-x86_64.AppImage` (press
+  **`Insert`** in-game at any time to refill credits to `99,999,999 Cr`) and
+  tops up existing `.local/share/gt2-pc/saves/slot*.gt2s` saves to `99,999,999 Cr`.
+- Builds and activates `mods/economy-boost` in `mods/load-order.txt`: **10×**
+  event prize money (`usa_gtmode_race.dat`) and **90% cheaper** dealer cars and
+  tuning parts (`usa_gtmode_data.dat`). Set `dg_gt2_money_cheat: false` and
+  re-run `install-gt2-pc-port.yml` to revert.
+
+## Save Data
+
+Symlinked from `{{ dg_box_home }}/.local/share/gt2-pc/` into the versioned
+release directory so career progress and Port Options survive `UGT2R` upgrades,
+and registered in `dg_save_sets` (`ansible/group_vars/all/backups.yml`) under
+`gt2-pc-port`:
+
+- `.local/share/gt2-pc/saves` (`slot1.gt2s`, `slotN.gt2s.prev` automatic
+  backups, and `options.txt` Port Options choices)
+- `.local/share/gt2-pc/cards` (`card1.mcr`, automatically imported once into a
+  save slot on first v0.5.1 boot)
+
+Excluded from backups: `tools/gt2-pc/releases/*/data/` (~2 GB disc extract +
+multi-GB `scene-cache/` upscaled textures and dense meshes) and
+`.local/share/gt2-pc/shots/` (screenshots).

@@ -2,10 +2,11 @@
 # Gran Turismo 2 — native Linux PC port (CurtisSlone/GT2-PC-Port-Mod-Kit / UGT2R).
 # Byte-matched decompilation on the PSX Runtime (not an emulator). Starting with
 # 0.5.1 upstream ships a native Linux x86_64 AppImage (UGT2R-x86_64.AppImage) +
-# gt2-tools with native Linux gamepad support — no Proton or AntiMicroX bridge.
-# The release tag carries no separate assets; the repo zipball IS the package.
-# Requires the exact GT2 (USA) Simulation Mode v1.0 disc (SCUS-94488, redump
-# disc/85), fingerprint-verified by the installer. See docs/gt2-pc-port.md.
+# gt2-tools with native Linux evdev gamepad + rumble support — no Proton or
+# AntiMicroX bridge. The release tag carries no separate assets; the repo
+# zipball IS the package. Requires the exact GT2 (USA) Simulation Mode v1.0
+# disc (SCUS-94488, redump disc/85), fingerprint-verified by the installer.
+# See docs/gt2-pc-port.md.
 
 dg_gt2_repo: CurtisSlone/GT2-PC-Port-Mod-Kit
 dg_gt2_version: 0.5.1
@@ -24,3 +25,48 @@ dg_gt2_appimage: "{{ dg_gt2_release_dir }}/UGT2R-x86_64.AppImage"
 dg_gt2_tools_bin: "{{ dg_gt2_release_dir }}/gt2-tools"
 dg_gt2_user_dir: "{{ dg_box_home }}/.local/share/gt2-pc"
 dg_gt2_launcher: "{{ dg_box_home }}/bin/gt2-pc-port"
+dg_gt2_main_output: DP-1
+
+# Maxed-out RTX 5090 + 4K 240 Hz DP-1 baseline (passed as Layer-2 launcher flags
+# so in-game Port Options choices saved to saves/options.txt override cleanly):
+# - Borderless fullscreen on DP-1, 8x GPU scale (highest 1..8 tier), 16:9 wide.
+# - Built-in 4x/8x HD upscaled textures + procedural grass/rock/road detail + 3D
+#   trees (--scene-textures upscaled), dense track/object/car meshes
+#   (--scene-detail dense), rounded LOD-0 car bodies at all distances
+#   (--scene-lod upscaled), 8x object reach (--scene-reach 8), 4x MSAA + SMAA,
+#   high-refresh render interpolation (--scene-interp on), all native effects
+#   including night headlights & rally dust (--scene-fx all,dust,headlights),
+#   and Gloss Fresnel clear-coat live reflections (PSX_SCENE_COAT=coat).
+# - Beta session telemetry/debug recordings disabled so shots/ only holds F12 PNGs.
+dg_gt2_fullscreen: borderless
+dg_gt2_gpu_scale: 8
+dg_gt2_widescreen: "16:9"
+dg_gt2_scene_textures: upscaled
+dg_gt2_scene_detail: dense
+dg_gt2_scene_lod: upscaled
+dg_gt2_scene_reach: 8
+dg_gt2_scene_aa: "msaa4+smaa"
+dg_gt2_scene_interp: "on"
+dg_gt2_scene_fx: "all,dust,headlights"
+dg_gt2_scene_coat: coat
+dg_gt2_fps_counter: "off"
+
+# Pre-warm the 30 main courses + every car in every light set (3,360 items) into
+# data/scene-cache at install time so races start with zero upscaling stutter.
+dg_gt2_warmup: true
+dg_gt2_warmup_set: main
+dg_gt2_warmup_threads: 24
+dg_gt2_warmup_stamp: >-
+  {{ dg_gt2_release_dir }}/data/scene-cache/.dg-warmed-{{ dg_gt2_warmup_set }}-{{ dg_gt2_scene_detail }}-{{ dg_gt2_scene_textures }}-{{ dg_gt2_scene_lod }}
+
+# Max-credits + economy boost (on by default, matching docs/gt-money-cheats.md):
+# - Bumps existing saves/slot*.gt2s below dg_gt2_target_credits to 99,999,999 Cr
+#   and binds Insert (--save-edit credits=99999999) for instant in-game refills.
+# - Builds mods/economy-boost/ from the user's own unpacked carparam tables
+#   (10x race prizes, 90% cheaper cars and tuning parts) and enables it in
+#   mods/load-order.txt without altering data/.
+dg_gt2_money_cheat: true
+dg_gt2_target_credits: 99999999
+dg_gt2_prize_multiplier: 10
+dg_gt2_car_price_divisor: 10
+dg_gt2_part_price_divisor: 10

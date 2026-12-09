@@ -35,3 +35,13 @@ portrait — the second monitor here — leaves a small window that looks like a
 failed launch; the role repairs portrait sizes to `dg_rygt_display_size`
 (3840x2160) and a Hyprland rule pins the window to DP-1. Forcing Hyprland
 fullscreen instead makes it resize-fight the ImGui layout.
+
+## Built-in 1.69 Debug Menu (`dg_rygt_debug_menu`)
+
+Enabled by default (`dg_rygt_debug_menu: true` in `ansible/group_vars/all/rygt.yml`):
+the role reversibly patches Polyphony Digital's build-mode literal `"product\0"`
+to `"debug\0\0\0"` (preserving `*.orig.bak` backups and verifying 16-byte NUL
+guards) at `0x02B82AF0` in `GTSport.exe` and `0x02AB2AF0` in
+`convert/eboot.elf`, unlocking GT Sport 1.69's native Debug Menu options to add
+credits, cars, and unlocks directly in-game. Set `dg_rygt_debug_menu: false` and
+re-run `install-rygt.yml` to restore the original binaries.

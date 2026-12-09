@@ -77,6 +77,7 @@ PIN_VARS = {
     "gaming-goldeneye": ("project_midas.yml", "dg_midas_version"),
     "gaming-gow3-pc": ("gow3_pc.yml", "dg_gow3_pc_release_tag"),
     "gaming-gt4-recomp": ("gt4_recomp.yml", "dg_gt4r_130_version"),
+    "gaming-gt5-recomp": ("gt5_recomp.yml", "dg_gt5_recomp_version"),
     "gaming-lighthouse": ("lighthouse.yml", "dg_lighthouse_version"),
     "gaming-midnightclubla": ("midnightclub_la.yml", "dg_mcla_release_tag"),
     "gaming-mickey-donald": ("mickey_donald.yml", "dg_mdc_version"),

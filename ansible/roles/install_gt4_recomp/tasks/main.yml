@@ -80,6 +80,71 @@
       - "{{ dg_gt4r_130_zip }}"
     creates: "{{ dg_gt4r_130_release }}/GT4Recomp.exe"
 
+- name: Apply or revert GT4Recomp credits lock in gt4.exe
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import os, shutil, struct, sys
+        exe_path = sys.argv[1]
+        enable = sys.argv[2].lower() == "true"
+        target = int(sys.argv[3])
+        bak_path = exe_path + ".orig.bak"
+        xor_key = 0x7A726F706C6C525E
+        key_le = struct.pack("<Q", xor_key)
+        orig_get = b"\x48\xba" + key_le + b"\x48\x31\xc2"
+        orig_set = (
+            b"\x48\xba" + key_le
+            + b"\x48\x89\x56\x20"
+            + b"\x48\x33\x56\x50"
+            + b"\x48\x89\x56\x50"
+        )
+
+        cur_bytes = open(exe_path, "rb").read()
+        if not os.path.exists(bak_path):
+            if cur_bytes.count(orig_get) != 1 or cur_bytes.count(orig_set) != 1:
+                raise SystemExit("Expected unpatched gt4.exe with unique GetCredits/SetCredits signatures")
+            shutil.copy2(exe_path, bak_path)
+
+        orig_bytes = open(bak_path, "rb").read()
+        if not enable:
+            if cur_bytes != orig_bytes:
+                tmp = exe_path + ".dg-tmp"
+                with open(tmp, "wb") as f:
+                    f.write(orig_bytes)
+                os.chmod(tmp, 0o755)
+                os.replace(tmp, exe_path)
+                print("CHANGED")
+            sys.exit(0)
+
+        if orig_bytes.count(orig_get) != 1 or orig_bytes.count(orig_set) != 1:
+            raise SystemExit("Unique GetCredits/SetCredits XOR signatures not found in gt4.exe.orig.bak")
+
+        patch_get = b"\xba" + struct.pack("<I", target) + b"\x0f\x1f\x84\x00\x00\x00\x00\x00"
+        patch_set = (
+            b"\x48\xba" + struct.pack("<Q", target ^ xor_key)
+            + b"\x48\x89\x56\x20"
+            + b"\x48\x89\x56\x50"
+            + b"\x0f\x1f\x40\x00"
+        )
+        assert len(patch_get) == len(orig_get) == 13
+        assert len(patch_set) == len(orig_set) == 22
+
+        want_bytes = orig_bytes.replace(orig_get, patch_get, 1).replace(orig_set, patch_set, 1)
+        if cur_bytes != want_bytes:
+            tmp = exe_path + ".dg-tmp"
+            with open(tmp, "wb") as f:
+                f.write(want_bytes)
+            os.chmod(tmp, 0o755)
+            os.replace(tmp, exe_path)
+            print("CHANGED")
+      - "{{ dg_gt4r_130_release }}/game/gt4.exe"
+      - "{{ dg_gt4r_money_cheat | bool | string }}"
+      - "{{ dg_gt4r_target_credits }}"
+  register: _gt4r_money_patch
+  changed_when: "'CHANGED' in _gt4r_money_patch.stdout"
+
 - name: Require the prepared GT4 executable from the disc
   ansible.builtin.stat:
     path: "{{ dg_gt4r_elf }}"

@@ -38,6 +38,11 @@ dg_gt4r_memcard: "{{ dg_gt4r_130_release }}/data/memcards/gt4.ps2"
 dg_gt4r_memcard_seed: "{{ dg_box_home }}/.config/PCSX2/memcards/Mcd002.ps2"
 dg_gt4r_output_size: 3840x2160
 dg_gt4r_monitor: '\\.\DISPLAY2'
+# Money/credits lock: reversibly patches lifted GameData::GetCredits / SetCredits
+# in gt4.exe (preserving gt4.exe.orig.bak) so credits stay locked at 99,999,999 Cr
+# without any background trainer process. Set false to restore vanilla credits.
+dg_gt4r_money_cheat: true
+dg_gt4r_target_credits: 99999999
 dg_gt4r_winebus_registry:
   - { name: DisableHidraw, value: 1 }
   - { name: DisableInput, value: 1 }

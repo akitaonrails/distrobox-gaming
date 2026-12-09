@@ -98,7 +98,8 @@ dg_save_sets:
   - { name: doa2u-re,            src: ["tools/doa2u/current/private/play-disc/.recomp-storage/partition1",
                                         "tools/doa2u/current/private/play-disc/.recomp-storage/save-undo-v1"] }  # Xbox UDATA/TDATA saves + undo state (current -> release)
   - { name: gt3-pc-enhanced,      src: "tools/gt3-pc-enhanced/bin/saves" }
-  - { name: gt2-pc-port,          src: ".local/share/gt2-pc" }
+  - { name: gt2-pc-port,          src: [".local/share/gt2-pc/saves",
+                                        ".local/share/gt2-pc/cards"] }
   - { name: unleashed-recomp,     src: ".config/UnleashedRecomp" }
   - { name: perfectdark,          src: ".local/share/perfectdark" }
   - { name: dude-config,          src: ".config/dude" }
@@ -359,3 +360,15 @@ dg_save_sets:
   # (tools/pdz-restored/config), excluding 4.9 GB prepared data/ and DXIL/PSO caches.
   - { name: pdz-restored,         src: ["tools/pdz-restored/user",
                                         "tools/pdz-restored/config"] }
+  # Gran Turismo 5 Recomp (PS3 BCUS98114 2.11 + Master Mod native Linux recomp):
+  # profile savedata (GT5.0), save_backup.py zip snapshots, USRDIR garage/replays
+  # (db, car, replay, pace, grim2), and in-game menu settings.bat — excluding the
+  # 9.3 GB PDIPFS update data, 295 MB build-linux binary, and SPIR-V shadercache.
+  - { name: gt5-recomp,           src: ["tools/gt5-recomp/current/GT5/gamedata/dev_hdd0/home/00000001/savedata",
+                                        "tools/gt5-recomp/current/GT5/save_backups",
+                                        "tools/gt5-recomp/current/GT5/hdd0/game/{{ dg_gt5_recomp_title_id }}/USRDIR/db",
+                                        "tools/gt5-recomp/current/GT5/hdd0/game/{{ dg_gt5_recomp_title_id }}/USRDIR/car",
+                                        "tools/gt5-recomp/current/GT5/hdd0/game/{{ dg_gt5_recomp_title_id }}/USRDIR/replay",
+                                        "tools/gt5-recomp/current/GT5/hdd0/game/{{ dg_gt5_recomp_title_id }}/USRDIR/pace",
+                                        "tools/gt5-recomp/current/GT5/hdd0/game/{{ dg_gt5_recomp_title_id }}/USRDIR/grim2",
+                                        "file:tools/gt5-recomp/current/GT5/settings.bat"] }

@@ -1,0 +1,45 @@
+#!/usr/bin/env sh
+# Gran Turismo 5 static recompilation (MormonFTP-hub/gt5-recomp, native Linux AVX2 + Vulkan).
+# Runs inside the restricted gaming container at 4K (LD_RES_TARGET=2160, PS3_VIDEO_MODE=1080).
+set -eu
+
+G="{{ dg_gt5_recomp_gt5_dir }}"
+BIN="{{ dg_gt5_recomp_binary }}"
+
+if [ "${1:-}" = status ] || [ "${1:-}" = --status ]; then
+  test -x "$BIN"
+  test -f "$G/input/EBOOT.elf"
+  test -f "$G/vfs/PS3_GAME/USRDIR/GT.VOL"
+  printf 'GT5 Recomp ready: %s (v%s, res=%sp)\n' \
+    "$BIN" '{{ dg_gt5_recomp_version }}' '{{ dg_gt5_recomp_res_target }}'
+  exit 0
+fi
+
+if [ ! -e /.dockerenv ]; then
+  python3 - <<'PY' 2>/dev/null || true
+import glob, os, socket
+sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+xdg = os.environ.get("XDG_RUNTIME_DIR", "/run/user/{{ dg_host_uid }}")
+paths = [f"{xdg}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{xdg}/hypr/*/.socket.sock")
+if paths:
+    s = socket.socket(socket.AF_UNIX)
+    s.connect(paths[0])
+    s.sendall(b'eval hl.dispatch(hl.dsp.focus({ monitor = "{{ dg_gt5_recomp_main_output }}" }))')
+    s.recv(256)
+    s.close()
+PY
+  cd "{{ dg_box_home }}"
+  exec distrobox-enter -n {{ dg_box_name }} -- sh "$0" "$@"
+fi
+
+if [ ! -x "$BIN" ] || [ ! -f "$G/input/EBOOT.elf" ]; then
+  printf '%s\n' 'GT5 Recomp is not built yet (run ansible-playbook install-gt5-recomp.yml).' >&2
+  exit 1
+fi
+
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
+export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-wayland,x11}"
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
+
+cd "$G"
+exec bash "$G/play.sh" "$@"
