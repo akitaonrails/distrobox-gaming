@@ -29,21 +29,44 @@ ansible-playbook install-gt5-recomp.yml
 ceiling while preserving any later overrides saved from the in-game overlay menu
 (**Select + Start** held, or **F10**, persisted in `GT5/settings.bat`):
 
-- **8K→4K `2×2` Supersampled 3D Render Target & 4K Wayland Swapchain:**
-  `PS3_VIDEO_MODE=720` paired with `LD_RES_TARGET=2160` (exact **`3.000×`**
-  integer scale) and **`LD_RES_AA=1`** (`dg_gt5_recomp_res_aa: true`). Why `720`
-  beats `1080` for 3D racing on Linux Vulkan: GT5's PS3 `1080p` mode renders 3D
-  anamorphically at `1280×1080` with a `2×1` horizontal-only grid (`sy=1`),
-  which drops horizontal 3D resolution by 33% and disables Vulkan's 4-sample
-  Alpha-to-Coverage (`RSX_FP_ALPHA_A2C`) on catch fences and trees. In `720p`
-  mode, GT5 renders square-pixel 16:9 with a **`2×2` MSAA grid** (enabling
-  4-sample fence/foliage A2C), and `LD_RES_AA=1` scales that `2×2` grid by
-  `3.000×` to **`7680×4320` (true 8K)** before GT5's `2×2` resolve averages each
-  block cleanly into the **`3840×2160` Vulkan swapchain**. The role also sets
-  `user_profile/option/temporal_aa = 0` in `GT5.0` to turn off GT5's PS3
-  alternating-frame sub-pixel camera jitter, and patches `rsx_vulkan_backend.c`
-  (`SDL_WINDOW_ALLOW_HIGHDPI` + Wayland drawable-resize swapchain recreation) so
-  Linux Wayland presents at native **3840×2160** instead of `1280×720`.
+- **Native 4K `2×2`-Grid 3D Render Target & 4K Wayland Swapchain:**
+  `PS3_VIDEO_MODE=720` paired with `LD_RES_TARGET=2160` (`3.000×` user scale)
+  and **`LD_RES_AA=0`** (`dg_gt5_recomp_res_aa: false`). Why `720` + `LD_RES_AA=0`
+  is the sweet spot on Linux Vulkan (where DLSS, FSR 3, and built-in SMAA are
+  DirectX 12–only and unavailable):
+  - GT5's PS3 `1080p` mode renders 3D anamorphically at `1280×1080` (`2×1` grid,
+    `sy=1`), dropping horizontal 3D resolution by 33% and disabling Vulkan's
+    4-sample Alpha-to-Coverage (`RSX_FP_ALPHA_A2C`) on catch fences and foliage.
+  - In `720p` mode, GT5 uses a square-pixel **`2×2` MSAA grid** (`2560×1440`
+    daytime, `2560×2880` double-height on night tracks), keeping 4-sample fence
+    A2C active. With `LD_RES_AA=0`, `1×1` HUD/post targets scale by `x3.000` to
+    **`3840×2160`**, and `2×2` 3D targets scale by `x1.500` to **`3840×2160`**
+    (`3840×4320` = `16.6M` texels on night tracks, safely under the `33.2M`
+    `ENG_RS_MAX_TEXELS` ceiling). Do **not** set `LD_RES_AA=1`: at night,
+    `2560×2880 × 3` (`66.4M` texels) overflows `ENG_RS_MAX_TEXELS` and clamps
+    the night colour surface to non-integer `x2.121` (`5431×6109`) against an
+    `x3.000` (`7680×8640`) depth entry, making streetlamp/headlight bloom
+    pulsate.
+  - The role also sets `user_profile/option/temporal_aa = 0` in `GT5.0` to turn
+    off GT5's PS3 sub-pixel camera jitter, and patches `rsx_vulkan_backend.c`
+    (`SDL_WINDOW_ALLOW_HIGHDPI` + Wayland drawable-resize swapchain recreation)
+    so Linux Wayland presents at native **3840×2160** instead of `1280×720`.
+- **Linux Vulkan Engine Optimizations (`#ifdef _WIN32` Parity):** Upstream
+  enables four Vulkan optimizations by default only on Windows (`#ifdef _WIN32`);
+  `settings.sh` explicitly enables all four on Linux:
+  - `VK_RB_ASYNC=1` — serves GT5's triple-buffered `16×8` auto-exposure and
+    `63×31 → 3×1` night glare/brightness readback pyramid asynchronously from a
+    ring buffer instead of stalling the CPU command thread ~10 times per frame
+    until the GPU queue drains idle (which otherwise drops Tokyo R246 Night to
+    `18–22 FPS` and destabilizes bloom adaptation).
+  - `VK_IMAGE_POOL=1` (`VK_IMAGE_POOL_MB=512`) — pools and reuses released
+    Vulkan images/memory up to 512 MB instead of doing ~1,300–2,300
+    `vkCreateImage`/`vkAllocateMemory`/`vkFreeMemory` calls per second.
+  - `VK_CONST_DIRECT=1` — copies the 8 KB vertex constant file once per draw
+    instead of three times.
+  - `VK_PIPELINE_PREBUILD=1` — records seen Vulkan pipelines in
+    `GT5/shadercache/vk_pipelines.lst` and prebuilds them on background threads
+    at startup, alongside `PAD_TRACE=0` to silence per-poll `[pad]` log writes.
 - **Display & Window:** `PS3RECOMP_VK_FULLSCREEN=1` (borderless fullscreen on
   `dg_gt5_recomp_main_output`, default `DP-1`), `PS3_WINDOW_SIZE=3840x2160`,
   and screen-fill enabled (`LD_FILL=""`, cropping PS3's 90% overscan border).

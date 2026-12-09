@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # Gran Turismo 5 static recompilation (MormonFTP-hub/gt5-recomp, native Linux AVX2 + Vulkan).
-# Runs inside the restricted gaming container at 4K (LD_RES_TARGET=2160, PS3_VIDEO_MODE=1080).
+# Runs inside the restricted gaming container at 4K (LD_RES_TARGET={{ dg_gt5_recomp_res_target }}, PS3_VIDEO_MODE={{ dg_gt5_recomp_video_mode }}).
 set -eu
 
 G="{{ dg_gt5_recomp_gt5_dir }}"
@@ -29,7 +29,7 @@ if paths:
     s.close()
 PY
   cd "{{ dg_box_home }}"
-  exec distrobox-enter -n {{ dg_box_name }} -- sh "$0" "$@"
+  exec distrobox-enter -T -n {{ dg_box_name }} -- sh "$0" "$@"
 fi
 
 if [ ! -x "$BIN" ] || [ ! -f "$G/input/EBOOT.elf" ]; then
