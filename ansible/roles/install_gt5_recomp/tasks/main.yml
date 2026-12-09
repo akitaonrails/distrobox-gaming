@@ -174,6 +174,98 @@
   register: _gt5r_build
   changed_when: "'CHANGED' in _gt5r_build.stdout"
 
+- name: Patch rsx_vulkan_backend.c for native 4K Wayland HiDPI swapchain sizing
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import sys
+        p = sys.argv[1]
+        txt = open(p, encoding="utf-8").read()
+        if "vk_extent_stale" in txt and "SDL_WINDOW_ALLOW_HIGHDPI" in txt:
+            sys.exit(0)
+
+        t1 = """    int win_w = (int)base_w, win_h = (int)base_h;
+        #ifdef _WIN32
+            /* Windows: the window opens at the launcher's window size (PS3_WINDOW_SIZE, as the DirectX 12
+             * window does) and can be resized, maximised or made borderless. SDL holds a window that isn't
+             * resizable at its first size, so it stayed 1280x720 whatever was asked. Each present stretches
+             * the frame to the window (vk_present_window). */
+            {
+                u32 cw = base_w, ch = base_h;
+                ps3_display_window_size(base_w, base_h, &cw, &ch);
+                win_w = (int)cw; win_h = (int)ch;
+            }
+            flags |= SDL_WINDOW_RESIZABLE;
+        #endif
+            s_vk.window = SDL_CreateWindow(behind ? tmp_name : name,
+                                           SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                           win_w, win_h, flags);"""
+        t1 = "\n".join(line[8:] if line.startswith("        ") else line for line in t1.splitlines())
+
+        r1 = """    int win_w = (int)base_w, win_h = (int)base_h;
+        #if !defined(__ANDROID__)
+            /* Desktop (Windows + Linux X11/Wayland): honour PS3_WINDOW_SIZE, allow resizing, and request
+             * physical 1:1 HiDPI pixels (SDL_WINDOW_ALLOW_HIGHDPI) so fractional-scaled 4K Wayland outputs
+             * get a 3840x2160 Vulkan drawable instead of a 1280x720 / logical-scaled swapchain. */
+            {
+                u32 cw = base_w, ch = base_h;
+                ps3_display_window_size(base_w, base_h, &cw, &ch);
+                win_w = (int)cw; win_h = (int)ch;
+            }
+            flags |= SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;
+        #endif
+            s_vk.window = SDL_CreateWindow(behind ? tmp_name : name,
+                                           SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                           win_w, win_h, flags);
+        #if !defined(_WIN32) && !defined(__ANDROID__)
+            if (s_vk.window) SDL_PumpEvents();
+        #endif"""
+        r1 = "\n".join(line[8:] if line.startswith("        ") else line for line in r1.splitlines())
+
+        t2 = """static int vk_sync_stale(void)
+        {
+            if (!vk_sync_switch() || !s_vk.swapchain) return 0;
+            return vk_sync_mode_for(vk_sync_wanted(), s_vk.sc_off_mode) != s_vk.sc_mode;
+        }"""
+        t2 = "\n".join(line[8:] if line.startswith("        ") else line for line in t2.splitlines())
+
+        r2 = t2 + """
+        static int vk_extent_stale(void)
+        {
+            if (!s_vk.window || !s_vk.swapchain || !s_vk.surface) return 0;
+            int dw = 0, dh = 0;
+            SDL_Vulkan_GetDrawableSize(s_vk.window, &dw, &dh);
+            return dw > 0 && dh > 0 &&
+                   ((u32)dw != s_vk.sc_extent.width || (u32)dh != s_vk.sc_extent.height);
+        }"""
+        r2 = "\n".join(line[8:] if line.startswith("        ") else line for line in r2.splitlines())
+
+        t3 = "    if (s_vk.windowed && vk_sync_stale()) vk_swapchain_lost();   /* [vsync] the menu's Vertical sync changed */"
+        r3 = "    if (s_vk.windowed && (vk_sync_stale() || vk_extent_stale())) vk_swapchain_lost();   /* [vsync] + Wayland drawable resize */"
+        t4 = "    if (!s_win_wait && s_vk.windowed && vk_sync_stale()) vk_swapchain_lost();   /* [vsync] as vk_present_window_now */"
+        r4 = "    if (!s_win_wait && s_vk.windowed && (vk_sync_stale() || vk_extent_stale())) vk_swapchain_lost();   /* [vsync] + Wayland drawable resize */"
+
+        for label, needle in (("window_open", t1), ("sync_stale", t2), ("present_now", t3), ("fg_present", t4)):
+            if txt.count(needle) != 1:
+                raise SystemExit(f"Expected unique {label} block in rsx_vulkan_backend.c, found {txt.count(needle)}")
+
+        out = txt.replace(t1, r1, 1).replace(t2, r2, 1).replace(t3, r3, 1).replace(t4, r4, 1)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(out)
+        print("CHANGED")
+      - "{{ dg_gt5_recomp_src_dir }}/ps3recomp/libs/video/rsx_vulkan_backend.c"
+  register: _gt5r_vk_patch
+  changed_when: "'CHANGED' in _gt5r_vk_patch.stdout"
+
+- name: Rebuild GT5 Recomp binary after rsx_vulkan_backend.c patch
+  ansible.builtin.shell:
+    chdir: "{{ dg_box_home }}"
+    cmd: |
+      {{ dg_in_box }} cmake --build "{{ dg_gt5_recomp_gt5_dir }}/build-linux" --target gt5 -j 16
+  when: _gt5r_vk_patch.changed
+
 - name: Ensure economy-boost mod directory exists when money cheat is enabled
   ansible.builtin.file:
     path: "{{ dg_gt5_recomp_gt5_dir }}/mods/economy-boost"

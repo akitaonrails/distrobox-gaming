@@ -29,9 +29,16 @@ ansible-playbook install-gt5-recomp.yml
 ceiling while preserving any later overrides saved from the in-game overlay menu
 (**Select + Start** held, or **F10**, persisted in `GT5/settings.bat`):
 
-- **4K Native Render Target:** `PS3_VIDEO_MODE=1080` (offers GT5 its sharper
-  1080p UI/HUD mode) paired with `LD_RES_TARGET=2160` (`2.0×` scale to
-  **3840×2160** internal colour and depth targets on Vulkan).
+- **5K→4K Supersampled Native Render Target & 4K Wayland Swapchain:**
+  `PS3_VIDEO_MODE=1080` (offers GT5 its sharper 1080p UI/HUD mode) paired with
+  `LD_RES_TARGET=2880` (**5120×2880** 5K internal colour and depth targets on
+  Vulkan, tent-filtered down into the `3840×2160` swapchain for clean SSAA
+  since Linux Vulkan has no DLAA/SMAA yet; switchable live between `4K` and `5K`
+  in **Select + Start** / **F10**). Upstream `v0.1.213` gated `PS3_WINDOW_SIZE`
+  and `SDL_WINDOW_RESIZABLE` behind `#ifdef _WIN32` and omitted
+  `SDL_WINDOW_ALLOW_HIGHDPI` + Wayland drawable-resize swapchain recreation
+  (which left Linux Wayland stuck on a `1280×720` swapchain); the role patches
+  `rsx_vulkan_backend.c` so the Vulkan swapchain presents at native **3840×2160**.
 - **Display & Window:** `PS3RECOMP_VK_FULLSCREEN=1` (borderless fullscreen on
   `dg_gt5_recomp_main_output`, default `DP-1`), `PS3_WINDOW_SIZE=3840x2160`,
   and screen-fill enabled (`LD_FILL=""`, cropping PS3's 90% overscan border).

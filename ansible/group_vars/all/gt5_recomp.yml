@@ -26,11 +26,14 @@ dg_gt5_recomp_savedata_seed_root: "{{ dg_rpcs3_config_dir }}/dev_hdd0/home/00000
 dg_gt5_recomp_master_mod_eboot_sha1: "266ee27115b2aac6318ad0122dae56ede94b797f"
 
 # 4K Vulkan + RTX 5090 ceiling and 8BitDo Ultimate 2 controller defaults.
+# LD_RES_TARGET=2880 renders 3D targets at 5K (5120x2880, 2.667x) and tent-filters
+# down into the native 3840x2160 Wayland HiDPI swapchain for clean SSAA on Linux
+# Vulkan (where DLAA/SMAA is not wired yet). Change to 2160 for 1:1 4K.
 dg_gt5_recomp_main_output: DP-1
 dg_gt5_recomp_fullscreen: true
 dg_gt5_recomp_window_size: 3840x2160
 dg_gt5_recomp_video_mode: 1080
-dg_gt5_recomp_res_target: 2160
+dg_gt5_recomp_res_target: 2880
 dg_gt5_recomp_shadows: ultra
 dg_gt5_recomp_extra_spus: 4
 dg_gt5_recomp_pad_triggers: drive
