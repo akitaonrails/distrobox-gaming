@@ -1,0 +1,72 @@
+#!/usr/bin/env sh
+# Gran Turismo Enhanced — PS1 Gran Turismo (USA Rev 1, SCUS-94194) static
+# recompilation (Stormy1701/GT-Enhanced, Direct3D 11 + Media Foundation).
+# Runs from the host through GE-Proton. Do NOT wrap in distrobox-enter.
+set -eu
+
+APP_DIR='{{ dg_gte_current }}'
+DATA_DIR='{{ dg_gte_data_dir }}'
+DISC='{{ dg_gte_disc }}'
+PROTON='{{ dg_gte_proton }}'
+
+if [ "${1:-}" = status ] || [ "${1:-}" = --status ]; then
+  test -f "$APP_DIR/gtrecomp.exe"
+  test -f "$APP_DIR/d3dcompiler_47.dll"
+  test -f "$DATA_DIR/gtrecomp.ini"
+  test -f "$DATA_DIR/cache/prepared.txt"
+  test -f "$DISC"
+  test -x "$PROTON"
+  printf 'GT Enhanced ready: %s (v%s, %sx%s)\n' \
+    "$APP_DIR/gtrecomp.exe" '{{ dg_gte_version }}' '{{ dg_gte_render_width }}' '{{ dg_gte_render_height }}'
+  exit 0
+fi
+
+if [ ! -f "$APP_DIR/gtrecomp.exe" ]; then
+  printf 'GT Enhanced binary missing at %s/gtrecomp.exe (run install-gt-enhanced.yml).\n' "$APP_DIR" >&2
+  exit 1
+fi
+if [ ! -f "$DISC" ]; then
+  printf 'Gran Turismo (USA, Rev 1) SCUS-94194 disc missing at %s.\n' "$DISC" >&2
+  exit 1
+fi
+if [ ! -x "$PROTON" ]; then
+  printf 'Configured GE-Proton missing at %s.\n' "$PROTON" >&2
+  exit 1
+fi
+
+python3 - <<'PY' 2>/dev/null || true
+import glob, os, socket
+sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+xdg = os.environ.get("XDG_RUNTIME_DIR", "/run/user/{{ dg_host_uid }}")
+paths = [f"{xdg}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{xdg}/hypr/*/.socket.sock")
+if paths:
+    s = socket.socket(socket.AF_UNIX)
+    s.connect(paths[0])
+    s.sendall(b'eval hl.dispatch(hl.dsp.focus({ monitor = "{{ dg_gte_main_output }}" }))')
+    s.recv(256)
+    s.close()
+PY
+
+export STEAM_COMPAT_CLIENT_INSTALL_PATH='{{ dg_gte_steam_root }}'
+export STEAM_COMPAT_DATA_PATH='{{ dg_gte_compatdata }}'
+export SteamAppId=0
+export SteamGameId=0
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export PROTON_ENABLE_NVAPI=1
+export DXVK_ENABLE_NVAPI=1
+export PROTON_HIDE_NVIDIA_GPU=0
+export PROTON_USE_XALIA=0
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS="${SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS:-1}"
+export SDL_JOYSTICK_WGI=0
+export SDL_VIDEO_ALLOW_SCREENSAVER=0
+export WINEDLLOVERRIDES="d3dcompiler_47=n,b;windows.gaming.input=d${WINEDLLOVERRIDES:+;$WINEDLLOVERRIDES}"
+
+mkdir -p "$STEAM_COMPAT_DATA_PATH" "$DATA_DIR/saves" "$DATA_DIR/screenshots" "$DATA_DIR/cache"
+cd "$APP_DIR"
+exec "$PROTON" run "$APP_DIR/gtrecomp.exe" \
+  --no-launcher \
+  --data '{{ dg_gte_data_dir_win }}' \
+  --disc '{{ dg_gte_disc_win }}' \
+  "$@"

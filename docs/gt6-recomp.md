@@ -14,7 +14,7 @@ cd ansible && ansible-playbook install-gt6-recomp.yml
 
 | Item | Path / Value |
 | --- | --- |
-| Release | `v20261204-1548` (`GT6_PC_20261204-1548.zip`, SHA256-pinned in `ansible/group_vars/all/gt6_recomp.yml`, staged in `ROMS_FINAL/PC/releases/`) |
+| Release | `v20261207-0004` (`GT6_PC_20261207-0004.zip`, SHA256-pinned in `ansible/group_vars/all/gt6_recomp.yml`, staged in `ROMS_FINAL/PC/releases/`) |
 | Shader compiler | Microsoft's native `d3dcompiler_47.dll` (fxc2 build, SHA256-pinned) installed next to `GT6Recomp.exe` and loaded via `WINEDLLOVERRIDES` — **required**, see *Render backend* below |
 | Owned disc | `ROMS_FINAL/ps3/Gran.Turismo.6.PS3-DUPLEX` (EU `BCES01893`, `GT.VOL` 15.4 GB verified, symlinked read-only as `game/dev_bdvd`) |
 | Updates | Official PKGs `01.02`–`01.22` from `EmuDeck/roms_heavy/ps3-DLC/BCES01893/` plus `01.01` staged in `ROMS_FINAL/PC/releases/gt6-updates/`, extracted into `game/dev_hdd0/game/BCES01893` |
@@ -48,6 +48,16 @@ runtime-HLSL class of fix the sibling hk21x recomps need.
 - `GT6Menu.settings.json` is seeded once (`force: false`, so in-game **F2** menu
   edits survive reruns) with `"MenuFullHd": true` and `"ScreenRealRes": 3`
   (**3840×2160** native 4K internal rendering).
+- **Borderless 4K Fullscreen on `DP-1`:** `PLAY_GT6.bat` opens a `1920×1080`
+  window by default (which also clamps `ld_backbuffer_follow`'s D3D12 swapchain
+  to `1920×1080`); upstream's `GT6 Launcher.exe` enables fullscreen by exporting
+  `GT6_FULLSCREEN=1` and `GT6_MONITOR`. Our launcher focuses
+  `dg_gt6_recomp_main_output` (`DP-1`) via Hyprland IPC and exports
+  `GT6_FULLSCREEN=1` (`dg_gt6_recomp_fullscreen: true`) plus `GT6_MONITOR=2`
+  (`dg_gt6_recomp_monitor: 2`, selecting landscape 4K `DP-1` over portrait
+  `DP-2` at `+0+0`) so the game opens borderless fullscreen at native
+  **3840×2160** from the first frame. Press **`Alt+Enter`** in-game to toggle
+  borderless fullscreen and windowed mode live.
 - The launcher exports all upstream `PLAY_GT6.bat` GPU/audio/PDI acceleration
   flags (`GT6_AA=gpu`, `LD_GPU_AA=1`, `GT6_MOVIE_POST=gpu`, `LD_VTX_SLAB=1`,
   `LD_GPU_VERTEX_PULL=1`, `LD_PSO_PREWARM=1`, `GT6_AUDIO_AVX512=1`,

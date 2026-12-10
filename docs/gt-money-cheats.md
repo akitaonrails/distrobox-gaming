@@ -7,6 +7,7 @@ continuous/pinned writes: credits stay at the cap, purchases never drain.
 | Game | Platform | Mechanism | Amount |
 |---|---|---|---|
 | GT1 (SCUS-94194, v1.1 Greatest Hits) | DuckStation | native `.cht` + game-ini enable | 1,000,000,000 Cr |
+| GT1 Enhanced (`akitaonrails/GT-Enhanced` `0.9.3+16ab866`, SCUS-94194) | GE-Proton (`install_gt_enhanced`) | compiled `[game] credits_floor=99999999` hook in `autosave_tick()` + `card1.mcd` top-up | pinned floor at 99,999,999 Cr |
 | GT2 Simulation v1.2 (SCUS-94488) | DuckStation | native `.cht` + game-ini enable | pinned at 354,615,039 Cr |
 | GT2 PC Port (`UGT2R` `0.5.1`, SCUS-94488 v1.0) | Native Linux (`install_gt2_pc`) | `--save-edit 'credits=99999999'` (`Insert` hotkey) + `slot*.gt2s` top-up + `mods/economy-boost` (`10×` prizes, `90%` off cars & parts) | 99,999,999 Cr + 10× prizes / 90% off |
 | GT3 A-spec (PBPX-95503/8AA991B0) | PCSX2 | NAS pnach cheat + `[Cheats] Enable` | pinned at ~1e12 Cr |
@@ -19,12 +20,22 @@ continuous/pinned writes: credits stay at the cap, purchases never drain.
 | GT6 Recompiled (`Project Grand Tourer Advanced`, BCES01893 1.22) | GE-Proton (`install_gt6_recomp`) | built-in `F2` trainer `CreditsLock: true`, `CreditsLockValue: 50000000` in `GT6Menu.settings.json` | locked at 50,000,000 Cr (1.22 cap) |
 | GT Sport (`RyGT` `gt-sport-2026-10-22`, CUSA03220 1.69) | Wine (`install_rygt`) | reversible `"product\0"` → `"debug\0\0\0"` patch in `GTSport.exe` & `convert/eboot.elf` enabling PDI's native 1.69 Debug Menu | on-demand credits / cars / unlocks in Debug Menu |
 
-## Native Ports & Static Recompilations (GT2, GT3, GT4, GT5, GT6, GT Sport)
+## Native Ports & Static Recompilations (GT1, GT2, GT3, GT4, GT5, GT6, GT Sport)
 
 Every native port and static recompilation has a role-level toggle
 (`dg_*_money_cheat` or `dg_rygt_debug_menu`, defaulting to `true`) that applies
 idempotently and can be reverted cleanly (`*.orig.bak` / mod removal):
 
+- **GT1 Enhanced (`install_gt_enhanced`, `dg_gte_money_cheat`):**
+  1. Wires `[game] credits_floor` into the settled `GTMENU` branch of
+     `autosave_tick()` in `runtime/autosave.cpp` when cross-compiling
+     `gtrecomp.exe` from `akitaonrails/GT-Enhanced`, and sets
+     `credits_floor=99999999` (`0` when disabled) in `data/gtrecomp.ini`,
+     clamping Simulation Mode credits (`0x8009B8F4`) to at least
+     **`99,999,999 Cr`** on new/loaded games and immediately refilling after
+     any dealer, tune-shop, or car-wash purchase.
+  2. Tops up any existing `BASCUS-94194GT` save on `data/saves/card1.mcd`
+     (offset `+4` + GT1 CRC/sum checksum, preserving `card1.mcd.pre-cheat.bak`).
 - **GT2 PC Port (`install_gt2_pc`, `dg_gt2_money_cheat`):**
   1. Passes `--save-edit 'credits=99999999'` to `UGT2R-x86_64.AppImage` so
      pressing **`Insert`** in-game immediately refills credits to `99,999,999 Cr`,

@@ -33,6 +33,7 @@ SOURCE_PINNED = {
     "gaming-sonic2-2013": "source build",
     "pc-outrun-2006": "nightly.link artifact pinned by commit",
     "bros35-ai": "dg_bros35_commit",
+    "gaming-gt-enhanced": "dg_gte_commit",
     "gaming-render96ex": "dg_render96ex_git_ref",
     "gaming-sega-rally-2-native": "dg_sr2n_commit",
 }

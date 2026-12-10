@@ -1,0 +1,99 @@
+---
+# Gran Turismo Enhanced — PS1 Gran Turismo (USA Rev 1, SCUS-94194) static
+# recompilation (akitaonrails/GT-Enhanced fork: high-res 16:9 vector
+# reinterpretation of the original 1997 GT1 UI, cross-compiled reproducibly
+# from source inside the gaming box with MinGW-w64 and run from the host
+# through GE-Proton). See docs/gt-enhanced.md.
+
+dg_gte_revert: false
+
+dg_gte_repo: akitaonrails/GT-Enhanced
+dg_gte_base_version: "0.9.3"
+dg_gte_commit: "16ab8661b2034ce21b4d791e997420fc246bfbb7"
+dg_gte_version: "{{ dg_gte_base_version }}+{{ dg_gte_commit[:7] }}"
+dg_gte_src_url: "https://github.com/{{ dg_gte_repo }}/archive/{{ dg_gte_commit }}.tar.gz"
+dg_gte_src_sha256: "1c6850383178263380c11be6705bd75c671fd9e49a141be9230f78dc0ab66856"
+dg_gte_src_archive: "{{ dg_roms_final_root }}/PC/releases/GT-Enhanced-{{ dg_gte_commit }}.tar.gz"
+
+# Pre-rendered HD sky/hill/logo/part PNGs and H.264 course preview MP4s from
+# the base v0.9.3 portable release zip (unchanged by the 1997 vector UI fork).
+dg_gte_hd_pack_repo: Stormy1701/GT-Enhanced
+dg_gte_hd_pack_tag: "v{{ dg_gte_base_version }}"
+dg_gte_hd_pack_name: "gtrecomp-{{ dg_gte_base_version }}-Windows-x64.zip"
+dg_gte_hd_pack_url: "https://github.com/{{ dg_gte_hd_pack_repo }}/releases/download/{{ dg_gte_hd_pack_tag }}/{{ dg_gte_hd_pack_name }}"
+dg_gte_hd_pack_sha256: "0996d0761e42c5098a19aaa24d4974dcbf7c290f48b1cee93eddc48ecf1c9c60"
+dg_gte_hd_pack_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_gte_hd_pack_name }}"
+
+# Microsoft's native x64 d3dcompiler_47.dll (pinned mozilla/fxc2 build, shared
+# across D3D11/D3D12 recomp roles) for runtime HLSL compilation in render_d3d11.cpp.
+dg_gte_d3dcompiler_url: "https://raw.githubusercontent.com/mozilla/fxc2/807d26f4e4e9e9d0d0d6c1e05493b28eafb20e91/dll/d3dcompiler_47.dll"
+dg_gte_d3dcompiler_sha256: "4432bbd1a390874f3f0a503d45cc48d346abc3a8c0213c289f4b615bf0ee84f3"
+dg_gte_d3dcompiler_staged: "{{ dg_roms_final_root }}/PC/releases/GTE-d3dcompiler_47-x64.dll"
+
+dg_gte_build_packages:
+  - mingw-w64-gcc
+  - mame-tools
+  - cmake
+  - ninja
+  - python
+  - unzip
+  - gsfonts
+
+# User-owned North American Rev 1 / Greatest Hits disc dump (SCUS-94194,
+# Redump 693,668,304 decoded bytes, CRC32 2b3845aa), read directly as .chd or .cue.
+dg_gte_bs: '\'
+dg_gte_disc: "{{ dg_roms_final_root }}/psx/Gran Turismo (USA) (Rev 1).chd"
+dg_gte_disc_win: 'Z:{{ dg_gte_disc | replace("/", dg_gte_bs) }}'
+
+# Install layout: commit-keyed releases/<ver>-<sha> behind a stable current
+# symlink so upgrades preserve persistent data/ (gtrecomp.ini, saves/card1.mcd,
+# screenshots) and mods/ (user .rtz/.zip/PNG texture packs).
+dg_gte_root: "{{ dg_box_home }}/tools/gt-enhanced"
+dg_gte_src_parent: "{{ dg_gte_root }}/src"
+dg_gte_src_dir: "{{ dg_gte_src_parent }}/GT-Enhanced-{{ dg_gte_commit }}"
+dg_gte_release_slug: "{{ dg_gte_base_version }}-{{ dg_gte_commit[:12] }}"
+dg_gte_release_dir: "{{ dg_gte_root }}/releases/{{ dg_gte_release_slug }}"
+dg_gte_current: "{{ dg_gte_root }}/current"
+dg_gte_data_dir: "{{ dg_gte_root }}/data"
+dg_gte_data_dir_win: 'Z:{{ dg_gte_data_dir | replace("/", dg_gte_bs) }}'
+dg_gte_mods_dir: "{{ dg_gte_root }}/mods"
+dg_gte_compatdata: "{{ dg_box_home }}/compatdata/gt-enhanced"
+dg_gte_proton: "{{ ansible_facts.env.HOME }}/.steam/steam/compatibilitytools.d/GE-Proton11-1/proton"
+dg_gte_steam_root: "{{ ansible_facts.env.HOME }}/.steam/steam"
+dg_gte_launcher: "{{ dg_box_home }}/bin/gt-enhanced"
+
+# RTX 5090 4K ceiling + 8BitDo Ultimate 2 controller defaults (seeded once via
+# .dg-gte-settings-v1 so later in-game Options edits survive):
+dg_gte_main_output: DP-1
+dg_gte_render_width: 3840
+dg_gte_render_height: 2160
+dg_gte_window_width: 3840
+dg_gte_window_height: 2160
+dg_gte_fullscreen: 1
+dg_gte_widescreen: 1
+dg_gte_hud: 2
+dg_gte_hud_style: 1
+dg_gte_pgxp: 1
+dg_gte_texture_filter: 1
+dg_gte_full_track: 1
+dg_gte_full_detail_cars: 1
+dg_gte_full_mirror: 1
+dg_gte_hd_sky: 1
+dg_gte_hd_hills: 1
+dg_gte_menu_ssaa: 4
+dg_gte_menu_art: 1
+dg_gte_controller: dualshock
+dg_gte_prompts: xbox
+dg_gte_vibration: 100
+dg_gte_analog_triggers: 1
+dg_gte_trigger_effects: 1
+dg_gte_speed_units: kph
+dg_gte_skip_intro: 0
+
+# Max-credits floor cheat (on by default, matching docs/gt-money-cheats.md):
+# wires `[game] credits_floor` into autosave_tick() during compilation so
+# Simulation Mode credits (0x8009B8F4) never drop below 99,999,999 Cr on new or
+# loaded games (toggled live via gtrecomp.ini without rebuilding), and tops up
+# any existing BASCUS-94194GT save on data/saves/card1.mcd.
+dg_gte_money_cheat: true
+dg_gte_target_credits: 99999999

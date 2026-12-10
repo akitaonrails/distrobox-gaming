@@ -62,6 +62,19 @@ dg_gt6_recomp_steam_root: "{{ ansible_facts.env.HOME }}/.steam/steam"
 dg_gt6_recomp_launcher: "{{ dg_box_home }}/bin/gt6-recomp"
 dg_gt6_recomp_rpcs3_appimage: "{{ dg_box_home }}/tools/rpcs3/rpcs3.AppImage"
 
+# Borderless 4K fullscreen baseline on DP-1:
+# - Focuses DP-1 in Hyprland before GE-Proton starts.
+# - Sets GT6_MONITOR=2 (1-based XWayland display index: 1 = portrait DP-2 at
+#   +0+0, 2 = landscape 4K 240 Hz DP-1 at +2160+0; 0 = primary) so CreateWindow
+#   and full_enter() land on DP-1 instead of Wine's +0+0 primary display.
+# - Sets GT6_FULLSCREEN=1 (upstream GT6 Launcher's "Start in full screen"
+#   switch) so the window opens borderless fullscreen and ld_backbuffer_follow
+#   sizes the D3D12 swapchain to 3840x2160 (matching ScreenRealRes: 3) instead
+#   of downscaling into a 1920x1080 window. Alt+Enter toggles live in-game.
+dg_gt6_recomp_main_output: DP-1
+dg_gt6_recomp_fullscreen: true
+dg_gt6_recomp_monitor: 2
+
 # Built-in F2 trainer Credits Lock (on by default, matching docs/gt-money-cheats.md):
 # locks credits at GT6 1.22's 50,000,000 Cr ceiling so car/part purchases never drain.
 dg_gt6_recomp_money_cheat: true

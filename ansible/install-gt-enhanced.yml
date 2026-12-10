@@ -1,0 +1,7 @@
+---
+- name: Install Gran Turismo Enhanced (PS1 static recompilation, 4K + Max Credits)
+  hosts: localhost
+  connection: local
+  roles:
+    - role: install_gt_enhanced
+      tags: [gt_enhanced]

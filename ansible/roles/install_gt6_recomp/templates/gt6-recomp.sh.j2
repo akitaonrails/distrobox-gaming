@@ -22,13 +22,30 @@ if [ ! -x "$PROTON" ]; then
   exit 1
 fi
 
+python3 - <<'PY' 2>/dev/null || true
+import glob, os, socket
+sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+xdg = os.environ.get("XDG_RUNTIME_DIR", "/run/user/{{ dg_host_uid }}")
+paths = [f"{xdg}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{xdg}/hypr/*/.socket.sock")
+if paths:
+    s = socket.socket(socket.AF_UNIX)
+    s.connect(paths[0])
+    s.sendall(b'eval hl.dispatch(hl.dsp.focus({ monitor = "{{ dg_gt6_recomp_main_output }}" }))')
+    s.recv(256)
+    s.close()
+PY
+
 export STEAM_COMPAT_CLIENT_INSTALL_PATH="{{ dg_gt6_recomp_steam_root }}"
 export STEAM_COMPAT_DATA_PATH="{{ dg_gt6_recomp_compatdata }}"
 export SteamAppId=0
 export SteamGameId=0
-export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/nvidia_icd.json}"
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
 export __NV_PRIME_RENDER_OFFLOAD=1
 export __GLX_VENDOR_LIBRARY_NAME=nvidia
+
+# Borderless 4K fullscreen on DP-1 (Alt+Enter toggles live in-game).
+export GT6_FULLSCREEN="${GT6_FULLSCREEN:-{{ '1' if (dg_gt6_recomp_fullscreen | bool) else '0' }}}"
+export GT6_MONITOR="${GT6_MONITOR:-{{ dg_gt6_recomp_monitor }}}"
 
 # Render fix: load Microsoft's native d3dcompiler_47 (shipped next to the exe)
 # instead of GE-Proton's builtin, whose vkd3d-shader HLSL compiler rejects the

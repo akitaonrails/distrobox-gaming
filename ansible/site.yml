@@ -49,6 +49,7 @@
     - { role: install_gt4_recomp,              tags: [gt4_recomp, never] }
     - { role: install_gt5_recomp,              tags: [gt5_recomp, never] }
     - { role: install_gt6_recomp,              tags: [gt6_recomp, never] }
+    - { role: install_gt_enhanced,             tags: [gt_enhanced, never] }
     - { role: install_mickey_donald,           tags: [mickey_donald, never] }
     - { role: install_twine,                   tags: [twine, never] }
     - { role: install_azimuth,                 tags: [azimuth, never] }

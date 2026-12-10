@@ -1,0 +1,512 @@
+---
+# Gran Turismo Enhanced — PS1 Gran Turismo (USA Rev 1, SCUS-94194) static
+# recompilation from akitaonrails/GT-Enhanced (1997 GT1 vector UI redesign).
+# Stages the pinned fork source tarball, base v0.9.3 HD asset pack, and native
+# d3dcompiler_47.dll in ROMS_FINAL/PC/releases/; lifts the owned SCUS-94194
+# .chd/.cue via tools/setup.py and cross-compiles gtrecomp.exe with MinGW-w64
+# inside the gaming box (with a runtime `[game] credits_floor` hook in
+# autosave.cpp and bundled Nimbus Sans bold/bold-italic OTF UI fonts); links
+# persistent mods/ and data/ across upgrades; runs `gtrecomp.exe --prepare`
+# headlessly under GE-Proton; seeds maxed 4K + 8BitDo Ultimate 2 settings in
+# gtrecomp.ini; and publishes the host launcher and OGM desktop entry.
+
+- name: Revert Gran Turismo Enhanced when requested
+  when: dg_gte_revert | bool
+  block:
+    - name: Remove GT Enhanced launcher, desktop entry, prefix, and install tree (registered saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        dg_revert_paths:
+          - "{{ dg_gte_launcher }}"
+          - "{{ dg_gte_root }}"
+          - "{{ dg_gte_compatdata }}"
+          - "{{ dg_desktop_render_dir }}/gaming-gt-enhanced.desktop"
+
+    - name: Refresh host launchers after removing GT Enhanced
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      changed_when: true
+
+- name: Install Gran Turismo Enhanced
+  when: not (dg_gte_revert | bool)
+  block:
+    - name: Check for a running GT Enhanced session
+      ansible.builtin.command: pgrep -f 'gtrecomp\.exe'
+      register: _gte_running
+      failed_when: false
+      changed_when: false
+
+    - name: Require GT Enhanced to be closed before install
+      ansible.builtin.assert:
+        that: _gte_running.rc == 1
+        fail_msg: "Close Gran Turismo Enhanced before re-running the installer."
+
+    - name: Verify configured GE-Proton binary exists on the host
+      ansible.builtin.stat:
+        path: "{{ dg_gte_proton }}"
+      register: _gte_proton
+
+    - name: Require GE-Proton on the host
+      ansible.builtin.assert:
+        that: _gte_proton.stat.executable | default(false)
+        fail_msg: >-
+          Gran Turismo Enhanced requires GE-Proton at dg_gte_proton
+          ({{ dg_gte_proton }}); override dg_gte_proton in host_vars/localhost.yml
+          if another Proton version is installed.
+        quiet: true
+
+    - name: Check the owned Gran Turismo (USA, Rev 1) SCUS-94194 disc image
+      ansible.builtin.stat:
+        path: "{{ dg_gte_disc }}"
+      register: _gte_disc
+
+    - name: Require the owned Gran Turismo (USA, Rev 1) SCUS-94194 disc image
+      ansible.builtin.assert:
+        that: _gte_disc.stat.isreg | default(false)
+        fail_msg: >-
+          Gran Turismo Enhanced needs the North American Rev 1 disc image
+          (SCUS-94194, .chd or .cue/.bin) at dg_gte_disc ({{ dg_gte_disc }}).
+          See docs/gt-enhanced.md.
+        quiet: true
+
+    - name: Ensure MinGW-w64, chdman, CMake/Ninja, and Nimbus Sans fonts exist in the gaming box
+      ansible.builtin.command:
+        chdir: "{{ dg_box_home }}"
+        argv: "{{ ['distrobox-enter', '-T', '-n', dg_box_name, '--', 'sudo', 'pacman', '-S', '--noconfirm', '--needed'] + dg_gte_build_packages }}"
+      register: _gte_pkgs
+      changed_when: "'installing' in _gte_pkgs.stdout"
+
+    - name: Create Gran Turismo Enhanced directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_roms_final_root }}/PC/releases"
+        - "{{ dg_gte_root }}"
+        - "{{ dg_gte_src_parent }}"
+        - "{{ dg_gte_root }}/releases"
+        - "{{ dg_gte_release_dir }}"
+        - "{{ dg_gte_data_dir }}"
+        - "{{ dg_gte_data_dir }}/saves"
+        - "{{ dg_gte_data_dir }}/screenshots"
+        - "{{ dg_gte_data_dir }}/cache"
+        - "{{ dg_gte_mods_dir }}"
+        - "{{ dg_gte_compatdata }}"
+        - "{{ dg_box_home }}/bin"
+
+    - name: Stage the pinned akitaonrails/GT-Enhanced fork tarball in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_gte_src_url }}"
+        dest: "{{ dg_gte_src_archive }}"
+        checksum: "sha256:{{ dg_gte_src_sha256 }}"
+        mode: "0644"
+
+    - name: Stage the pinned base v0.9.3 HD artwork archive in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_gte_hd_pack_url }}"
+        dest: "{{ dg_gte_hd_pack_archive }}"
+        checksum: "sha256:{{ dg_gte_hd_pack_sha256 }}"
+        mode: "0644"
+
+    - name: Stage Microsoft's native x64 d3dcompiler_47.dll in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_gte_d3dcompiler_url }}"
+        dest: "{{ dg_gte_d3dcompiler_staged }}"
+        checksum: "sha256:{{ dg_gte_d3dcompiler_sha256 }}"
+        mode: "0644"
+
+    - name: Extract the pinned akitaonrails/GT-Enhanced source tree
+      ansible.builtin.unarchive:
+        src: "{{ dg_gte_src_archive }}"
+        dest: "{{ dg_gte_src_parent }}"
+        remote_src: true
+        creates: "{{ dg_gte_src_dir }}/CMakeLists.txt"
+
+    - name: Wire configurable `[game] credits_floor` hook into runtime/autosave.cpp
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import sys
+            p = sys.argv[1]
+            txt = open(p, "r", encoding="utf-8").read()
+            marker = "/* dg_gte_credits_floor */"
+            if marker in txt:
+                sys.exit(0)
+            decl_needle = "bool mc_host_busy();"
+            hook_needle = "    if (e->garage_offset && g_gtmenu_form != 1) { stable = 0; return; }\n"
+            if decl_needle not in txt or hook_needle not in txt:
+                raise SystemExit("Expected autosave.cpp anchors not found")
+            txt = txt.replace(
+                decl_needle,
+                "int config_int(const char* key, int def);\n" + decl_needle,
+                1,
+            )
+            hook_code = (
+                hook_needle
+                + "    " + marker + "\n"
+                + "    if (e->garage_offset && g_gtmenu_form == 1) {\n"
+                + "        int floor_cr = config_int(\"game.credits_floor\", 0);\n"
+                + "        if (floor_cr > 0 && mem_r32(e->block + 4) < (uint32_t)floor_cr)\n"
+                + "            mem_w32(e->block + 4, (uint32_t)floor_cr);\n"
+                + "    }\n"
+            )
+            txt = txt.replace(hook_needle, hook_code, 1)
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(txt)
+            print("CHANGED")
+          - "{{ dg_gte_src_dir }}/runtime/autosave.cpp"
+      register: _gte_src_patch
+      changed_when: "'CHANGED' in _gte_src_patch.stdout"
+
+    - name: Lift SCUS-94194 executables and cross-compile gtrecomp.exe from akitaonrails/GT-Enhanced
+      ansible.builtin.shell:
+        chdir: "{{ dg_box_home }}"
+        creates: "{{ dg_gte_release_dir }}/.dg-built-{{ dg_gte_commit[:12] }}"
+        cmd: |
+          set -eu
+          exec distrobox-enter -T -n {{ dg_box_name | quote }} -- sh -eu -c '
+            SRC="$1"
+            DISC="$2"
+            REL="$3"
+            HDPACK="$4"
+            STAMP="$5"
+            TMP_CUE=""
+            cleanup() {
+              if [ -n "$TMP_CUE" ] && [ -d "$TMP_CUE" ]; then
+                rm -rf "$TMP_CUE"
+              fi
+              rm -rf "$SRC/build"
+            }
+            trap cleanup EXIT
+
+            case "$DISC" in
+              *.chd|*.CHD)
+                TMP_CUE="$(mktemp -d "$REL/.tmp-cue.XXXXXX")"
+                chdman extractcd -f -i "$DISC" -o "$TMP_CUE/disc.cue" -ob "$TMP_CUE/disc.bin" >/dev/null
+                CUE_PATH="$TMP_CUE/disc.cue"
+                ;;
+              *)
+                CUE_PATH="$DISC"
+                ;;
+            esac
+
+            python3 -I "$SRC/tools/setup.py" "$CUE_PATH"
+            if [ -n "$TMP_CUE" ] && [ -d "$TMP_CUE" ]; then
+              rm -rf "$TMP_CUE"
+              TMP_CUE=""
+            fi
+
+            cmake -G Ninja -S "$SRC" -B "$SRC/build/release" \
+              -DCMAKE_SYSTEM_NAME=Windows \
+              -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc \
+              -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++ \
+              -DCMAKE_RC_COMPILER=x86_64-w64-mingw32-windres \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DGT_VERSION_SUFFIX="" \
+              -DGT_DEV_TOOLS=OFF \
+              -DGT_HEADLESS_ONLY=OFF \
+              -DGT_GEN_DIR="$SRC/build/gen"
+            ninja -C "$SRC/build/release" gtrecomp
+
+            install -m 0755 "$SRC/build/release/gtrecomp.exe" "$REL/gtrecomp.exe"
+            install -m 0644 "$SRC/recomplauncher.json" "$REL/recomplauncher.json"
+            printf "%s\r\n" "GT Enhanced keeps its mods in the mods folder beside gtrecomp.exe." > "$REL/portable.txt"
+            unzip -qo "$HDPACK" "hd/*" "mods/README.txt" -d "$REL"
+            install -m 0644 /usr/share/fonts/gsfonts/NimbusSans-Bold.otf "$REL/hd/ui_font_bold.otf"
+            install -m 0644 /usr/share/fonts/gsfonts/NimbusSans-BoldItalic.otf "$REL/hd/ui_font_italic.otf"
+            touch "$STAMP"
+          ' sh \
+            {{ dg_gte_src_dir | quote }} \
+            {{ dg_gte_disc | quote }} \
+            {{ dg_gte_release_dir | quote }} \
+            {{ dg_gte_hd_pack_archive | quote }} \
+            {{ (dg_gte_release_dir ~ '/.dg-built-' ~ dg_gte_commit[:12]) | quote }}
+
+    - name: Install native d3dcompiler_47.dll next to gtrecomp.exe
+      ansible.builtin.copy:
+        src: "{{ dg_gte_d3dcompiler_staged }}"
+        dest: "{{ dg_gte_release_dir }}/d3dcompiler_47.dll"
+        remote_src: true
+        mode: "0644"
+
+    - name: Check whether bundled mods/ in the release dir is still a directory
+      ansible.builtin.stat:
+        path: "{{ dg_gte_release_dir }}/mods"
+      register: _gte_rel_mods
+
+    - name: Seed persistent mods/README.txt before linking persistent mods/
+      ansible.builtin.copy:
+        src: "{{ dg_gte_release_dir }}/mods/README.txt"
+        dest: "{{ dg_gte_mods_dir }}/README.txt"
+        remote_src: true
+        force: false
+        mode: "0644"
+      when:
+        - _gte_rel_mods.stat.isdir | default(false)
+        - not (_gte_rel_mods.stat.islnk | default(false))
+
+    - name: Remove bundled mods/ directory before linking persistent mods/
+      ansible.builtin.file:
+        path: "{{ dg_gte_release_dir }}/mods"
+        state: absent
+      when:
+        - _gte_rel_mods.stat.isdir | default(false)
+        - not (_gte_rel_mods.stat.islnk | default(false))
+
+    - name: Link persistent mods/ and point current symlink at active fork build
+      ansible.builtin.file:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        state: link
+        force: true
+      loop:
+        - { src: "{{ dg_gte_mods_dir }}", dest: "{{ dg_gte_release_dir }}/mods" }
+        - { src: "{{ dg_gte_release_dir }}", dest: "{{ dg_gte_current }}" }
+
+    - name: Find superseded GT Enhanced release and source directories
+      ansible.builtin.find:
+        paths:
+          - "{{ dg_gte_root }}/releases"
+          - "{{ dg_gte_src_parent }}"
+        file_type: directory
+        depth: 1
+      register: _gte_old_dirs
+
+    - name: Remove superseded GT Enhanced release and source directories
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _gte_old_dirs.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path not in [dg_gte_release_dir, dg_gte_src_dir]
+
+    - name: Seed 4K fullscreen, HD presentation, and 8BitDo controller defaults once
+      ansible.builtin.stat:
+        path: "{{ dg_gte_data_dir }}/.dg-gte-settings-v1"
+      register: _gte_settings_seeded
+
+    - name: Write initial maxed 4K and controller defaults to gtrecomp.ini
+      community.general.ini_file:
+        path: "{{ dg_gte_data_dir }}/gtrecomp.ini"
+        section: "{{ item.section }}"
+        option: "{{ item.option }}"
+        value: "{{ item.value }}"
+        no_extra_spaces: true
+        mode: "0644"
+      loop:
+        - { section: game, option: arcade_extra_courses, value: "1" }
+        - { section: game, option: autosave, value: "1" }
+        - { section: game, option: smart_ai, value: "1" }
+        - { section: game, option: unlock_all, value: "1" }
+        - { section: game, option: stable_braking, value: "1" }
+        - { section: game, option: interior_view, value: "1" }
+        - { section: game, option: restart_option, value: "1" }
+        - { section: game, option: original_game, value: "0" }
+        - { section: game, option: skip_intro, value: "{{ dg_gte_skip_intro }}" }
+        - { section: game, option: speed_units, value: "{{ dg_gte_speed_units }}" }
+        - { section: video, option: render_width, value: "{{ dg_gte_render_width }}" }
+        - { section: video, option: render_height, value: "{{ dg_gte_render_height }}" }
+        - { section: video, option: window_width, value: "{{ dg_gte_window_width }}" }
+        - { section: video, option: window_height, value: "{{ dg_gte_window_height }}" }
+        - { section: video, option: fullscreen, value: "{{ dg_gte_fullscreen }}" }
+        - { section: video, option: widescreen, value: "{{ dg_gte_widescreen }}" }
+        - { section: video, option: hud, value: "{{ dg_gte_hud }}" }
+        - { section: video, option: hud_style, value: "{{ dg_gte_hud_style }}" }
+        - { section: video, option: pgxp, value: "{{ dg_gte_pgxp }}" }
+        - { section: video, option: texture_filter, value: "{{ dg_gte_texture_filter }}" }
+        - { section: video, option: full_track, value: "{{ dg_gte_full_track }}" }
+        - { section: video, option: full_detail_cars, value: "{{ dg_gte_full_detail_cars }}" }
+        - { section: video, option: full_mirror, value: "{{ dg_gte_full_mirror }}" }
+        - { section: video, option: hd_sky, value: "{{ dg_gte_hd_sky }}" }
+        - { section: video, option: hd_hills, value: "{{ dg_gte_hd_hills }}" }
+        - { section: video, option: menu_ssaa, value: "{{ dg_gte_menu_ssaa }}" }
+        - { section: video, option: menu_art, value: "{{ dg_gte_menu_art }}" }
+        - { section: input, option: controller, value: "{{ dg_gte_controller }}" }
+        - { section: input, option: prompts, value: "{{ dg_gte_prompts }}" }
+        - { section: input, option: vibration, value: "{{ dg_gte_vibration }}" }
+        - { section: input, option: analog_triggers, value: "{{ dg_gte_analog_triggers }}" }
+        - { section: input, option: trigger_effects, value: "{{ dg_gte_trigger_effects }}" }
+      when: not _gte_settings_seeded.stat.exists
+
+    - name: Record first-run GT Enhanced settings seed
+      ansible.builtin.file:
+        path: "{{ dg_gte_data_dir }}/.dg-gte-settings-v1"
+        state: touch
+        mode: "0644"
+      when: not _gte_settings_seeded.stat.exists
+
+    - name: Enforce Ansible-owned disc path, credits floor, and self-updater off in gtrecomp.ini
+      community.general.ini_file:
+        path: "{{ dg_gte_data_dir }}/gtrecomp.ini"
+        section: "{{ item.section }}"
+        option: "{{ item.option }}"
+        value: "{{ item.value }}"
+        no_extra_spaces: true
+        mode: "0644"
+      loop:
+        - { section: game, option: disc, value: "{{ dg_gte_disc_win }}" }
+        - { section: game, option: credits_floor, value: "{{ dg_gte_target_credits if (dg_gte_money_cheat | bool) else 0 }}" }
+        - { section: update, option: check, value: "0" }
+
+    - name: Verify SCUS-94194 disc and initialize data folder via gtrecomp --prepare
+      ansible.builtin.shell:
+        chdir: "{{ dg_gte_current }}"
+        creates: "{{ dg_gte_data_dir }}/cache/prepared.txt"
+        cmd: |
+          set -eu
+          export STEAM_COMPAT_CLIENT_INSTALL_PATH={{ dg_gte_steam_root | quote }}
+          export STEAM_COMPAT_DATA_PATH={{ dg_gte_compatdata | quote }}
+          export SteamAppId=0
+          export SteamGameId=0
+          export WINEDLLOVERRIDES="d3dcompiler_47=n,b;windows.gaming.input=d"
+          rc=0
+          {{ dg_gte_proton | quote }} run {{ (dg_gte_current ~ '/gtrecomp.exe') | quote }} \
+            --prepare \
+            --data {{ dg_gte_data_dir_win | quote }} \
+            --disc {{ dg_gte_disc_win | quote }} || rc=$?
+          python3 - "$STEAM_COMPAT_DATA_PATH" <<'PY'
+          import glob, os, signal, sys, time
+          target = f"STEAM_COMPAT_DATA_PATH={sys.argv[1]}".encode()
+          def matching_pids():
+              out = []
+              for env_p in glob.glob("/proc/[0-9]*/environ"):
+                  try:
+                      pid = int(env_p.split("/")[2])
+                      if pid == os.getpid():
+                          continue
+                      raw = open(env_p, "rb").read()
+                      if target in raw.split(b"\0"):
+                          out.append(pid)
+                  except OSError:
+                      pass
+              return out
+          for sig in (signal.SIGTERM, signal.SIGKILL):
+              pids = matching_pids()
+              if not pids:
+                  break
+              for pid in pids:
+                  try:
+                      os.kill(pid, sig)
+                  except OSError:
+                      pass
+              for _ in range(30):
+                  if not matching_pids():
+                      break
+                  time.sleep(0.1)
+          PY
+          exit "$rc"
+
+    - name: Top up existing BASCUS-94194GT save on card1.mcd when money cheat is enabled
+      when: dg_gte_money_cheat | bool
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import os, shutil, struct, sys
+
+            mcd_path = sys.argv[1]
+            target_cr = int(sys.argv[2])
+            if not os.path.exists(mcd_path):
+                sys.exit(0)
+            img = bytearray(open(mcd_path, "rb").read())
+            if len(img) != 16 * 8192 or img[:2] != b"MC":
+                sys.exit(0)
+
+            first = -1
+            for b in range(1, 16):
+                fr = img[b * 128 : (b + 1) * 128]
+                st = struct.unpack_from("<I", fr, 0)[0]
+                nm = fr[10:30].split(b"\0", 1)[0].decode("ascii", "ignore")
+                if st == 0x51 and nm == "BASCUS-94194GT":
+                    first = b
+                    break
+            if first < 0:
+                sys.exit(0)
+
+            chain = []
+            cur = first
+            while 1 <= cur < 16 and len(chain) < 15:
+                chain.append(cur)
+                nxt = struct.unpack_from("<H", img, cur * 128 + 8)[0]
+                if nxt == 0xFFFF:
+                    break
+                cur = nxt + 1
+
+            raw = bytearray()
+            for b in chain:
+                raw += img[b * 8192 : (b + 1) * 8192]
+            if len(raw) < 512 + 27560 or raw[:2] != b"SC":
+                sys.exit(0)
+
+            blk = bytearray(raw[512 : 512 + 27560])
+            def gt1_checksum(buf):
+                s = 0xAAAA
+                crc = 14192
+                for byte in buf:
+                    s = (s + byte) & 0xFFFFFFFF
+                    s ^= (byte << 8)
+                    bval = byte
+                    for _ in range(8):
+                        crc <<= 1
+                        if crc & 0x10000:
+                            crc ^= 0x11021
+                        crc |= (bval >> 7) & 1
+                        bval = (bval << 1) & 0xFF
+                return ((crc & 0xFFFF) | ((s & 0xFFFF) << 16)) & 0xFFFFFFFF
+
+            had_sum = struct.unpack_from("<I", blk, 27556)[0]
+            if gt1_checksum(blk[:27556]) != had_sum:
+                sys.exit(0)
+
+            cur_cr = struct.unpack_from("<I", blk, 4)[0]
+            if cur_cr >= target_cr:
+                sys.exit(0)
+
+            bak = mcd_path + ".pre-cheat.bak"
+            if not os.path.exists(bak):
+                shutil.copy2(mcd_path, bak)
+
+            struct.pack_into("<I", blk, 4, target_cr)
+            struct.pack_into("<I", blk, 27556, gt1_checksum(blk[:27556]))
+            raw[512 : 512 + 27560] = blk
+            for idx, b in enumerate(chain):
+                img[b * 8192 : (b + 1) * 8192] = raw[idx * 8192 : (idx + 1) * 8192]
+            with open(mcd_path, "wb") as f:
+                f.write(img)
+            print("CHANGED")
+          - "{{ dg_gte_data_dir }}/saves/card1.mcd"
+          - "{{ dg_gte_target_credits }}"
+      register: _gte_mcd
+      changed_when: "'CHANGED' in _gte_mcd.stdout"
+
+    - name: Install GT Enhanced host launcher script
+      ansible.builtin.template:
+        src: gt-enhanced.sh.j2
+        dest: "{{ dg_gte_launcher }}"
+        mode: "0755"
+
+    - name: Render GT Enhanced desktop entry
+      ansible.builtin.template:
+        src: gt-enhanced.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-gt-enhanced.desktop"
+        mode: "0644"
+
+    - name: Publish GT Enhanced host desktop entry
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _gte_host_launchers
+      changed_when: >-
+        'installed ' in _gte_host_launchers.stdout or
+        'removed stale ' in _gte_host_launchers.stdout

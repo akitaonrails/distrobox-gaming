@@ -913,6 +913,12 @@ dg_ogm_games:
     category: recomp
     sgdb_query: "Gran Turismo 5"
     github: "{{ dg_gt5_recomp_repo }}"
+  - desktop_id: gaming-gt-enhanced
+    id: gt-enhanced
+    name: "Gran Turismo Enhanced"
+    category: recomp
+    sgdb_query: "Gran Turismo"
+    github: "{{ dg_gte_repo }}"
   # Wanszai arcade-to-PC wrappers under Wine (ridge_racer.yml / sega_rally.yml
   # / model1.yml).
   - desktop_id: ridge-racer

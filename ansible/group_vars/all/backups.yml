@@ -372,3 +372,8 @@ dg_save_sets:
                                         "tools/gt5-recomp/current/GT5/hdd0/game/{{ dg_gt5_recomp_title_id }}/USRDIR/pace",
                                         "tools/gt5-recomp/current/GT5/hdd0/game/{{ dg_gt5_recomp_title_id }}/USRDIR/grim2",
                                         "file:tools/gt5-recomp/current/GT5/settings.bat"] }
+  # Gran Turismo Enhanced (PS1 SCUS-94194 static recompilation under GE-Proton):
+  # memory card saves (card1.mcd + Custom Race / extra-course files) and
+  # gtrecomp.ini, excluding cache/, screenshots/, HD assets, and Proton prefix.
+  - { name: gt-enhanced,          src: ["tools/gt-enhanced/data/saves",
+                                        "file:tools/gt-enhanced/data/gtrecomp.ini"] }

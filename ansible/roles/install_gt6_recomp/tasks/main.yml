@@ -239,13 +239,16 @@
     src: gt6-recomp.sh.j2
     dest: "{{ dg_gt6_recomp_launcher }}"
     mode: "0755"
+  tags: [gt6_launcher]
 
 - name: Render the GT6 Recomp desktop entry
   ansible.builtin.template:
     src: gt6-recomp.desktop.j2
     dest: "{{ dg_desktop_render_dir }}/gt6-recomp.desktop"
     mode: "0644"
+  tags: [gt6_launcher]
 
 - name: Publish the GT6 Recomp desktop entry
   ansible.builtin.command: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
   changed_when: false
+  tags: [gt6_launcher]

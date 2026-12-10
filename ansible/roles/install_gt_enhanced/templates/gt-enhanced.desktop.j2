@@ -1,0 +1,12 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context %}
+[Desktop Entry]
+Type=Application
+Name=Gran Turismo Enhanced
+GenericName=Racing Game
+Comment=Gran Turismo (PS1 SCUS-94194) static recompilation — 4K widescreen, PGXP, HD HUD & menus
+Exec={{ dg_gte_launcher }}
+Icon=applications-games
+Terminal=false
+Categories=Game;SportsGame;
+StartupWMClass=gtrecomp.exe
+{{ ogm_metadata('gaming-gt-enhanced') -}}
