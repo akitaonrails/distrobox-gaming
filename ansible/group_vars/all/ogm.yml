@@ -513,11 +513,6 @@ dg_ogm_games:
     category: port
     sgdb_query: "Dead or Alive 2 Ultimate"
     github: "{{ dg_doa2u_repo }}"
-  - desktop_id: gaming-kyty-gt7
-    id: kyty-gt7
-    category: port
-    sgdb_query: "Gran Turismo 7"
-    github: "{{ dg_kyty_repo }}"
   - desktop_id: gaming-gravity-rush
     id: gravity-rush
     category: wine

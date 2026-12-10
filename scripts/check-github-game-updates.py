@@ -71,7 +71,6 @@ PIN_VARS = {
     "gaming-gravity-rush": ("gravity_rush.yml", "dg_gr_version"),
     "gaming-gt2-pc-port": ("gt2_pc.yml", "dg_gt2_version"),
     "gaming-gt3-pc-enhanced": ("gt3_pc_enhanced.yml", "dg_gt3pc_version"),
-    "gaming-kyty-gt7": ("kyty_gt7.yml", "dg_kyty_version"),
     "gaming-sotc-pc": ("sotc_pc.yml", "dg_sotc_version"),
     "gaming-sotn-recomp": ("sotn_recomp.yml", "dg_sotn_recomp_version"),
     "gaming-gdiffuser": ("gdiffuser.yml", "dg_gdiffuser_version"),

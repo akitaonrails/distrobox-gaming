@@ -58,6 +58,7 @@ dg_save_sets:
   - { name: supermodel-nvram,     src: ["tools/supermodel/NVRAM", "tools/supermodel/Saves"] }
   - { name: dolphin-gba-saves,    src: ".local/share/dolphin-emu/GBA/Saves" }
   - { name: rpcs3-savedata,       src: ".config/rpcs3/dev_hdd0/savedata" }
+  # KytyPS5-GT7 parked 2026-12-10 (docs/kyty-gt7.md); keep existing PPSA01317 save backed up.
   - { name: kytyps5-savedata,     src: "tools/kytyps5/user/_SaveData" }
   - { name: code-veronica-recomp, src: "tools/code-veronica-recomp/user/gamedata" }
   - { name: eden-system-save,     src: ".local/share/eden/nand/system/save" }

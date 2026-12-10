@@ -1,96 +1,70 @@
-# Gran Turismo 7 via KytyPS5-GT7
+# Gran Turismo 7 — KytyPS5-GT7 (parked)
 
 [usa-ratt/KytyPS5-GT7](https://github.com/usa-ratt/KytyPS5-GT7) (the
 `gt7-eqaa` branch of KytyPS5) is a PS5 **emulator** with a native Linux x86_64
-build, tuned specifically for Gran Turismo 7 (PPSA01317, version **01.710** —
-the exact version our dump is). Managed by `install_kyty_gt7` /
-`install-kyty-gt7.yml`; runs inside the gaming distrobox on the RTX 5090, no
-Wine. Release cadence is roughly daily — the GitHub sweep bumps the pin often.
-The current pinned build is
-[KytyPS5-2026-10-28-f908636](https://github.com/usa-ratt/KytyPS5-GT7/releases/tag/KytyPS5-2026-10-28-f908636).
-It includes the prior GT Sophy custom-race crash fix and moves GPU buffer
-cleanup off the graphics thread. The previous October 27 release remains
-installed for rollback. The new release tarball is staged in
-`ROMS_FINAL/PC/releases/` and checked against its GitHub SHA256 digest.
+build tuned for **Gran Turismo 7** (`PPSA01317`, version **01.710**).
 
-## Game data (one-time extraction, already done)
+**Status on this box: parked (2026-12-10), uninstalled.** The emulator boots
+`PPSA01317` v01.710 at 4K on the RTX 5090, but upstream paused active
+development on **2026-10-30**
+([Issue #41](https://github.com/usa-ratt/KytyPS5-GT7/issues/41)) with race frame
+rates still around **27–28 FPS** (22–40 FPS range against 11 AI cars in
+performance mode). Mainline [KytyPS5/KytyPS5](https://github.com/KytyPS5/KytyPS5)
+has not merged the `gt7-eqaa` performance stack (~10–15 FPS in time trials as of
+December 2026), and Windows-only forks such as `Tohi-GT7` only layer external
+Windows Graphics Capture (Magpie) 2× frame interpolation over the same ~25–30
+FPS base simulation rate. The runtime, caches, launcher, desktop/OGM entry, and
+staged release archive were removed; the owned FPKG and existing `PPSA01317`
+save data remain intact for when a PS5 emulator reaches 60 FPS.
 
-KytyPS5 loads a **game folder** (`eboot.bin`, `sce_module`, …) or a ZArchive —
-it cannot read a PKG. The library's 134 GB
-`ROMS_FINAL/ps5/Gran.Turismo.7.PS5-PPSA01317[FPKG]/UP9000-PPSA01317_00-GRANTURISMO70000.pkg`
-is an FIH-format backport FPKG (magic `\x7FFIH`, unencrypted filesystem,
-`01.710.000`) — extractable with
-[pkg-to-anyps5](https://github.com/awake-devel/pkg-to-anyps5) v0.2.5
-(`~/tools/pkg-to-anyps5` in the box):
+## Preserved assets & save data
 
-```sh
-pkg-to-anyps5 <pkg> <out> --jobs 16 --verbose   # ~30-60 min for 282 GiB / 95,387 files
-```
+- **Canonical owned FPKG:**
+  `{{ dg_roms_final_root }}/ps5/Gran.Turismo.7.PS5-PPSA01317[FPKG]/UP9000-PPSA01317_00-GRANTURISMO70000.pkg`
+  (`126 GiB`, FIH-format backport FPKG, magic `\x7FFIH`, unencrypted filesystem,
+  `01.710.000`), plus the extracted `gt7-kyty/` folder beside it.
+- **Preserved save data:**
+  `{{ dg_box_home }}/tools/kytyps5/user/_SaveData` (`PPSA01317/sce_sdmemory/1000`),
+  kept by `revert_guard` and still registered under `kytyps5-savedata` in
+  `ansible/group_vars/all/backups.yml`.
 
-The Kyty game folder is then assembled from the two output halves (executables
-are unwrapped to ELF in `source/`, everything else is in `app0/`):
+## Reference notes for future revival
 
-```sh
-gt7-kyty/            # = dg_kyty_game_dir
-  eboot.bin          # from extracted/source/eboot.bin (plain ELF — Kyty accepts it)
-  sce_module/*.prx   # from extracted/source/sce_module/
-  …                  # moved from extracted/app0/
-```
+Last tested build and profile before parking:
 
-The original FPKG stays as the canonical source; `backport (4.xx to 11.xx)/`
-and `_SHA256/` beside it are console-install artifacts.
+- **Release:**
+  [`KytyPS5-2026-10-28-f908636`](https://github.com/usa-ratt/KytyPS5-GT7/releases/tag/KytyPS5-2026-10-28-f908636)
+  (`KytyPS5-2026-10-28-f908636-Linux-x86_64.tar.gz`,
+  `sha256: 6f99b5050204371244ba1561aba7d6eadc51d91033a925fa4f15df1fbacd86a3`).
+- **One-time FPKG extraction (if re-extracting from `.pkg`):**
+  KytyPS5 loads a **game folder** (`eboot.bin`, `sce_module`, …) or ZArchive,
+  not an FPKG. Extract with
+  [pkg-to-anyps5](https://github.com/awake-devel/pkg-to-anyps5) v0.2.5
+  (`~/tools/pkg-to-anyps5` in the box):
 
-## Run
+  ```sh
+  pkg-to-anyps5 <pkg> <out> --jobs 16 --verbose   # ~30-60 min for 95,387 files
+  ```
 
-Walker entry: **Gran Turismo 7 · KytyPS5**; launcher
-`dg_kyty_launcher` (`{{ dg_box_home }}/bin/kyty-gt7`). The wrapper runs
-`kyty_emulator --game <dir>` with a profile based on upstream's tests: **4K fullscreen,
-Mailbox present, vblank 60, tessellation ON, bindless textures ON, shader
-optimization Performance, reflections every other frame**. Tessellation is
-not the emulator default; without it car bodies are drawn wrong. Red-zone
-protection is on by default. Extra args pass through to `kyty_emulator`.
+  Assemble `gt7-kyty/` from the two output halves (plain ELF `eboot.bin` and
+  `sce_module/*.prx` from `extracted/source/`, remaining assets from
+  `extracted/app0/`).
+- **Tested 4K CLI profile (inside the `gaming` box):**
 
-The host script re-enters the gaming box and runs the emulator directly there.
-The older `distrobox-enter -- sh -c` form dropped the positional game path,
-causing Kyty to exit with `game input must be provided with --game` when
-started from Walker. Keep the script re-entrant if changing the launcher.
+  ```sh
+  kyty_emulator \
+    --present-mode Mailbox \
+    --vblank-frequency 60 \
+    --screen-width 3840 \
+    --screen-height 2160 \
+    --fullscreen \
+    --tessellation \
+    --bindless \
+    --shader-optimization-type Performance \
+    --reflections-every 2 \
+    --game "<ROMS_FINAL>/ps5/Gran.Turismo.7.PS5-PPSA01317[FPKG]/gt7-kyty"
+  ```
 
-In-game, use the **performance (frame rate) mode**; the RT mode is not
-recommended yet. Expect pop-in the first time on each track (shaders compile
-while you drive, cached afterwards).
-
-The role keeps `_ShaderCache` and `_PipelineCache` under
-`dg_kyty_cache_root` and links them into the selected release. A new emulator
-release therefore reuses the compiled caches rather than starting empty.
-Driver or shader-translator changes may still require recompilation. These
-caches are rebuildable and are not included in save backups.
-
-The upstream guide describes drawing reflections every other frame as a small
-performance adjustment (roughly 1 FPS in its race test and 4 FPS in its time
-trial test) with no visible difference in its tests. The role sets the matching
-`--reflections-every 2` option. Upstream also recommends 60 Hz
-for GT7; 120 Hz mode did not improve its measurements. Low-VRAM environment
-flags are unnecessary for the RTX 5090. The game folder resides on the NAS,
-which could affect loading, though we have not measured an I/O bottleneck.
-
-## Status and expectations
-
-Very early: the October 28 upstream notes report **~27–28 fps in a Tokyo race
-against 11 AI cars**, from about 22 in heavy spots to peaks near 40, on an
-RTX 5090 in performance mode. This is an upstream measurement, not a result
-measured on this machine. The emulator uses about 20–25 GB RAM in races.
-Known upstream issues: Scapes drift-tutorial softlock (#19, close the emulator),
-livery editor exit error CE-210717, Tokyo night green tint at some angles,
-video/audio sync. The emulator never goes online (online requests fail like a
-PS5 without internet). A 2026-10-30 launcher smoke test initialized Vulkan
-on the RTX 5090, recognized PPSA01317 v01.710.000 and opened the GT7 window;
-its window title reported 60 FPS during startup. Racing, controller input and
-sustained gameplay frame rate remain unverified.
-
-Kyty stores game saves in `_SaveData` beside the emulator. The role moves that
-directory to `dg_kyty_save_dir` and links it into the selected release so
-updates retain saves. `kytyps5-savedata` in `dg_save_sets` mirrors the shared
-directory to the NAS; shader and pipeline caches are excluded.
-
-Reports: GitHub issues with the zipped `_kyty.txt` log (written next to the
-emulator / in its working dir).
+  Tessellation is required (car bodies render broken without it); use in-game
+  **performance (frame rate)** mode rather than RT mode; link `_SaveData` to
+  `tools/kytyps5/user/_SaveData` so existing saves load immediately.

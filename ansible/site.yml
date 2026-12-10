@@ -65,7 +65,6 @@
     - { role: install_fm4_static_recomp,       tags: [fm4_static_recomp, never] }
     - { role: install_fh1_reimagined,          tags: [fh1r, never] }
     - { role: install_gravity_rush,            tags: [gravity_rush, never] }
-    - { role: install_kyty_gt7,                tags: [kyty_gt7, never] }
     - { role: install_doa2u_re,                tags: [doa2u, never] }
     - { role: install_ttt2_pc,                 tags: [ttt2_pc, never] }
     - { role: install_gt3_pc_enhanced,         tags: [gt3_pc_enhanced, never] }

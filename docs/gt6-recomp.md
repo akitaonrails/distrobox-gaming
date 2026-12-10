@@ -14,7 +14,7 @@ cd ansible && ansible-playbook install-gt6-recomp.yml
 
 | Item | Path / Value |
 | --- | --- |
-| Release | `v20261207-0004` (`GT6_PC_20261207-0004.zip`, SHA256-pinned in `ansible/group_vars/all/gt6_recomp.yml`, staged in `ROMS_FINAL/PC/releases/`) |
+| Release | `v20261210-0352` (`GT6_PC_20261210-0352.zip`, Patches `0121`–`0139`, SHA256-pinned in `ansible/group_vars/all/gt6_recomp.yml`, staged in `ROMS_FINAL/PC/releases/`) |
 | Shader compiler | Microsoft's native `d3dcompiler_47.dll` (fxc2 build, SHA256-pinned) installed next to `GT6Recomp.exe` and loaded via `WINEDLLOVERRIDES` — **required**, see *Render backend* below |
 | Owned disc | `ROMS_FINAL/ps3/Gran.Turismo.6.PS3-DUPLEX` (EU `BCES01893`, `GT.VOL` 15.4 GB verified, symlinked read-only as `game/dev_bdvd`) |
 | Updates | Official PKGs `01.02`–`01.22` from `EmuDeck/roms_heavy/ps3-DLC/BCES01893/` plus `01.01` staged in `ROMS_FINAL/PC/releases/gt6-updates/`, extracted into `game/dev_hdd0/game/BCES01893` |
@@ -61,8 +61,16 @@ runtime-HLSL class of fix the sibling hk21x recomps need.
 - The launcher exports all upstream `PLAY_GT6.bat` GPU/audio/PDI acceleration
   flags (`GT6_AA=gpu`, `LD_GPU_AA=1`, `GT6_MOVIE_POST=gpu`, `LD_VTX_SLAB=1`,
   `LD_GPU_VERTEX_PULL=1`, `LD_PSO_PREWARM=1`, `GT6_AUDIO_AVX512=1`,
-  `GT6_NATIVE_PDI_IRQ=1`, `GT6_NATIVE_PDI_LEAVES=1`, etc.) and pins the NVIDIA
-  Vulkan ICD for VKD3D-Proton.
+  `GT6_AUDIO_FIFO_CAP=8`, `PS3_AUDIO_BUF_MS=60`, `GT6_NATIVE_PDI_IRQ=1`,
+  `GT6_NATIVE_PDI_LEAVES=1`, etc.) and pins the NVIDIA Vulkan ICD for
+  VKD3D-Proton.
+- `v20261210-0352` (`Patches 0121–0139`) includes RSX night specular
+  NaN/FP16/cubemap remap fixes, SSR5 dynamic `EnvCube` HGC zero-denominator
+  guard and mirror-clear ordering, dusk/tunnel headlight switching (`L3`),
+  same-surface sky/cloud panorama mipmaps, Time Trial ghost-car polygon stipple,
+  Data Logger line rendering, PSO LRU eviction + 96 MiB `[async-pso]` track-load
+  queue fixes, PPU/SPU lockline & RSX FIFO freeze coherency fixes, and the
+  `DIV_SAT` UI coverage fix (`#69`).
 - Press **F2** in-game for the settings overlay (resolution, looser chase camera,
   LAN mode, trainer/unlocks).
 - **Credits Lock (`dg_gt6_recomp_money_cheat: true`):** Seeds `"CreditsLock": true`
