@@ -243,6 +243,13 @@ dg_save_sets:
   - { name: sega-rally-recomp,      src: ["tools/sega-rally-recomp/game/bup",
                                           "file:tools/sega-rally-recomp/game/sr-recompile.ini",
                                           "file:tools/sega-rally-recomp/game/src-recompile.ini"] }
+  # Sega Rally Championship 1995 Model 2 arcade decomp (Wanszai, Wine): saves,
+  # Time Attack ghosts, NVRAM progress and the user's custom MP3 soundtrack are
+  # written at runtime under the work dir (and protected from revert_guard).
+  - { name: sega-rally-hd,          src: ["tools/sega-rally/sega-rally/saves",
+                                          "tools/sega-rally/sega-rally/ghosts",
+                                          "tools/sega-rally/sega-rally/nvram",
+                                          "tools/sega-rally/sega-rally/soundtrack"] }
   # Super Mario Galaxy (Nebula v2 native Linux portable): saves & settings live in data/.
   - { name: nebula-galaxy,          src: "tools/nebula/native/data" }
   # Metal Gear Solid: The Twin Snakes Recomp (host AppImage): saves, states, settings, input.

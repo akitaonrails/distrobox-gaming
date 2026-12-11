@@ -51,7 +51,7 @@ dg_sr_saturn_ini_defaults:
 
 dg_sr_saturn_editions:
   - key: plus
-    title: "Sega Rally Championship Plus (Recomp)"
+    title: "Sega Rally Championship Plus · Saturn (Recomp)"
     disc: "{{ dg_rom_root }}/saturn/Sega Rally Championship Plus Netlink Edition (USA).chd"
     expected_id: "MK-81215 V1.001"
     exe: "sr-recompile"
