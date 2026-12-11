@@ -1,0 +1,172 @@
+---
+# Virtua Fighter 4 Recomp — mr-finster's native Linux port of SEGA NAOMI 2
+# Virtua Fighter 4 (all five versions). Prebuilt "deck" tarball, the VF1 / VF3
+# pattern. See group_vars/all/vf4_recomp.yml and docs/vf4-recomp.md.
+
+- name: Revert Virtua Fighter 4 Recomp when requested
+  when: dg_vf4_revert | bool
+  block:
+    - name: Remove the VF4 launcher, desktop entry and install dir (registered saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths:
+          - "{{ dg_vf4_launcher }}"
+          - "{{ dg_vf4_root }}"
+          - "{{ dg_desktop_render_dir }}/gaming-vf4.desktop"
+    - name: Refresh host launchers after removing VF4
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      changed_when: true
+    - name: Report VF4 reverted
+      ansible.builtin.debug:
+        msg: "Virtua Fighter 4 Recomp removed. Your NAS sets are untouched and the registered saves in {{ dg_vf4_save_dir }} were kept in place."
+
+- name: Install Virtua Fighter 4 Recomp
+  when: not (dg_vf4_revert | bool)
+  block:
+    - name: Check which owned NAOMI 2 game sets are present on the NAS
+      ansible.builtin.stat:
+        path: "{{ dg_vf4_set_dir }}/{{ item }}"
+      loop: "{{ dg_vf4_rom_files }}"
+      register: _vf4_roms
+
+    - name: Check the NAOMI 2 BIOS (naomi2.zip) in its EmuDeck BIOS tree
+      ansible.builtin.stat:
+        path: "{{ dg_vf4_bios_source }}"
+      register: _vf4_bios
+
+    - name: Note which game-set files were found
+      ansible.builtin.set_fact:
+        _vf4_present: "{{ _vf4_roms.results | selectattr('stat.exists') | map(attribute='item') | list }}"
+
+    - name: Require the NAOMI 2 BIOS and at least one game set
+      ansible.builtin.assert:
+        that:
+          - _vf4_bios.stat.exists
+          - (_vf4_present | map('basename') | select('match', '.*\.zip$') | list | length) >= 1
+        fail_msg: >-
+          Virtua Fighter 4 Recomp needs the NAOMI 2 BIOS at {{ dg_vf4_bios_source }}
+          ({{ 'present' if _vf4_bios.stat.exists else 'MISSING' }}) and at least one version
+          set in {{ dg_vf4_set_dir }} (vf4tuned.zip + gds-0036f.chd, vf4evoct.zip,
+          vf4evo.zip + gds-0024c.chd, vf4cart.zip, or vf4.zip + gds-0012c.chd).
+          Found sets: {{ _vf4_present | map('basename') | list | default([], true) }}. See docs/vf4-recomp.md.
+        quiet: true
+
+    - name: Create VF4 install and launcher directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_vf4_root }}"
+        - "{{ dg_box_home }}/bin"
+        - "{{ dg_desktop_render_dir }}"
+
+    - name: Download the pinned VF4 Recomp Linux release
+      ansible.builtin.get_url:
+        url: "{{ dg_vf4_asset_url }}"
+        dest: "{{ dg_vf4_archive }}"
+        checksum: "sha256:{{ dg_vf4_asset_sha256 }}"
+        mode: "0644"
+
+    - name: Extract the release when the installed tag changes (over the top so data/ saves survive upgrades)
+      ansible.builtin.shell: |
+        set -eu
+        root="{{ dg_vf4_root }}"
+        if [ -x "{{ dg_vf4_bin }}" ] && grep -qx "{{ dg_vf4_release_tag }}" "$root/.dg-installed-ref" 2>/dev/null; then
+          exit 0
+        fi
+        tar -xzf "{{ dg_vf4_archive }}" -C "$root"
+        chmod 0755 "{{ dg_vf4_bin }}"
+        printf '%s\n' "{{ dg_vf4_release_tag }}" > "$root/.dg-installed-ref"
+        printf '%s\n' vf4-extracted
+      register: _vf4_extract
+      changed_when: "'vf4-extracted' in _vf4_extract.stdout"
+
+    - name: Verify the native binary's shared libraries inside the box
+      ansible.builtin.command:
+        argv:
+          - distrobox
+          - enter
+          - "{{ dg_box_name }}"
+          - --
+          - ldd
+          - "{{ dg_vf4_bin }}"
+      register: _vf4_ldd
+      changed_when: false
+      failed_when: _vf4_ldd.rc != 0 or 'not found' in _vf4_ldd.stdout
+
+    - name: Ensure the gamedir roms/ folder exists (keeps the game in portable mode)
+      ansible.builtin.file:
+        path: "{{ dg_vf4_roms_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Symlink the NAOMI 2 BIOS into roms/ (from the EmuDeck BIOS tree)
+      ansible.builtin.file:
+        src: "{{ dg_vf4_bios_source }}"
+        dest: "{{ dg_vf4_roms_dir }}/{{ dg_vf4_bios_rom }}"
+        state: link
+        force: true
+        follow: false
+
+    - name: Symlink the owned NAOMI 2 game sets into roms/ (no NVMe copy, no writes to the shared sets)
+      ansible.builtin.file:
+        src: "{{ dg_vf4_set_dir }}/{{ item }}"
+        dest: "{{ dg_vf4_roms_dir }}/{{ item | basename }}"
+        state: link
+        force: true
+        follow: false
+      loop: "{{ _vf4_present }}"
+      loop_control:
+        label: "{{ item | basename }}"
+
+    - name: Keep all state inside the install folder (portable mode)
+      ansible.builtin.copy:
+        dest: "{{ dg_vf4_gamedir }}/portable.txt"
+        content: "Managed by install_vf4_recomp: keep settings, saves, looks and progress in this folder.\n"
+        mode: "0644"
+        force: false
+
+    - name: Seed maximum-graphics display settings once (game owns settings.ini after first launch)
+      ansible.builtin.template:
+        src: settings.ini.j2
+        dest: "{{ dg_vf4_settings }}"
+        mode: "0644"
+        force: false
+
+    - name: Install the VF4 launcher
+      ansible.builtin.template:
+        src: vf4.sh.j2
+        dest: "{{ dg_vf4_launcher }}"
+        mode: "0755"
+
+    - name: Render the VF4 desktop entry
+      ansible.builtin.template:
+        src: vf4.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-vf4.desktop"
+        mode: "0644"
+
+    - name: Install the desktop entry on the host
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _vf4_host_launchers
+      changed_when: >-
+        'installed ' in _vf4_host_launchers.stdout or
+        'removed stale ' in _vf4_host_launchers.stdout
+
+    - name: Report
+      ansible.builtin.debug:
+        msg: >-
+          Virtua Fighter 4 Recomp {{ dg_vf4_release_tag }} at {{ dg_vf4_gamedir }};
+          launcher {{ dg_vf4_launcher }}. Sets symlinked from the NAS:
+          {{ _vf4_present | map('basename') | list }}. 3D on the RTX via Vulkan,
+          scale 6 / 16:9; settings + saves stay in the folder (portable).
+          Revert: -e dg_vf4_revert=true.

@@ -1,0 +1,7 @@
+---
+- name: Install God of War III Remastered (GOW3rehooked, native Linux 4K)
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  roles:
+    - install_gow3_rehooked

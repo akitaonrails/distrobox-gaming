@@ -208,7 +208,7 @@
 # OpenCMR2 (optional native port beside the CMR2 Wine install). Override only
 # if the untouched PC game data is not at dg_pc_racing_source_root's default.
 # dg_opencmr2_game_data: "/path/to/Colin McRae Rally 2"
-# dg_gow3_pc_game_dir: "/path/to/CUSA01623"  # contains eboot.bin and sce_module/
+# dg_gow3r_base_dir: "/path/to/CUSA01623"  # owned GOW3 base dump: eboot.bin, sce_module/, sce_sys/
 # dg_rygt_game_dir: "{{ dg_ps4_rom_root }}/CUSA03220"  # decrypted GT Sport base + 1.69 backport
 # dg_rygt_font2_source: "{{ dg_box_home }}/.local/share/shadPS4/sys_fonts/font2"
 # dg_rygt_release_dir: "{{ dg_rom_rare_root }}/ps4-ports/rygt/releases/{{ dg_rygt_release_tag }}"

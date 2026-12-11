@@ -1,5 +1,5 @@
 ---
-- name: Install Sega Rally Championship (Wanszai HD PC wrapper)
+- name: Install Sega Rally Championship 1995 (Wanszai decomp port, Wine)
   hosts: localhost
   connection: local
   gather_facts: true

@@ -1,0 +1,46 @@
+#!/usr/bin/env sh
+set -eu
+# Virtua Fighter 4 Recomp launcher — mr-finster's native NAOMI 2 VF4 recomp,
+# opens on DP-1. 8BitDo native via the bundled SDL3. Managed by
+# install_vf4_recomp.
+#
+# The game runs from its own folder so portable mode keeps settings, saves,
+# looks and progress in data/ next to the binary. The MAME sets are symlinks in
+# roms/ (pointed at the NAS), so no ROM path needs to be passed.
+
+GAMEDIR="{{ dg_vf4_gamedir }}"
+BIN="{{ dg_vf4_bin }}"
+if [ ! -x "$BIN" ]; then
+  printf '%s\n' "ERROR: Virtua Fighter 4 Recomp missing at $BIN." >&2
+  printf '%s\n' "Run: cd {{ dg_project_root }}/ansible && ansible-playbook install-vf4-recomp.yml" >&2
+  exit 1
+fi
+if [ ! -e "$GAMEDIR/roms/{{ dg_vf4_bios_rom }}" ]; then
+  printf '%s\n' "ERROR: NAOMI 2 BIOS missing at $GAMEDIR/roms/{{ dg_vf4_bios_rom }}" >&2
+  exit 1
+fi
+
+# Focus the main landscape 4K monitor before SDL chooses its fullscreen display.
+python3 - <<'PY' 2>/dev/null || true
+import glob, os, socket
+sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+runtime = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+paths = [f"{runtime}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{runtime}/hypr/*/.socket.sock")
+if paths:
+    with socket.socket(socket.AF_UNIX) as sock:
+        sock.connect(paths[0])
+        sock.sendall(b'eval hl.dispatch(hl.dsp.focus({ monitor = "{{ dg_vf4_main_output }}" }))')
+        sock.recv(256)
+PY
+
+# The 3D renderer defaults to Auto (Vulkan) — pin the nvidia ICD so it runs on
+# the RTX, not the AMD iGPU.
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/nvidia_icd.json}"
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
+
+# Run from the gamedir: $ORIGIN/lib picks up the bundled SDL3 and portable mode
+# keeps all state here.
+cd "$GAMEDIR"
+exec ./VirtuaFighter4 "$@"

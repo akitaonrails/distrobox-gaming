@@ -1,0 +1,59 @@
+#!/usr/bin/env sh
+# God of War III Remastered — GOW3rehooked (cuesta4/GOW3rehooked, native Linux
+# Vulkan port). Focuses DP-1 on the host, then re-enters the gaming box and
+# runs the pre-extracted AppDir (AppRun.game --game-dir) over XWayland so
+# Hyprland's force_zero_scaling gives a 1:1 3840x2160 Vulkan swapchain and
+# in-game display restarts need neither FUSE nor /tmp extraction.
+set -eu
+
+if [ ! -e /.dockerenv ]; then
+  if [ "${1:-}" != status ] && [ "${1:-}" != --status ] && [ "${1:-}" != --inspect ]; then
+    python3 - <<'PY' 2>/dev/null || true
+import glob, os, socket
+sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+xdg = os.environ.get("XDG_RUNTIME_DIR", "/run/user/{{ dg_host_uid }}")
+paths = [f"{xdg}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{xdg}/hypr/*/.socket.sock")
+if paths:
+    s = socket.socket(socket.AF_UNIX)
+    s.connect(paths[0])
+    s.sendall(b'eval hl.dispatch(hl.dsp.focus({ monitor = "{{ dg_gow3r_main_output }}" }))')
+    s.recv(256)
+    s.close()
+PY
+  fi
+  cd '{{ dg_box_home }}'
+  exec /usr/bin/distrobox-enter -T -n "{{ dg_box_name }}" -- sh "$0" "$@"
+fi
+
+APP_ENTRY='{{ dg_gow3r_current }}/appdir/AppRun.game'
+GAME_DIR='{{ dg_gow3r_game_dir }}'
+SPARTAN_USER='{{ dg_gow3r_spartan_user_dir }}'
+
+if [ ! -x "$APP_ENTRY" ]; then
+  printf 'GOW3rehooked is not installed at %s (run: cd ansible && ansible-playbook install-gow3-rehooked.yml).\n' "$APP_ENTRY" >&2
+  exit 1
+fi
+if [ ! -f "$GAME_DIR/eboot.bin" ]; then
+  printf 'God of War III v1.02 game overlay missing at %s/eboot.bin.\n' "$GAME_DIR" >&2
+  exit 1
+fi
+
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-x11}"
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS="${SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS:-1}"
+export SDL_VIDEO_ALLOW_SCREENSAVER=0
+if [ -d "$SPARTAN_USER/savedata" ]; then
+  export SPARTAN_USER_DIR="${SPARTAN_USER_DIR:-$SPARTAN_USER}"
+fi
+unset APPIMAGE APPDIR
+
+if [ "${1:-}" = status ] || [ "${1:-}" = --status ]; then
+  "$APP_ENTRY" --inspect --game-dir "$GAME_DIR"
+  printf 'GOW3rehooked ready: %s (%s, %s @ %s FPS)\n' \
+    "$APP_ENTRY" '{{ dg_gow3r_version }}' '{{ dg_gow3r_resolution }}' '{{ dg_gow3r_fps }}'
+  exit 0
+fi
+
+exec "$APP_ENTRY" --game-dir "$GAME_DIR" "$@"

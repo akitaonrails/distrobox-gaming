@@ -1,0 +1,69 @@
+---
+# God of War III Remastered — GOW3rehooked (cuesta4/GOW3rehooked, native Linux
+# x86_64 Vulkan port). Replaces the retired FelipePrado0/SpartanPort role while
+# preserving existing SpartanPort saves so GOW3rehooked's in-game importer
+# (Options -> Tools -> Import saves, auto-detects on first launch) can pick them up.
+# Assembles a read-only symlink + v1.02-patched CUSA01623 overlay inside the box
+# so the owned NAS base v01.00 dump and v1.02 patch FPKG are never modified.
+# See docs/gow3-rehooked.md.
+
+dg_gow3r_revert: false
+
+dg_gow3r_repo: cuesta4/GOW3rehooked
+dg_gow3r_version: v0.3.5-alpha
+dg_gow3r_asset_name: GOW3rehooked-Linux-x86_64.zip
+dg_gow3r_asset_url: "https://github.com/{{ dg_gow3r_repo }}/releases/download/{{ dg_gow3r_version }}/{{ dg_gow3r_asset_name }}"
+dg_gow3r_asset_sha256: 84d07f4d7360fc68996555523eb4e1cd667422cece835b749f0b385ebf05edcd
+dg_gow3r_archive: "{{ dg_roms_final_root }}/PC/releases/GOW3rehooked-{{ dg_gow3r_version }}-Linux-x86_64.zip"
+
+# Owned American CUSA01623 base v01.00 dump + official v1.02 patch FPKG (read-only
+# on the NAS). If dg_gow3r_base_dir already holds the v1.02 eboot.bin (SHA-256
+# below), the patch PKG is not required.
+dg_gow3r_base_dir: "{{ dg_roms_final_root }}/ps4/CUSA01623/CUSA01623"
+dg_gow3r_patch_pkg: "{{ dg_roms_final_root }}/ps4/God.of.War.III.Remastered.v1.02.PATCH.PS4-CUSA01623/God.of.War.III.Remastered.v1.02.PATCH.PS4-CUSA01623.pkg"
+dg_gow3r_patch_pkg_sha256: dfa44f1411726db7743944447b478fb543000bc53abbd699901dca02ae657807
+dg_gow3r_eboot_v102_sha256: 6e72330e9092e5164049b865e5568f2d450904001a73fe0a2f4b39194c195b3c
+dg_gow3r_shadpkg_bin: "{{ dg_box_home }}/tools/ShadPKG/build-cli/shadpkg"
+
+# Local install layout inside the gaming box home.
+dg_gow3r_root: "{{ dg_box_home }}/tools/gow3-rehooked"
+dg_gow3r_release_dir: "{{ dg_gow3r_root }}/releases/{{ dg_gow3r_version }}"
+dg_gow3r_appdir: "{{ dg_gow3r_release_dir }}/appdir"
+dg_gow3r_current: "{{ dg_gow3r_root }}/current"
+dg_gow3r_game_dir: "{{ dg_gow3r_root }}/game"
+dg_gow3r_port_dir: "{{ dg_gow3r_game_dir }}/_rehooked_"
+dg_gow3r_saves_dir: "{{ dg_gow3r_port_dir }}/saves"
+dg_gow3r_settings_dir: "{{ dg_gow3r_port_dir }}/settings"
+dg_gow3r_shader_cache_dir: "{{ dg_gow3r_port_dir }}/shader_cache"
+dg_gow3r_config_file: "{{ dg_gow3r_settings_dir }}/config.cfg"
+dg_gow3r_launcher: "{{ dg_box_home }}/bin/gow3-rehooked"
+
+# Retired SpartanPort paths cleaned via revert_guard (preserves registered
+# .local/share/gow3/user/savedata so GOW3rehooked can import CUSA01623 saves).
+dg_gow3r_spartan_user_dir: "{{ dg_box_home }}/.local/share/gow3/user"
+dg_gow3r_retired_paths:
+  - "{{ dg_box_home }}/bin/gow3-pc"
+  - "{{ dg_box_home }}/tools/gow3-pc"
+  - "{{ dg_box_home }}/.config/gow3-launcher"
+  - "{{ dg_box_home }}/.local/share/gow3"
+  - "{{ dg_desktop_render_dir }}/gaming-gow3-pc.desktop"
+
+# Documented-safe maximal RTX 5090 + 4K 240 Hz DP-1 baseline (seeded once via
+# .dg-gow3r-settings-v1 so later in-game Rehooked menu tweaks survive reruns):
+dg_gow3r_main_output: DP-1
+dg_gow3r_resolution: 3840x2160
+dg_gow3r_display_mode: borderless
+dg_gow3r_fps: 120
+dg_gow3r_vsync: fifo
+dg_gow3r_msaa: 4
+dg_gow3r_anisotropy: 16
+dg_gow3r_anti_aliasing: smaa_faaa
+dg_gow3r_scaling_filter: fsr1
+dg_gow3r_shader_mechanism: aot
+dg_gow3r_shader_recompilation: async
+dg_gow3r_lazy_aot: true
+dg_gow3r_controller_prompts: auto
+dg_gow3r_keep_mouse_cursor_hidden: true
+dg_gow3r_vibration: 100
+dg_gow3r_skip_intro: false
+dg_gow3r_skip_videos: true

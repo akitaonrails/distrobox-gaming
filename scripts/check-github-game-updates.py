@@ -75,7 +75,7 @@ PIN_VARS = {
     "gaming-sotn-recomp": ("sotn_recomp.yml", "dg_sotn_recomp_version"),
     "gaming-gdiffuser": ("gdiffuser.yml", "dg_gdiffuser_version"),
     "gaming-goldeneye": ("project_midas.yml", "dg_midas_version"),
-    "gaming-gow3-pc": ("gow3_pc.yml", "dg_gow3_pc_release_tag"),
+    "gaming-gow3-rehooked": ("gow3_rehooked.yml", "dg_gow3r_version"),
     "gaming-gt4-recomp": ("gt4_recomp.yml", "dg_gt4r_130_version"),
     "gaming-gt5-recomp": ("gt5_recomp.yml", "dg_gt5_recomp_version"),
     "gaming-lighthouse": ("lighthouse.yml", "dg_lighthouse_version"),
@@ -155,7 +155,7 @@ PIN_VARS = {
     "pgr2-recomp": ("pgr2_recomp.yml", "dg_pgr2_version"),
     "voldorium": ("voldorium.yml", "dg_voldorium_version"),
     "gaming-super-hang-on-ultimate": ("super_hang_on_ultimate.yml", "dg_sho_version"),
-    "gaming-vf4ft-recomp": ("vf4ft_recomp.yml", "dg_vf4ft_version"),
+    "gaming-vf4": ("vf4_recomp.yml", "dg_vf4_release_tag"),
     "gaming-pdz-restored": ("pdz_restored.yml", "dg_pdzr_version"),
     "gaming-fm2-recomp": ("fm2_recomp.yml", "dg_fm2_version"),
 }

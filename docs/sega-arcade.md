@@ -294,52 +294,53 @@ hanging the launcher's `wait`. The gamescope child therefore runs
 `wine …; wineserver -k`, so winedevice is torn down the instant the
 emulator quits and gamescope exits on its own.
 
-## Sega Rally Championship — Wanszai HD wrapper (Wine)
+## Sega Rally Championship 1995 — Wanszai decomp port (Wine)
 
-A separate, higher-quality option for **one** Model 2 game: the
-[Wanszai *Sega Rally Championship* PC wrapper](https://github.com/wanszai/Sega-Rally-Championship-PC-Xbox360-Series-X-)
-— a MAME-core-based HD remaster with UHD scaling, 16:9/4:3 toggle, CRT
-filters, force feedback and online play. Run under Wine by the opt-in
-**`install_sega_rally`** role
-(`ansible-playbook install-sega-rally.yml`, or
-`site.yml --tags sega_rally`). Same shape as the Model 1 Virtua Racing
-wrapper (`install_model1`).
+A higher-quality option for **one** Model 2 game: wanszai's
+[*Sega Rally Championship (1995)*](https://github.com/wanszai/Sega-Rally-Championship-1995)
+— a **native decompilation port** of the Model 2 original (not emulation),
+with render up to 8K, multiple aspect ratios, replays, Time Attack with
+ghost racers, 2-player split screen, LAN and online, and custom MP3
+soundtracks. This **replaces** the earlier Wanszai Model 2 "HD" MAME-core
+wrapper (same author/game). The PC build is a Windows binary
+(`srally_pc.exe` + bundled `SDL2.dll`), run under Wine by the opt-in
+**`install_sega_rally`** role (`ansible-playbook install-sega-rally.yml`,
+or `site.yml --tags sega_rally`).
 
 What the role does (knobs in `group_vars/all/sega_rally.yml`):
 
-- Downloads the **pinned** PC release
-  (`PC-SegaRally1.0.0a.zip`, sha256-checked) to the box, extracts it to
-  an immutable `releases/` dir, then `rsync`s the app into a work dir
-  **excluding `nvram/`, `soundtrack/` and settings** so a future release
-  bump never wipes saves/config (per-version `.dg-release-*` marker).
-- **Symlinks** the owned ROM into the wrapper's `roms/` as `srallyc.zip`
-  — never copied; the wrapper ships no ROM. **Critical ROM gotcha:** the
-  wrapper's core is MAME **0.150**, so it needs the **MAME** `srallyc`
-  set (`dg_sega_rally_rom_source`, from the arcade MAME collection),
-  **not** the `srallyc.zip` in `roms_rare/model2` — that one is the
-  *Model 2 Emulator's* decrypted/merged format and the wrapper rejects
-  it with "ROM FAILED VERIFICATION / wrong or incomplete romset for MAME
-  0.150". Box MAME (0.288) flags the correct MAME set as missing the
-  `segabill` BIOS, but that BIOS split was added *after* 0.150, so the
-  game-ROM set is right for the wrapper — identical to how the Model 1
-  Virtua Racing `vr.zip` verifies as missing only the post-0.150
-  `m1comm` BIOS yet plays fine.
+- Downloads the **pinned** PC release (`SegaRally-PC-0.0.5.zip`,
+  sha256-checked) to the box, extracts it to an immutable `releases/`
+  dir, then `rsync`s the app into a work dir **excluding `soundtrack/`,
+  `saves/`, `ghosts/`, `nvram/` and `*.ini/*.cfg/*.sav/*.dat`** so a
+  future release bump never wipes saves/config (per-version
+  `.dg-release-*` marker).
+- **Symlinks** the owned ROM beside `srally_pc.exe` as `srallyc.zip` —
+  never copied; the port ships no ROM. **Critical ROM gotcha:** the port
+  verifies one specific split set,
+  **`srallyc.zip` md5 `453f85c575236f1e28b96fe217387e10` (17,280,900 bytes)**.
+  This is a **different revision** from the set the old MAME-core wrapper
+  used (md5 `386faa66…`) and from the Model 2 Emulator `srallyc` in
+  `roms_rare/model2` (md5 `41bf0e8d…`, the decrypted/merged format). The
+  role pins and asserts the md5 and links the set **only when it matches**;
+  if the matching file is missing it warns and installs anyway (the game
+  will not boot a race until you place that exact set at
+  `dg_sega_rally_rom_source`, or point that var at it).
 - Dedicated Wine prefix with `vcrun2022` and the pc-racing WineBus pad
   policy (`DisableHidraw`/`DisableInput`/`Enable SDL`/`Map Controllers`)
-  so the 8BitDo/Xbox pad presents as one clean XInput device.
+  so the 8BitDo/Xbox pad presents as one clean XInput device. SDL2-based,
+  so the pad is native.
 - Deploys `sega-rally-launch` (SDL pad env + `Select+Start → Alt+F4`
-  exit chord via a no-grab evsieve bridge, `wineserver -k` on exit —
-  identical to `model1-launch`) plus a **"Sega Rally Championship HD"**
-  desktop entry.
+  exit chord via a no-grab evsieve bridge, `wineserver -k` on exit) plus
+  the **"Sega Rally Championship 1995"** desktop entry.
 
-Launch it two ways: the desktop entry, or in **ES-DE → Sega Model 2**,
-pick `srallyc` and choose the **"Sega Rally HD (Wanszai)"** alternate
-emulator (the default is still the Model 2 Emulator). That command is
-only valid for `srallyc` — it ignores `%ROM%` and always runs its own
-build. Controls are configured inside the game (it has its own
-controller/wheel/deadzone menu). `sega-rally-launch status` prints
-install/ROM/pad state. Verified 2026-07-25: boots and renders under
-Wine (title screen, windowed by default — F11 toggles fullscreen).
+Launch via the desktop entry. Resolution (up to 8K), aspect ratio, custom
+soundtrack (`OPTIONS → SOUND → SOUNDTRACK → CUSTOM`, MP3s in a `soundtrack`
+folder beside the exe) and controls are set inside the game.
+`sega-rally-launch status` prints install/ROM/pad state. **Not yet verified
+on the box** (needs the matching `srallyc.zip`): confirm boot, 4K/aspect,
+pad, and where saves/ghosts/settings land (for a `dg_save_sets` entry) on
+first launch.
 
 ## ES-DE gamelists: hiding MAME clone sets
 

@@ -1,0 +1,388 @@
+---
+# God of War III Remastered — GOW3rehooked (cuesta4/GOW3rehooked, native Linux
+# x86_64 Vulkan port). Retires FelipePrado0/SpartanPort cleanly while keeping
+# existing SpartanPort saves for import, builds a read-only symlink + v1.02
+# patch overlay in tools/gow3-rehooked/game/, unpacks the Linux AppImage once
+# into appdir/, seeds a maxed 4K 120 FPS config.cfg, and validates with
+# upstream's headless --inspect probe.
+
+- name: Revert GOW3rehooked when requested
+  when: dg_gow3r_revert | bool
+  block:
+    - name: Remove GOW3rehooked launcher, desktop entry, and install tree (registered saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths:
+          - "{{ dg_gow3r_launcher }}"
+          - "{{ dg_gow3r_root }}"
+          - "{{ dg_desktop_render_dir }}/gaming-gow3-rehooked.desktop"
+
+    - name: Remove GOW3rehooked host desktop entry
+      ansible.builtin.file:
+        path: "{{ dg_host_applications_dir }}/gaming-gow3-rehooked.desktop"
+        state: absent
+
+    - name: Refresh host launchers after reverting GOW3rehooked
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _gow3r_revert_launchers
+      changed_when: >-
+        'installed ' in _gow3r_revert_launchers.stdout or
+        'removed stale ' in _gow3r_revert_launchers.stdout
+
+- name: Install God of War III Remastered (GOW3rehooked)
+  when: not (dg_gow3r_revert | bool)
+  block:
+    - name: Check for a running God of War III session
+      ansible.builtin.command:
+        argv:
+          - pgrep
+          - -f
+          - "gow3-rehooked/.*/usr/bin/gow3|spartanport-x86_64\\.AppImage"
+      register: _gow3r_running
+      failed_when: false
+      changed_when: false
+
+    - name: Require God of War III to be closed before install
+      ansible.builtin.assert:
+        that: _gow3r_running.rc != 0
+        fail_msg: "Close God of War III before running install-gow3-rehooked.yml."
+
+    - name: Retire SpartanPort binaries, caches, and launcher while preserving saves via revert_guard
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths: "{{ dg_gow3r_retired_paths }}"
+
+    - name: Remove retired SpartanPort host desktop entry
+      ansible.builtin.file:
+        path: "{{ dg_host_applications_dir }}/gaming-gow3-pc.desktop"
+        state: absent
+
+    - name: Find superseded SpartanPort release AppImages in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_roms_final_root }}/PC/releases"
+        patterns: "spartanport-*.AppImage"
+      register: _gow3r_old_spartan_archives
+
+    - name: Remove superseded SpartanPort release AppImages from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _gow3r_old_spartan_archives.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+
+    - name: Check owned CUSA01623 base game files
+      ansible.builtin.stat:
+        path: "{{ dg_gow3r_base_dir }}/{{ item }}"
+        checksum_algorithm: sha256
+      loop:
+        - eboot.bin
+        - sce_module/libc.prx
+        - sce_module/libSceFios2.prx
+        - sce_sys/param.sfo
+      register: _gow3r_base_files
+
+    - name: Require the owned CUSA01623 base game folder
+      ansible.builtin.assert:
+        that: >-
+          _gow3r_base_files.results
+          | selectattr('stat.isreg', 'defined')
+          | selectattr('stat.isreg')
+          | list | length == 4
+        fail_msg: >-
+          Missing owned God of War III Remastered (CUSA01623) base files at
+          {{ dg_gow3r_base_dir }} (need eboot.bin, sce_module/libc.prx,
+          sce_module/libSceFios2.prx, sce_sys/param.sfo). See docs/gow3-rehooked.md.
+
+    - name: Check official CUSA01623 v1.02 patch FPKG and box shadpkg when base dump is v01.00
+      when: _gow3r_base_files.results[0].stat.checksum != dg_gow3r_eboot_v102_sha256
+      block:
+        - name: Stat CUSA01623 v1.02 patch FPKG
+          ansible.builtin.stat:
+            path: "{{ dg_gow3r_patch_pkg }}"
+            checksum_algorithm: sha256
+          register: _gow3r_patch_stat
+
+        - name: Stat shadpkg CLI inside the gaming box home
+          ansible.builtin.stat:
+            path: "{{ dg_gow3r_shadpkg_bin }}"
+          register: _gow3r_shadpkg_stat
+
+        - name: Require verified CUSA01623 v1.02 patch FPKG and shadpkg
+          ansible.builtin.assert:
+            that:
+              - _gow3r_patch_stat.stat.exists
+              - _gow3r_patch_stat.stat.checksum == dg_gow3r_patch_pkg_sha256
+              - _gow3r_shadpkg_stat.stat.exists
+              - _gow3r_shadpkg_stat.stat.executable
+            fail_msg: >-
+              GOW3rehooked requires CUSA01623 updated to v1.02. Base eboot.bin at
+              {{ dg_gow3r_base_dir }} is v01.00, so the verified v1.02 patch PKG
+              ({{ dg_gow3r_patch_pkg }}) and {{ dg_gow3r_shadpkg_bin }} are required.
+
+    - name: Create GOW3rehooked directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_roms_final_root }}/PC/releases"
+        - "{{ dg_gow3r_root }}"
+        - "{{ dg_gow3r_root }}/releases"
+        - "{{ dg_gow3r_release_dir }}"
+        - "{{ dg_gow3r_game_dir }}"
+        - "{{ dg_gow3r_game_dir }}/sce_sys"
+        - "{{ dg_gow3r_port_dir }}"
+        - "{{ dg_gow3r_saves_dir }}"
+        - "{{ dg_gow3r_settings_dir }}"
+        - "{{ dg_gow3r_shader_cache_dir }}"
+        - "{{ dg_box_home }}/bin"
+
+    - name: Stage the pinned GOW3rehooked Linux x86_64 archive in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_gow3r_asset_url }}"
+        dest: "{{ dg_gow3r_archive }}"
+        checksum: "sha256:{{ dg_gow3r_asset_sha256 }}"
+        mode: "0644"
+
+    - name: Assemble read-only CUSA01623 symlinks and v1.02 patch overlay in game/
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import hashlib, os, shutil, struct, subprocess, tempfile
+
+            base_dir = {{ dg_gow3r_base_dir | to_json }}
+            game_dir = {{ dg_gow3r_game_dir | to_json }}
+            patch_pkg = {{ dg_gow3r_patch_pkg | to_json }}
+            shadpkg = {{ dg_gow3r_shadpkg_bin | to_json }}
+            box_name = {{ dg_box_name | to_json }}
+            box_home = {{ dg_box_home | to_json }}
+            expected_sha = {{ dg_gow3r_eboot_v102_sha256 | to_json }}
+
+            changed = False
+
+            def ensure_symlink(src, dst):
+                global changed
+                if os.path.islink(dst):
+                    if os.readlink(dst) == src:
+                        return
+                    os.unlink(dst)
+                elif os.path.exists(dst):
+                    raise RuntimeError(f"Refusing to overwrite non-symlink {dst}")
+                os.symlink(src, dst)
+                changed = True
+
+            skip_top = {"eboot.bin", "sce_discmap.plt", "sce_discmap_patch.plt", "sce_sys", "_rehooked_"}
+            for entry in sorted(os.listdir(base_dir)):
+                if entry in skip_top:
+                    continue
+                ensure_symlink(os.path.join(base_dir, entry), os.path.join(game_dir, entry))
+
+            base_sys = os.path.join(base_dir, "sce_sys")
+            game_sys = os.path.join(game_dir, "sce_sys")
+            os.makedirs(game_sys, exist_ok=True)
+            for entry in sorted(os.listdir(base_sys)):
+                if entry in {"param.sfo", "about"}:
+                    continue
+                ensure_symlink(os.path.join(base_sys, entry), os.path.join(game_sys, entry))
+
+            def sha256_file(p):
+                if not os.path.isfile(p) or os.path.islink(p):
+                    return ""
+                h = hashlib.sha256()
+                with open(p, "rb") as f:
+                    for chunk in iter(lambda: f.read(1 << 20), b""):
+                        h.update(chunk)
+                return h.hexdigest()
+
+            eboot_dst = os.path.join(game_dir, "eboot.bin")
+            sfo_dst = os.path.join(game_sys, "param.sfo")
+            base_is_102 = sha256_file(os.path.join(base_dir, "eboot.bin")) == expected_sha
+
+            if base_is_102:
+                for rel in ("eboot.bin", "sce_discmap.plt", "sce_sys/param.sfo"):
+                    src = os.path.join(base_dir, rel)
+                    dst = os.path.join(game_dir, rel)
+                    if os.path.exists(src):
+                        ensure_symlink(src, dst)
+            elif (
+                sha256_file(eboot_dst) != expected_sha
+                or not os.path.isfile(sfo_dst)
+                or not os.path.isfile(os.path.join(game_dir, "sce_discmap.plt"))
+                or not os.path.isfile(os.path.join(game_sys, "about", "right.sprx"))
+            ):
+                tmp_root = tempfile.mkdtemp(prefix=".gow3-v102-", dir=box_home)
+                try:
+                    out_dir = os.path.join(tmp_root, "out")
+                    subprocess.run(
+                        [
+                            "/usr/bin/distrobox-enter", "-T", "-n", box_name, "--",
+                            shadpkg, "extract", patch_pkg, out_dir,
+                        ],
+                        cwd=box_home,
+                        check=True,
+                        stdout=subprocess.DEVNULL,
+                    )
+                    if sha256_file(os.path.join(out_dir, "eboot.bin")) != expected_sha:
+                        raise RuntimeError("Extracted patch eboot.bin SHA-256 mismatch")
+                    for rel in ("eboot.bin", "sce_discmap.plt", "sce_discmap_patch.plt", "sce_sys/about/right.sprx"):
+                        src = os.path.join(out_dir, rel)
+                        if not os.path.isfile(src):
+                            continue
+                        dst = os.path.join(game_dir, rel)
+                        os.makedirs(os.path.dirname(dst), exist_ok=True)
+                        if os.path.islink(dst) or os.path.exists(dst):
+                            os.unlink(dst)
+                        shutil.move(src, dst)
+                        os.chmod(dst, 0o644)
+
+                    with open(patch_pkg, "rb") as pf:
+                        hdr = pf.read(64)
+                        count = struct.unpack_from(">I", hdr, 0x10)[0]
+                        table_off = struct.unpack_from(">I", hdr, 0x18)[0]
+                        pf.seek(table_off)
+                        sfo_bytes = None
+                        for _ in range(count):
+                            eid, _, _, _, d_off, d_sz, _ = struct.unpack(">IIIIIIQ", pf.read(32))
+                            if eid == 0x1000:
+                                pf.seek(d_off)
+                                sfo_bytes = pf.read(d_sz)
+                                break
+                    if not sfo_bytes or not sfo_bytes.startswith(b"\x00PSF"):
+                        raise RuntimeError("Could not read entry 0x1000 (param.sfo) from v1.02 patch PKG")
+                    if os.path.islink(sfo_dst):
+                        os.unlink(sfo_dst)
+                    with open(sfo_dst, "wb") as sf:
+                        sf.write(sfo_bytes)
+                    os.chmod(sfo_dst, 0o644)
+                    changed = True
+                finally:
+                    shutil.rmtree(tmp_root, ignore_errors=True)
+
+            if changed:
+                print("CHANGED")
+      register: _gow3r_overlay
+      changed_when: "'CHANGED' in _gow3r_overlay.stdout"
+
+    - name: Unpack GOW3rehooked release and extract AppDir once for no-FUSE startup and clean self-restart
+      ansible.builtin.shell: |
+        set -eu
+        tmp=$(mktemp -d "{{ dg_gow3r_root }}/.unpack.XXXXXX")
+        trap 'rm -rf "$tmp"' EXIT
+        unzip -q "{{ dg_gow3r_archive }}" -d "$tmp"
+        chmod 0755 "$tmp/gow3.AppImage"
+        (cd "$tmp" && ./gow3.AppImage --appimage-extract >/dev/null)
+        rm -rf "{{ dg_gow3r_appdir }}" "{{ dg_gow3r_release_dir }}/licenses" "{{ dg_gow3r_release_dir }}/recipes-hash2-aes.bin"
+        mv "$tmp/squashfs-root" "{{ dg_gow3r_appdir }}"
+        mv "$tmp/licenses" "{{ dg_gow3r_release_dir }}/licenses"
+        mv "$tmp/_rehooked_/shader_cache/recipes-hash2-aes.bin" "{{ dg_gow3r_release_dir }}/recipes-hash2-aes.bin"
+      args:
+        creates: "{{ dg_gow3r_appdir }}/AppRun.game"
+
+    - name: Update bundled AOT shader recipes in _rehooked_/shader_cache when release upgrades
+      ansible.builtin.copy:
+        src: "{{ dg_gow3r_release_dir }}/recipes-hash2-aes.bin"
+        dest: "{{ dg_gow3r_shader_cache_dir }}/recipes-hash2-aes.bin"
+        remote_src: true
+        mode: "0644"
+
+    - name: Point current symlink at the active GOW3rehooked release
+      ansible.builtin.file:
+        src: "{{ dg_gow3r_release_dir }}"
+        dest: "{{ dg_gow3r_current }}"
+        state: link
+        force: true
+
+    - name: Find superseded GOW3rehooked release directories
+      ansible.builtin.find:
+        paths: "{{ dg_gow3r_root }}/releases"
+        file_type: directory
+        recurse: false
+      register: _gow3r_old_releases
+
+    - name: Prune superseded GOW3rehooked release directories
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _gow3r_old_releases.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_gow3r_release_dir
+
+    - name: Check whether GOW3rehooked 4K 120 FPS defaults were already seeded
+      ansible.builtin.stat:
+        path: "{{ dg_gow3r_root }}/.dg-gow3r-settings-v1"
+      register: _gow3r_seed
+
+    - name: Seed maxed 4K 120 FPS GOW3rehooked config.cfg once (preserves later in-game tweaks)
+      when: not _gow3r_seed.stat.exists
+      block:
+        - name: Write initial GOW3rehooked config.cfg
+          ansible.builtin.copy:
+            dest: "{{ dg_gow3r_config_file }}"
+            mode: "0644"
+            force: false
+            content: |
+              resolution={{ dg_gow3r_resolution }}
+              display_mode={{ dg_gow3r_display_mode }}
+              fps={{ dg_gow3r_fps }}
+              vsync={{ dg_gow3r_vsync }}
+              msaa={{ dg_gow3r_msaa }}
+              anisotropy={{ dg_gow3r_anisotropy }}
+              anti_aliasing={{ dg_gow3r_anti_aliasing }}
+              scaling_filter={{ dg_gow3r_scaling_filter }}
+              shader_mechanism={{ dg_gow3r_shader_mechanism }}
+              shader_recompilation={{ dg_gow3r_shader_recompilation }}
+              lazy_aot={{ 'true' if (dg_gow3r_lazy_aot | bool) else 'false' }}
+              controller_prompts={{ dg_gow3r_controller_prompts }}
+              keep_mouse_cursor_hidden={{ 'true' if (dg_gow3r_keep_mouse_cursor_hidden | bool) else 'false' }}
+              vibration={{ dg_gow3r_vibration }}
+              skip_intro={{ 'true' if (dg_gow3r_skip_intro | bool) else 'false' }}
+              skip_videos={{ 'true' if (dg_gow3r_skip_videos | bool) else 'false' }}
+              motion_blur=true
+              depth_of_field=true
+              bloom=true
+
+        - name: Record GOW3rehooked first-run settings seed
+          ansible.builtin.copy:
+            dest: "{{ dg_gow3r_root }}/.dg-gow3r-settings-v1"
+            content: "1\n"
+            mode: "0644"
+
+    - name: Install GOW3rehooked launcher script
+      ansible.builtin.template:
+        src: gow3-rehooked.sh.j2
+        dest: "{{ dg_gow3r_launcher }}"
+        mode: "0755"
+
+    - name: Render GOW3rehooked desktop entry
+      ansible.builtin.template:
+        src: gow3-rehooked.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-gow3-rehooked.desktop"
+        mode: "0644"
+
+    - name: Publish GOW3rehooked host desktop entry
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _gow3r_host_launchers
+      changed_when: >-
+        'installed ' in _gow3r_host_launchers.stdout or
+        'removed stale ' in _gow3r_host_launchers.stdout
+
+    - name: Verify GOW3rehooked v1.02 modules and runtime linkage with --inspect
+      ansible.builtin.command:
+        argv:
+          - "{{ dg_gow3r_launcher }}"
+          - status
+      changed_when: false

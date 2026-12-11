@@ -1,25 +1,39 @@
 ---
-# Sega Rally Championship — Wanszai HD PC wrapper (Model 2), run under
-# Wine in the box. Same shape as the Model 1 Virtua Racing setup
-# (install_model1): a pinned GitHub release, extracted immutably and
-# rsynced into a work dir that preserves the app's generated state, with
-# the owned MAME ROM symlinked in. The wrapper ships no ROM — it needs
-# the standalone Sega Rally Championship Twin/DX Rev C set (srallyc.zip),
-# which already lives in the Model 2 ROM dir.
+# Sega Rally Championship (1995) — wanszai's native decompilation port of the
+# SEGA Model 2 arcade original, run under Wine in the box (the PC build is a
+# Windows binary: srally_pc.exe + bundled SDL2.dll). REPLACES the old Wanszai
+# Model 2 "HD" MAME-core wrapper (wanszai/Sega-Rally-Championship-PC-Xbox360-
+# Series-X-): same author and game, now a full decomp port — render up to 8K,
+# multiple aspect ratios, replays, Time Attack with ghosts, 2-player split
+# screen, LAN and online, custom MP3 soundtracks. SDL2-based, so the 8BitDo pad
+# is native. See docs/sega-arcade.md.
+#
+# The port ships no ROM. It needs the owned Sega Rally Championship arcade ROM
+# as one specific split set placed beside srally_pc.exe:
+#     srallyc.zip  md5 453f85c575236f1e28b96fe217387e10  (17,280,900 bytes)
+# IMPORTANT: this is a DIFFERENT revision from the srallyc the retired Model 2
+# wrapper used (that one was md5 386faa66…), so the role pins and asserts the
+# md5 the decomp port verifies, and symlinks only a matching file.
 dg_sega_rally_root: "{{ dg_box_home }}/tools/sega-rally"
 dg_sega_rally_cache_dir: "{{ dg_sega_rally_root }}/cache"
 
-# Owned ROM. IMPORTANT: this MAME-core wrapper needs the **MAME** srallyc
-# set (parent, MAME 0.150-era), NOT the Model 2 Emulator srallyc in
-# roms_rare/model2 — that one is the emulator's decrypted/merged format
-# and the wrapper rejects it with "ROM FAILED VERIFICATION / wrong or
-# incomplete romset for MAME 0.150". The MAME set lives in the arcade
-# MAME collection. Box MAME (0.288) flags it as missing the `segabill`
-# BIOS, but that split was added AFTER 0.150, so the game-ROM set is
-# correct for the wrapper's 0.150 core — the same situation as the Model
-# 1 Virtua Racing vr.zip (missing only the post-0.150 `m1comm` BIOS).
-# The wrapper expects the file named exactly `srallyc.zip` in its roms/.
-dg_sega_rally_rom_source: "{{ dg_roms_final_root }}/arcade/mame/srallyc_dup1.zip"
+dg_sega_rally_version: "0.0.5"
+dg_sega_rally_repo: wanszai/Sega-Rally-Championship-1995
+dg_sega_rally_asset_name: "SegaRally-PC-{{ dg_sega_rally_version }}.zip"
+dg_sega_rally_url: "https://github.com/{{ dg_sega_rally_repo }}/releases/download/{{ dg_sega_rally_version }}/{{ dg_sega_rally_asset_name }}"
+dg_sega_rally_archive: "{{ dg_sega_rally_cache_dir }}/{{ dg_sega_rally_asset_name }}"
+dg_sega_rally_checksum: "sha256:1538fe95c648a423e377f032126c2e0d63e08c325fe0073dbcd154be176145b8"
+dg_sega_rally_release_dir: "{{ dg_sega_rally_root }}/releases/sega-rally-{{ dg_sega_rally_version }}"
+# The archive's top-level folder carries a per-build suffix; pinned to this release.
+dg_sega_rally_release_subdir: "SegaRally_pc_src-36c653080e"
+dg_sega_rally_work_dir: "{{ dg_sega_rally_root }}/sega-rally"
+dg_sega_rally_exe: srally_pc.exe
+dg_sega_rally_prefix: "{{ dg_box_home }}/wineprefixes/sega-rally-1995"
+
+# Owned MAME srallyc set the decomp port verifies (Revision C), pinned by md5.
+# Override dg_sega_rally_rom_source in host_vars if the matching file is elsewhere.
+dg_sega_rally_rom_source: "{{ dg_rom_rare_root }}/model2/srallyc.zip"
+dg_sega_rally_rom_md5: "453f85c575236f1e28b96fe217387e10"
 dg_sega_rally_required_rom: srallyc.zip
 
 dg_sega_rally_winearch: win64
@@ -31,20 +45,7 @@ dg_sega_rally_winebus_registry:
   - { name: Enable SDL, value: 1 }
   - { name: Map Controllers, value: 1 }
 
-# Pinned Wanszai PC release. 1.0.0c is the current PC build; the repo
-# also ships X360/XboxSX variants we don't use.
-dg_sega_rally_version: "1.0.0c"
-dg_sega_rally_url: "https://github.com/wanszai/Sega-Rally-Championship-PC-Xbox360-Series-X-/releases/download/{{ dg_sega_rally_version }}/PC-SegaRally{{ dg_sega_rally_version }}.zip"
-dg_sega_rally_archive: "{{ dg_sega_rally_cache_dir }}/PC-SegaRally{{ dg_sega_rally_version }}.zip"
-dg_sega_rally_checksum: "sha256:8ebaddf03000003096a884493e4fdb0384f5010f07cd1728588aa96c6c38ea58"
-dg_sega_rally_release_dir: "{{ dg_sega_rally_root }}/releases/sega-rally-{{ dg_sega_rally_version }}"
-# The archive's top-level folder is literally "Sega Rally".
-dg_sega_rally_release_subdir: "Sega Rally"
-dg_sega_rally_work_dir: "{{ dg_sega_rally_root }}/sega-rally"
-dg_sega_rally_exe: segarally.exe
-dg_sega_rally_prefix: "{{ dg_box_home }}/wineprefixes/sega-rally-wanszai"
-
-# Runtime the wrapper needs (already present in a fully-set-up box; kept
-# here so the role is self-contained / opt-in).
+# Runtime the Windows build needs under Wine (SDL2 is bundled as SDL2.dll; the
+# MSVC runtime is not).
 dg_sega_rally_packages: [wine, winetricks, sdl2]
 dg_sega_rally_aur_packages: [evsieve]

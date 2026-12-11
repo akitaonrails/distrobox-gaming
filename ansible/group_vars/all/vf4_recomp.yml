@@ -1,0 +1,71 @@
+---
+# Virtua Fighter 4 Recomp — mr-finster's native PC port of SEGA's NAOMI 2
+# Virtua Fighter 4 (2001-2004). The SH-4 program is statically recompiled to
+# native code at startup; the rest of the NAOMI 2 board (Elan geometry, the
+# PowerVR2 renderer, the ARM7 + AICA sound board, the GD-ROM / cartridge ROM
+# boards) is reimplemented. The x86-64 "deck" tarball is a Steam Runtime sniper
+# binary with bundled SDL3, so this is a prebuilt-release role (no source build,
+# no Wine) — the VF1 / VF3 Recomp pattern. It covers all five arcade versions
+# (VF4 cart and GD-ROM, Evolution cart and GD-ROM, Final Tuned); you play
+# whichever MAME sets you own and Game > Version switches between them.
+#
+# REPLACES install_vf4ft_recomp (djanice1980's source-built Final Tuned only):
+# same family as our working VF1 / VF3 recomps, prebuilt, and all five versions
+# instead of one. Opt-in role install_vf4_recomp. See docs/vf4-recomp.md.
+#
+# You supply your own MAME sets. Each version needs the NAOMI 2 BIOS
+# (naomi2.zip) beside it; a GD-ROM version also needs its .chd. They live on
+# the NAS at EmuDeck/roms_rare/naomi2 — the role symlinks the ones it finds into
+# the gamedir's roms/ (the README's documented layout) rather than copying
+# hundreds of MB to the NVMe, and never writes to the shared romset dir.
+dg_vf4_repo: mr-finster/vf4-recomp
+dg_vf4_release_tag: v1.0.0-rc1
+dg_vf4_asset_name: VirtuaFighter4Recomp-linux-x86_64.tar.gz
+dg_vf4_asset_url: "https://github.com/{{ dg_vf4_repo }}/releases/download/{{ dg_vf4_release_tag }}/{{ dg_vf4_asset_name }}"
+dg_vf4_asset_sha256: 883412f723f6ec5eb0a5a1056942e02d35a2d60a6cf8194f73f9f0234cad42fb
+dg_vf4_archive: "{{ dg_roms_final_root }}/PC/releases/VirtuaFighter4Recomp-linux-x86_64-{{ dg_vf4_release_tag }}.tar.gz"
+
+dg_vf4_root: "{{ dg_box_home }}/tools/vf4-recomp"
+# The tarball unpacks a VirtuaFighter4/ folder; with a roms/ folder present the
+# game runs portable, keeping settings, saves, looks and progress in data/.
+dg_vf4_gamedir: "{{ dg_vf4_root }}/VirtuaFighter4"
+dg_vf4_bin: "{{ dg_vf4_gamedir }}/VirtuaFighter4"
+dg_vf4_roms_dir: "{{ dg_vf4_gamedir }}/roms"
+dg_vf4_save_dir: "{{ dg_vf4_gamedir }}/data"
+dg_vf4_settings: "{{ dg_vf4_gamedir }}/settings.ini"
+dg_vf4_launcher: "{{ dg_box_home }}/bin/vf4"
+dg_vf4_main_output: DP-1
+dg_vf4_revert: false
+
+# User's own MAME NAOMI 2 sets, shared read-only from the NAS. The role symlinks
+# each game-set file that exists in dg_vf4_set_dir into roms/ by basename, plus
+# the NAOMI 2 BIOS (naomi2.zip) from dg_vf4_bios_source, then requires the BIOS
+# plus at least one game set. gds-*.chd files sit beside their zip (as MAME keeps
+# them in a set subfolder; symlinked flat into roms/ next to the matching zip).
+# The port verifies ROMs per-file (name/size/CRC), not by whole-zip md5.
+dg_vf4_set_dir: "{{ dg_rom_rare_root }}/naomi2"
+dg_vf4_bios_rom: naomi2.zip
+# The NAOMI 2 BIOS lives in EmuDeck's standard BIOS tree, not the set dir.
+dg_vf4_bios_source: "{{ dg_emudeck_root }}/Emulation/bios/naomi2/naomi2.zip"
+dg_vf4_rom_files:
+  - vf4tuned.zip               # Final Tuned
+  - vf4tuned/gds-0036f.chd     # Final Tuned disc
+  - vf4evoct.zip               # Evolution (cartridge)
+  - vf4evo.zip                 # Evolution (GD-ROM)
+  - vf4evo/gds-0024c.chd       # Evolution disc
+  - vf4cart.zip                # Virtua Fighter 4 (cartridge)
+  - vf4.zip                    # Virtua Fighter 4 (GD-ROM)
+  - vf4/gds-0012c.chd          # Virtua Fighter 4 disc
+
+# Max graphics, seeded once into settings.ini (force:false keeps later in-game
+# Display changes). Mirrors the VF3 Recomp schema (same engine family). scale 6
+# is the renderer's top internal resolution; picture_shape 3 = 16:9 fills the 4K
+# DP-1 panel; fullscreen uses DP-1's 3840x2160 desktop mode; renderer_3d 2 =
+# Auto (GPU via Vulkan when its startup check passes, the launcher pins the
+# NVIDIA ICD); smooth_motion outputs up to 120 pictures/s over the ~60 Hz sim.
+dg_vf4_scale: 6
+dg_vf4_picture_shape: 3
+dg_vf4_fullscreen: 1
+dg_vf4_renderer_3d: 2
+dg_vf4_antialiasing: 2
+dg_vf4_smooth_motion: 1

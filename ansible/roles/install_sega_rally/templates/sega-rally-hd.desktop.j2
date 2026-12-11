@@ -1,11 +1,11 @@
 {% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
 [Desktop Entry]
-Name=Sega Rally Championship HD (Wanszai on {{ dg_box_name }})
+Name=Sega Rally Championship 1995 (Wanszai on {{ dg_box_name }})
 Exec=/usr/bin/distrobox-enter -n {{ dg_box_name }} -- {{ dg_box_home }}/bin/sega-rally-launch
 Terminal=false
 Type=Application
 Icon=wine
-Comment=Sega Rally Championship — Wanszai HD Model 2 wrapper via Wine in {{ dg_box_name }}
+Comment=Sega Rally Championship — Wanszai's native Model 2 decomp port via Wine in {{ dg_box_name }}
 Categories=Game;
-StartupWMClass=segarally.exe;
+StartupWMClass=srally_pc.exe;
 {{ ogm_metadata('sega-rally-hd') }}

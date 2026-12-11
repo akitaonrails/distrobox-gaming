@@ -1,0 +1,12 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Name=Virtua Fighter 4 · Recompiled (on {{ dg_box_name }})
+Exec=/usr/bin/distrobox-enter -n {{ dg_box_name }} -- {{ dg_vf4_launcher }}
+Terminal=false
+Type=Application
+Icon=applications-games
+Comment=Virtua Fighter 4 (SEGA NAOMI 2, all five arcade versions) native recompilation — mr-finster's VF4 Recomp, 3D on the RTX via Vulkan.
+Categories=Game;
+Keywords=virtua;fighter;vf4;sega;naomi2;arcade;recomp;fighting;final;tuned;evolution;
+StartupWMClass=VirtuaFighter4;
+{{ ogm_metadata('gaming-vf4') }}

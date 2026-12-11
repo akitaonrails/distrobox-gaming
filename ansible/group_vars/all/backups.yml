@@ -160,7 +160,8 @@ dg_save_sets:
   - { name: dkr-recomp,          src: [".config/dkr-port/saves", "file:.config/dkr-port/controller-pak-1.mpk"] }
   - { name: dusk-twilight,       src: ".local/share/TwilitRealm/Dusklight/USA" }
   - { name: fzero-glinux,        src: ".local/share/fzero-glinux/GC" }
-  - { name: gow3-pc,             src: ".local/share/gow3/user/savedata" }
+  - { name: gow3-pc,             src: ".local/share/gow3/user/savedata" }   # retired SpartanPort saves, kept as GOW3rehooked import source (revert_guard preserves registered paths)
+  - { name: gow3-rehooked,       src: "tools/gow3-rehooked/game/_rehooked_/saves" }
   - { name: sotc-pc,             src: "tools/sotc-pc/user/savedata" }
   - { name: dekui,               src: "tools/dekui/dekui/user/nand" }
   - { name: driveclub-recomp,    src: "tools/driveclub-recomp/data/user" }
@@ -326,7 +327,7 @@ dg_save_sets:
                                         "file:tools/vf1-recomp/VirtuaFighter/nvram.sav",
                                         "file:tools/vf1-recomp/VirtuaFighter/ranking_names.txt"] }
   - { name: vf3-recomp,           src: "{{ dg_vf3_data_rel }}" }  # VF3 settings, EEPROM, rankings, screenshots and logs; separate from release files
-  - { name: vf4ft-recomp,         src: "{{ dg_vf4ft_user_rel }}" }  # VF4FT cabinet backup RAM + settings record (backup.bin), memory cards (user/cards) and display settings; game rebuilt from the owned set on rebuild
+  - { name: vf4-recomp,           src: "tools/vf4-recomp/VirtuaFighter4/data" }  # VF4 Recomp portable data: settings, saves, looks (cards), progress; MAME sets symlinked from the NAS, not backed up
 
   # Sega Rally 2 Native: the port's EEPROM and settings
   - { name: sega-rally-2-native,  src: "Games/sega-rally-2-native/save" }

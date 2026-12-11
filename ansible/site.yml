@@ -42,7 +42,7 @@
     - { role: install_rea_screamer,            tags: [screamer, rea_screamer, never] }
     - { role: install_gt5_master_mod,          tags: [gt5_master_mod, never] }
     - { role: install_opencmr2,                tags: [opencmr2, never] }
-    - { role: install_gow3_pc,                 tags: [gow3_pc, never] }
+    - { role: install_gow3_rehooked,           tags: [gow3, gow3_rehooked, never] }
     - { role: install_rygt,                    tags: [rygt, never] }
     - { role: install_code_veronica,           tags: [code_veronica, never] }
     - { role: install_rsc2,                    tags: [rsc2, never] }
@@ -113,7 +113,7 @@
     - { role: install_supermodel,              tags: [supermodel, never] }
     - { role: install_vf1_recomp,              tags: [vf1_recomp, never] }
     - { role: install_vf3_recomp,              tags: [vf3_recomp, never] }
-    - { role: install_vf4ft_recomp,            tags: [vf4ft_recomp, never] }
+    - { role: install_vf4_recomp,              tags: [vf4, vf4_recomp, never] }
     - { role: install_akmw40,                  tags: [akmw40, never] }
     - { role: install_pdz_restored,            tags: [pdz_restored, never] }
     - { role: install_smas,                    tags: [smas, never] }
