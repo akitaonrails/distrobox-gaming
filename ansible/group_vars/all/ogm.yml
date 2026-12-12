@@ -937,4 +937,27 @@ dg_ogm_games:
     category: wine
     sgdb_query: "Virtua Fighter"
     github: "{{ dg_model1_vf_url | regex_replace('^https://(api\\.)?github\\.com/(repos/)?([^/]+/[^/]+?)(\\.git)?(/.*)?$', '\\3') }}"
+  # MidV Recomp — Endprodukt's Midway V-Unit static recompilations under Wine
+  # (midv_recomp.yml). Recomps, so recomp: true even though the category is wine.
+  - desktop_id: midv-cruisn-usa
+    id: midv-cruisn-usa
+    name: "Cruis'n USA"
+    category: wine
+    recomp: true
+    sgdb_query: "Cruis'n USA"
+    github: "{{ dg_midv_repo }}"
+  - desktop_id: midv-cruisn-world
+    id: midv-cruisn-world
+    name: "Cruis'n World"
+    category: wine
+    recomp: true
+    sgdb_query: "Cruis'n World"
+    github: "{{ dg_midv_repo }}"
+  - desktop_id: midv-offroad-challenge
+    id: midv-offroad-challenge
+    name: "Off Road Challenge"
+    category: wine
+    recomp: true
+    sgdb_query: "Off Road Challenge"
+    github: "{{ dg_midv_repo }}"
 

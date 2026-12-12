@@ -1,0 +1,11 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Name={{ item.name }} · MidV Recomp (on {{ dg_box_name }})
+Exec=/usr/bin/distrobox-enter -n {{ dg_box_name }} -- {{ dg_box_home }}/bin/midv-launch {{ item.play }}
+Terminal=false
+Type=Application
+Icon=wine
+Comment={{ item.name }} — Midway V-Unit static recompilation (Endprodukt MidV Recomp) via Wine in {{ dg_box_name }}
+Categories=Game;
+StartupWMClass=MidV Recomp Launcher.exe;
+{{ ogm_metadata(item.launcher_stem) }}

@@ -1,0 +1,91 @@
+---
+# MidV Recomp — Endprodukt's static recompilation of Midway's V-Unit arcade
+# racers (Cruis'n USA 4.5, Cruis'n World 2.4/2.5, Off Road Challenge 1.63),
+# forked from historicalsource/cruisin-usa. The board's two processors are
+# recompiled to C++ and shipped as modules/*.dll; the per-game .exe starters
+# load their module and read the MAME ROM for assets (graphics/sound/data).
+#
+# Upstream ships a WINDOWS-ONLY build (no Linux build, no Wine claim upstream);
+# it uses OpenGL 4.5 / Vulkan 1.1 (NOT Direct3D), so it runs under Wine with the
+# native GLX backend and needs no DXVK. See docs/midv-recomp.md.
+#
+# A game is installed only if its MAME ROM set is present on the NAS; each game
+# present gets its own launcher and desktop entry (all three here, since all
+# three V-Unit sets are owned).
+dg_midv_root: "{{ dg_box_home }}/tools/midv-recomp"
+dg_midv_cache_dir: "{{ dg_midv_root }}/cache"
+
+dg_midv_version: "0.4.0"
+dg_midv_repo: Endprodukt/midv-recomp
+dg_midv_asset_name: "MidV-Recomp-0.4-Windows-x64.zip"
+dg_midv_url: "https://github.com/{{ dg_midv_repo }}/releases/download/v{{ dg_midv_version }}/{{ dg_midv_asset_name }}"
+dg_midv_archive: "{{ dg_midv_cache_dir }}/{{ dg_midv_asset_name }}"
+dg_midv_checksum: "sha256:2f9076cca5e1cd8c3bd66bc0a12a9abece790a2ae4fa354bfbcc5a6323ae36f3"
+dg_midv_release_dir: "{{ dg_midv_root }}/releases/midv-{{ dg_midv_version }}"
+# The archive's single top-level folder.
+dg_midv_release_subdir: "MidV Recomp"
+dg_midv_work_dir: "{{ dg_midv_root }}/game"
+dg_midv_launcher_exe: "MidV Recomp Launcher.exe"
+dg_midv_prefix: "{{ dg_box_home }}/wineprefixes/midv-recomp"
+dg_midv_winearch: win64
+
+# Owned MAME V-Unit sets. The recomp is REVISION-STRICT: its modules are built
+# from specific revisions — Cruis'n USA 4.5, Cruis'n World 2.4/2.5, Off Road
+# Challenge 1.63 — so the ROM set must be that exact revision (the old MAME
+# 2003-Plus reference set ships USA 4.1 / World 2.3 and is rejected at load).
+# The current-MAME sets here carry the right revisions. Override dg_midv_rom_dir
+# in host_vars if yours are elsewhere.
+dg_midv_rom_dir: "{{ dg_roms_final_root }}/mame"
+
+# The games this box can install. Each is wired only when {{ dg_midv_rom_dir }}/<rom>
+# exists; a game whose set is absent is skipped (launcher + desktop not created).
+dg_midv_games:
+  - key: usa
+    play: usa
+    rom: crusnusa.zip
+    name: "Cruis'n USA"
+    launcher_stem: midv-cruisn-usa
+  - key: world
+    play: world
+    rom: crusnwld.zip
+    name: "Cruis'n World"
+    launcher_stem: midv-cruisn-world
+  - key: offroad
+    play: offroad
+    rom: offroadc.zip
+    name: "Off Road Challenge"
+    launcher_stem: midv-offroad-challenge
+
+# Same WineBus policy as the pc-racing / Model 1 / Sega Rally prefixes: a single
+# clean SDL-backed XInput pad (the 8BitDo), no duplicate hidraw/evdev enumeration.
+dg_midv_winebus_registry:
+  - { name: DisableHidraw, value: 1 }
+  - { name: DisableInput, value: 1 }
+  - { name: Enable SDL, value: 1 }
+  - { name: Map Controllers, value: 1 }
+
+# Runtime the Windows build needs under Wine. GL comes from Wine's GLX backend;
+# the MSVC runtime is installed via winetricks.
+dg_midv_packages: [wine, winetricks, sdl2]
+dg_midv_aur_packages: [evsieve]
+
+# Maxed-graphics cruisn.ini baseline, seeded once (the game owns it afterwards via
+# its in-game Video menu / F5-F9). Borderless at the desktop's native 4K avoids the
+# Wine exclusive-fullscreen RandR refresh crash; 8x internal (4096x3200) supersamples
+# down to 4K; 16:9 widescreen on DP-1; draw distance and shadows maxed ("Modern").
+dg_midv_ini_defaults:
+  renderer: opengl
+  window_mode: borderless
+  internal_scale: "8"
+  aspect: "16:9"
+  vsync: "true"
+  draw_distance: "600"
+  shadows: modern
+  # Gamepad steering feel. The pad/wheel [analog] section has NO sensitivity
+  # multiplier (that "Steering sensitivity" in the menu is an arcade NVRAM
+  # operator setting, not pad input); steer_range is the only gain lever:
+  # "percent of the stick's travel that gives full lock". Raising it needs more
+  # travel for full lock = LESS sensitive. 125 = full lock at 125% travel, so a
+  # full stick deflection reaches ~80% lock — a uniform ~20% sensitivity cut off
+  # the linear (100) baseline. Lower toward 100 for a snappier/less-capped feel.
+  steer_range: "125"

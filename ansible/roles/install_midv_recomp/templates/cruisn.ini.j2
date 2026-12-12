@@ -1,0 +1,21 @@
+; Seeded once by install_midv_recomp for maximum graphics on this box; the game
+; owns this file afterwards (in-game P > Video, and F4-F9). Borderless at the
+; desktop's native 4K avoids Wine's exclusive-fullscreen RandR crash; 8x internal
+; (4096x3200) supersamples down to 4K; 16:9 widescreen; draw distance + shadows maxed.
+[video]
+renderer={{ dg_midv_ini_defaults.renderer }}
+window_mode={{ dg_midv_ini_defaults.window_mode }}
+internal_scale={{ dg_midv_ini_defaults.internal_scale }}
+aspect={{ dg_midv_ini_defaults.aspect }}
+vsync={{ dg_midv_ini_defaults.vsync }}
+draw_distance={{ dg_midv_ini_defaults.draw_distance }}
+shadows={{ dg_midv_ini_defaults.shadows }}
+
+; Gamepad / wheel steering. No sensitivity multiplier exists for the pad here;
+; steer_range ("full lock at" % of travel) is the gain lever — raising it needs
+; more stick travel for full lock, i.e. LESS sensitive. 125 = full lock at 125%
+; travel, so a full stick deflection reaches ~80% lock: a uniform ~20% cut from
+; the linear (100) baseline. Axis bindings / deadzones fall back to the game's
+; defaults (every key is optional). Tune live in-game via P > Controls.
+[analog]
+steer_range={{ dg_midv_ini_defaults.steer_range }}

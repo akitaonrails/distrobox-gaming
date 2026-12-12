@@ -250,6 +250,11 @@ dg_save_sets:
                                           "tools/sega-rally/sega-rally/ghosts",
                                           "tools/sega-rally/sega-rally/nvram",
                                           "tools/sega-rally/sega-rally/soundtrack"] }
+  # MidV Recomp (Cruis'n USA/World, Off Road Challenge; Endprodukt, Wine): the
+  # per-game CMOS saves in nvram/ and the shared settings cruisn.ini. ROM zips
+  # under roms/ are NAS symlinks (not backed up); texture dumps are excluded.
+  - { name: midv-recomp,            src: ["tools/midv-recomp/game/nvram",
+                                          "file:tools/midv-recomp/game/cruisn.ini"] }
   # Super Mario Galaxy (Nebula v2 native Linux portable): saves & settings live in data/.
   - { name: nebula-galaxy,          src: "tools/nebula/native/data" }
   # Metal Gear Solid: The Twin Snakes Recomp (host AppImage): saves, states, settings, input.

@@ -1,0 +1,95 @@
+#!/usr/bin/env sh
+set -eu
+
+# MidV Recomp launcher — Cruis'n USA / Cruis'n World / Off Road Challenge,
+# Endprodukt's V-Unit static recompilation, run under Wine (OpenGL/GLX, no DXVK).
+# Managed by install_midv_recomp.
+#
+# Usage:
+#   midv-launch usa|world|offroad   # launch a game directly (no GUI)
+#   midv-launch status              # print install / ROM / pad status
+
+work_dir="{{ dg_midv_work_dir }}"
+prefix="{{ dg_midv_prefix }}"
+launcher_exe="{{ dg_midv_launcher_exe }}"
+
+status() {
+  printf '%s\n' 'MidV Recomp status'
+  [ -f "{{ dg_midv_archive }}" ] && sha256sum "{{ dg_midv_archive }}" || printf 'archive missing\n'
+  [ -f "$work_dir/$launcher_exe" ] && printf 'launcher present: %s\n' "$work_dir/$launcher_exe" || printf 'launcher MISSING: %s\n' "$work_dir/$launcher_exe"
+{% for g in dg_midv_games %}
+  if [ -L "$work_dir/roms/{{ g.rom }}" ] && [ -e "$work_dir/roms/{{ g.rom }}" ]; then
+    printf '%-18s ROM linked: %s -> %s\n' "{{ g.name }}" "roms/{{ g.rom }}" "$(readlink "$work_dir/roms/{{ g.rom }}")"
+  else
+    printf '%-18s ROM not installed (roms/{{ g.rom }} absent)\n' "{{ g.name }}"
+  fi
+{% endfor %}
+  [ -f "$prefix/system.reg" ] && printf 'prefix ready: %s\n' "$prefix" || printf 'prefix MISSING\n'
+  ls /dev/input/js* 2>/dev/null || printf '%s\n' 'no /dev/input/js controller visible (wake the pad before launching)'
+}
+
+common_env() {
+  # Same SDL environment as the pc-racing / Sega Rally launchers: pad seen
+  # unfocused, no hidapi double-open, only real pads exposed.
+  export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
+  export SDL_JOYSTICK_HIDAPI="${SDL_JOYSTICK_HIDAPI:-{{ dg_pc_racing_sdl_hidapi }}}"
+  export SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT="${SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT:-{{ dg_pc_racing_gamepad_only }}}"
+}
+
+run_game() {
+  play="$1"
+  rom="$2"
+  rom_path="$work_dir/roms/$rom"
+  if [ ! -e "$rom_path" ]; then
+    printf 'ERROR: ROM not installed: %s\n' "$rom_path" >&2
+    printf 'Place %s in {{ dg_midv_rom_dir }} and re-run install-midv-recomp.yml.\n' "$rom" >&2
+    exit 1
+  fi
+  common_env
+  export WINEPREFIX="$prefix" WINEARCH={{ dg_midv_winearch }} WINEDEBUG="${WINEDEBUG:--all}"
+  cd "$work_dir"
+  # Forward-slash Z: path to the ROM beside the game (Wine maps Z:\ to /).
+  env -u PYTHONHOME -u PYTHONPATH wine "$launcher_exe" --play "$play" --rom "Z:$rom_path"
+}
+
+run_with_exit_chord() {
+  play="$1"
+  rom="$2"
+  evsieve_pid=""
+  if command -v evsieve >/dev/null 2>&1 && [ -w /dev/uinput ]; then
+    pad_inputs=""
+    for l in /dev/input/by-id/*8BitDo*Ultimate*event-joystick \
+             /dev/input/by-id/*Xbox*event-joystick \
+             /dev/input/by-id/*XBOX*event-joystick; do
+      [ -e "$l" ] && pad_inputs="$pad_inputs --input $(readlink -f "$l")"
+    done
+    if [ -n "$pad_inputs" ]; then
+      # No grab: the physical pad stays visible to the game; this only injects
+      # Alt+F4 when Select+Start are pressed together.
+      # shellcheck disable=SC2086
+      evsieve $pad_inputs --hook btn:select btn:start send-key=key:leftalt send-key=key:f4 \
+        --output name="midv-exit-keys" key:leftalt key:f4 >/dev/null 2>&1 &
+      evsieve_pid=$!
+    fi
+  fi
+  cleanup() {
+    [ -n "$evsieve_pid" ] && kill "$evsieve_pid" 2>/dev/null || true
+    WINEPREFIX="$prefix" env -u PYTHONHOME -u PYTHONPATH wineserver -k >/dev/null 2>&1 || true
+  }
+  trap cleanup EXIT HUP INT TERM
+  set +e
+  run_game "$play" "$rom"
+  st=$?
+  set -e
+  trap - EXIT HUP INT TERM
+  cleanup
+  return "$st"
+}
+
+case "${1:-}" in
+  status) status; exit 0 ;;
+{% for g in dg_midv_games %}
+  {{ g.play }}) run_with_exit_chord "{{ g.play }}" "{{ g.rom }}"; exit $? ;;
+{% endfor %}
+  *) printf 'usage: midv-launch <{{ dg_midv_games | map(attribute="play") | join("|") }}>|status\n' >&2; exit 2 ;;
+esac

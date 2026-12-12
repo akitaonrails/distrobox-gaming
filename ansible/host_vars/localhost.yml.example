@@ -29,6 +29,12 @@
 # dg_cv_pkg: "{{ dg_roms_final_root }}/ps3/Code Veronica/NPUB30467.pkg"
 # dg_cv_rap_file: "{{ dg_rpcs3_config_dir }}/dev_hdd0/home/00000001/exdata/UP0102-NPUB30467_00-CONTENT0000DLPKG.rap"
 # dg_cv_game_dir: "{{ dg_rpcs3_dev_hdd0_game }}/NPUB30467"
+# MidV Recomp (Cruis'n USA/World, Off Road Challenge) reads the MAME V-Unit sets
+# crusnusa.zip / crusnwld.zip / offroadc.zip from this folder. The recomp is
+# revision-strict (USA 4.5, World 2.4/2.5, Off Road 1.63) — use current-MAME
+# sets, not the old 2003-Plus set (USA 4.1 / World 2.3). Each game is installed
+# only if its set is present.
+# dg_midv_rom_dir: "{{ dg_roms_final_root }}/mame"
 # Virtua Fighter 3 Recomp expects the MAME Revision D vf3.zip set.
 # dg_vf3_rom_dir: "{{ dg_roms_final_root }}/arcade/model3"
 # dg_vf3_main_output: DP-1  # preferred 4K display
