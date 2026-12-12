@@ -92,6 +92,7 @@
     - { role: install_smw_remastered,          tags: [smw_remastered, never] }
     - { role: install_dk64_recomp,             tags: [dk64_recomp, never] }
     - { role: install_dkc_recomp,              tags: [dkc_recomp, never] }
+    - { role: install_country_box,             tags: [country_box, dkc_hd, never] }
     - { role: install_lighthouse,              tags: [lighthouse, banjo, never] }
     - { role: install_midnightclub_la,         tags: [midnightclub_la, never] }
     - { role: install_roadrash64_recomp,       tags: [roadrash64, never] }

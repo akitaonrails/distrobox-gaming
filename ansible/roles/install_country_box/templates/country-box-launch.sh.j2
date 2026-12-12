@@ -1,0 +1,63 @@
+#!/usr/bin/env sh
+set -eu
+
+# Country-Box launcher — Donkey Kong Country Returns HD / Tropical Freeze,
+# zWalt01's native static recompilation (Metroid Prime 4 Recomp core). Native
+# x86-64, Vulkan on the RTX. Managed by install_country_box.
+#
+# NVIDIA note: the launcher renders through XWayland by default; native Wayland
+# on the NVIDIA driver renders broken (upstream issue #26), so we do NOT force
+# SDL_VIDEODRIVER=wayland here.
+#
+# Usage:
+#   country-box-launch returns|freeze   # launch a game fullscreen on DP-1
+#   country-box-launch dkcrhd|dkctf      # same, by game id
+#   country-box-launch status            # print install / build status (JSON)
+
+APPRUN="{{ dg_country_box_apprun }}"
+HOME_DIR="{{ dg_country_box_home }}"
+
+if [ ! -x "$APPRUN" ]; then
+  printf '%s\n' "ERROR: Country-Box missing at $APPRUN. Run: ansible-playbook install-country-box.yml" >&2
+  exit 1
+fi
+
+status() { exec "$APPRUN" --home "$HOME_DIR" --status; }
+
+focus_main() {
+  # Focus the main landscape 4K monitor. Hyprland >= 0.56 (Omarchy Lua parser)
+  # rejects the legacy "dispatch focusmonitor" socket form — send Lua via eval.
+  python3 - <<'PY' 2>/dev/null || true
+import socket, os, glob
+sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+xdg = os.environ.get("XDG_RUNTIME_DIR", "/run/user/1026")
+paths = [f"{xdg}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{xdg}/hypr/*/.socket.sock")
+if paths:
+    s = socket.socket(socket.AF_UNIX); s.connect(paths[0])
+    s.sendall(b'eval hl.dispatch(hl.dsp.focus({ monitor = "{{ dg_country_box_main_output }}" }))'); s.recv(256); s.close()
+PY
+}
+
+common_env() {
+  # Vulkan renders on the RTX, not the AMD iGPU.
+  export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/nvidia_icd.json}"
+  export __NV_PRIME_RENDER_OFFLOAD=1
+  export __GLX_VENDOR_LIBRARY_NAME=nvidia
+  # 8BitDo via SDL3; keep reading it when the window is in the background.
+  export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
+}
+
+play() {
+  focus_main
+  common_env
+  # Fullscreen at the desktop's native 4K on DP-1 (SDL3, no Wine/RandR concern).
+  exec "$APPRUN" --home "$HOME_DIR" --play "$1" --fullscreen
+}
+
+case "${1:-}" in
+  status) status ;;
+{% for g in dg_country_box_games %}
+  {{ g.id }}|{{ g.play }}) play {{ g.play }} ;;
+{% endfor %}
+  *) printf 'usage: country-box-launch <{{ dg_country_box_games | map(attribute="play") | join("|") }}>|status\n' >&2; exit 2 ;;
+esac

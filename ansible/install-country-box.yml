@@ -1,0 +1,10 @@
+---
+- name: Install Country-Box (DKC Returns HD / Tropical Freeze, native recomp)
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  roles:
+    - install_country_box
+    - configure_esde
+    # verify executes box commands, which Ansible skips in --check mode.
+    - { role: verify, tags: [verify], when: not ansible_check_mode }

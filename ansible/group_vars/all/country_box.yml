@@ -1,0 +1,81 @@
+---
+# Country-Box — zWalt01's native Linux static recompilation of two Nintendo
+# Switch titles: Donkey Kong Country Returns HD and Donkey Kong Country:
+# Tropical Freeze. Built on the Metroid Prime 4 Recomp core (Jeff Aigner).
+# Ships NO game content: the game code is recompiled to C and compiled on this
+# box from the user's own extracted copy (exefs/ + romfs/). Native x86-64,
+# Vulkan on the RTX, AVX2 required — no Wine, no emulator.
+#
+# This is DISTINCT from install_dkc_recomp (the SNES DKC1/2/3 trilogy); these
+# are the HD Switch games. See docs/country-box.md.
+dg_country_box_root: "{{ dg_box_home }}/tools/country-box"
+dg_country_box_cache_dir: "{{ dg_country_box_root }}/cache"
+
+dg_country_box_version: "1.0.12"
+dg_country_box_repo: zWalt01/Country-Box
+dg_country_box_asset_name: "Country-Box-linux-x86_64.tar.gz"
+dg_country_box_url: "https://github.com/{{ dg_country_box_repo }}/releases/download/v{{ dg_country_box_version }}/{{ dg_country_box_asset_name }}"
+dg_country_box_archive: "{{ dg_country_box_cache_dir }}/{{ dg_country_box_asset_name }}"
+dg_country_box_checksum: "sha256:4a79df136c0752afd97bab9a312069001ef402e1f881d35c6c160f55bc6ef55e"
+# We use the tarball, not the AppImage: it unpacks to a plain AppDir (AppRun +
+# usr/), so the launcher runs in the box with no FUSE.
+dg_country_box_release_dir: "{{ dg_country_box_root }}/releases/country-box-{{ dg_country_box_version }}"
+dg_country_box_appdir: "{{ dg_country_box_release_dir }}/Country-Box"
+dg_country_box_apprun: "{{ dg_country_box_appdir }}/AppRun"
+
+# --home: the durable library — per-game builds, shaders, saves, settings and
+# logs all live here (kept across launcher-version bumps; the portable
+# Country-Box-data next to the AppDir stays unused). Generated state, never
+# committed; the per-game profile/ subdir is what dg_save_sets backs up.
+dg_country_box_home: "{{ dg_country_box_root }}/data"
+# Extracted exefs/ + romfs/ per game. On the NVMe because the NAS is mounted
+# read-only inside the box; derived from the owned NSPs, so not backed up.
+dg_country_box_dumps_dir: "{{ dg_country_box_root }}/dumps"
+
+# The LibHac dump extractor (scripts/totk-dump-extractor, generalized to base
+# .nsp/.xci with an optional update). Built once with the box dotnet SDK.
+dg_country_box_extractor_dir: "{{ dg_country_box_root }}/extractor"
+dg_country_box_extractor_src: "{{ dg_country_box_root }}/extractor-src"
+dg_country_box_extractor_bin: "{{ dg_country_box_extractor_dir }}/UtExtract"
+# The user's own Switch keys (same ones Eden uses). prod.keys decrypts the NCA
+# headers; the per-title key is imported from each NSP's own ticket, so
+# title.keys only needs to exist.
+dg_country_box_prod_keys: "{{ dg_eden_data_dir }}/keys/prod.keys"
+dg_country_box_title_keys: "{{ dg_eden_data_dir }}/keys/title.keys"
+
+# Games this box can install. Each is wired only when its owned base NSP is
+# present; v1.0.0 (base, no update) is an accepted version for both. A game
+# whose NSP is absent is skipped (no extract/build/launcher/desktop).
+dg_country_box_games:
+  - id: dkcrhd
+    play: returns
+    name: "Donkey Kong Country Returns HD"
+    launcher_stem: country-box-dkc-returns-hd
+    title_id: "01009D901BC56000"
+    nsp: "{{ dg_roms_final_root }}/switch/Donkey.Kong.Country.Returns.HD.NSW-nogrp/Donkey Kong Country Returns HD [01009D901BC56000][v0].nsp"
+  - id: dkctf
+    play: freeze
+    name: "Donkey Kong Country: Tropical Freeze"
+    launcher_stem: country-box-dkc-tropical-freeze
+    title_id: "0100C1F0051B6000"
+    nsp: "{{ dg_roms_final_root }}/switch/Donkey Kong Country - Tropical Freeze/Donkey Kong Country Tropical Freeze [0100C1F0051B6000][v0].nsp"
+
+# Open on the main landscape 4K monitor.
+dg_country_box_main_output: "DP-1"
+
+# Build + runtime packages (all already in the box; listed for a from-scratch
+# rebuild). dotnet-sdk builds the extractor; clang/lld/ninja/pkgconf/python
+# plus the SDL3/Vulkan/Opus/vpx/zlib dev libs are what --prepare needs.
+dg_country_box_packages:
+  - dotnet-sdk
+  - clang
+  - lld
+  - ninja
+  - pkgconf
+  - python
+  - sdl3
+  - vulkan-icd-loader
+  - vulkan-headers
+  - opus
+  - libvpx
+  - zlib-ng

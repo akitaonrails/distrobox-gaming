@@ -1,0 +1,177 @@
+---
+# Country-Box — zWalt01's native Linux static recompilation of Donkey Kong
+# Country Returns HD and Tropical Freeze (Switch). Ships no game content: each
+# game is recompiled to C and compiled on this box from the user's own extracted
+# copy. A game is installed only when its owned base NSP is present.
+# See group_vars/all/country_box.yml and docs/country-box.md.
+
+- name: Create Country-Box persistent directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ dg_country_box_root }}"
+    - "{{ dg_country_box_cache_dir }}"
+    - "{{ dg_country_box_root }}/releases"
+    - "{{ dg_country_box_dumps_dir }}"
+    - "{{ dg_country_box_extractor_src }}"
+    - "{{ dg_country_box_home }}"
+    - "{{ dg_box_home }}/bin"
+
+- name: Install Country-Box build + runtime packages inside box
+  ansible.builtin.shell: >-
+    {{ dg_in_box }} sudo pacman -S --needed --noconfirm
+    {{ dg_country_box_packages | join(' ') }}
+  register: _cb_pacman
+  changed_when: "'installing' in _cb_pacman.stdout"
+
+# --- the user's Switch keys must exist (the game itself is never shipped) ---
+- name: Require the user's Switch prod.keys / title.keys
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - "{{ dg_country_box_prod_keys }}"
+    - "{{ dg_country_box_title_keys }}"
+  register: _cb_keys
+
+- name: Fail if the Switch keys are missing
+  ansible.builtin.assert:
+    that: _cb_keys.results | map(attribute='stat.exists') | min
+    fail_msg: >-
+      Country-Box needs your own Switch keys to extract your owned dumps:
+      {{ dg_country_box_prod_keys }} and {{ dg_country_box_title_keys }}.
+      These are your existing Eden keys. See docs/country-box.md.
+    quiet: true
+
+# --- which owned base NSPs are present (install only those) ---
+- name: Check which owned DKC Switch NSPs are present
+  ansible.builtin.stat:
+    path: "{{ item.nsp }}"
+  loop: "{{ dg_country_box_games }}"
+  loop_control:
+    label: "{{ item.id }}"
+  register: _cb_nsp_stats
+
+- name: Note which games have their NSP
+  ansible.builtin.set_fact:
+    _cb_present: "{{ _cb_nsp_stats.results | selectattr('stat.exists') | map(attribute='item') | list }}"
+
+- name: Require at least one owned DKC NSP
+  ansible.builtin.assert:
+    that: _cb_present | length > 0
+    fail_msg: >-
+      Country-Box needs at least one owned base NSP: Donkey Kong Country Returns
+      HD [01009D901BC56000][v0].nsp or Tropical Freeze [0100C1F0051B6000][v0].nsp
+      under {{ dg_roms_final_root }}/switch. None were found. See docs/country-box.md.
+    quiet: true
+
+- name: Report which games will be installed / skipped
+  ansible.builtin.debug:
+    msg: >-
+      Country-Box: installing {{ _cb_present | map(attribute='name') | list }};
+      skipping (no NSP) {{ dg_country_box_games | rejectattr('id', 'in', _cb_present | map(attribute='id') | list) | map(attribute='name') | list }}.
+
+# --- the LibHac dump extractor (scripts/totk-dump-extractor, generalized) ---
+- name: Stage the LibHac dump-extractor sources
+  ansible.builtin.copy:
+    src: "{{ dg_project_root }}/scripts/totk-dump-extractor/{{ item }}"
+    dest: "{{ dg_country_box_extractor_src }}/{{ item }}"
+    remote_src: true
+    mode: "0644"
+  loop:
+    - Program.cs
+    - UtExtract.csproj
+
+- name: Build the dump extractor with the box dotnet SDK
+  ansible.builtin.shell: |
+    {{ dg_in_box }} sh -lc 'export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1; dotnet publish "{{ dg_country_box_extractor_src }}/UtExtract.csproj" -c Release -o "{{ dg_country_box_extractor_dir }}" --artifacts-path "{{ dg_country_box_root }}/extractor-artifacts"'
+  args:
+    creates: "{{ dg_country_box_extractor_bin }}"
+
+# --- extract each present game's owned NSP to plain exefs/ + romfs/ ---
+# The per-title key comes from the NSP's own ticket; the base NSP is v1.0.0,
+# an accepted version, so no update is merged. Writes to the NVMe because the
+# NAS is read-only inside the box. Guarded by the exefs marker.
+- name: Extract present DKC dumps to exefs/romfs
+  ansible.builtin.shell: |
+    {{ dg_in_box }} sh -lc '"{{ dg_country_box_extractor_bin }}" "{{ item.nsp }}" none "{{ dg_country_box_prod_keys }}" "{{ dg_country_box_title_keys }}" "{{ dg_country_box_dumps_dir }}/{{ item.id }}"'
+  args:
+    creates: "{{ dg_country_box_dumps_dir }}/{{ item.id }}/exefs/main.npdm"
+  loop: "{{ _cb_present }}"
+  loop_control:
+    label: "{{ item.id }}"
+
+# --- the launcher (prebuilt AppDir; runs in the box, no FUSE) ---
+- name: Download pinned Country-Box release
+  ansible.builtin.get_url:
+    url: "{{ dg_country_box_url }}"
+    dest: "{{ dg_country_box_archive }}"
+    checksum: "{{ dg_country_box_checksum }}"
+    mode: "0644"
+  when: not ansible_check_mode
+
+- name: Create immutable Country-Box release directory
+  ansible.builtin.file:
+    path: "{{ dg_country_box_release_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Extract immutable Country-Box release
+  ansible.builtin.unarchive:
+    src: "{{ dg_country_box_archive }}"
+    dest: "{{ dg_country_box_release_dir }}"
+    remote_src: true
+    creates: "{{ dg_country_box_apprun }}"
+  when: not ansible_check_mode
+
+# --- validate the copy and build it for this box (resumable; once per
+# launcher version). --add checks every file by size + SHA-256; --prepare
+# lifts the code to C, compiles it and prepares the shaders. ---
+- name: Add and build each present game for this box
+  ansible.builtin.shell: |
+    {{ dg_in_box }} sh -lc '
+      set -e
+      "{{ dg_country_box_apprun }}" --home "{{ dg_country_box_home }}" --add {{ item.id }} "{{ dg_country_box_dumps_dir }}/{{ item.id }}"
+      "{{ dg_country_box_apprun }}" --home "{{ dg_country_box_home }}" --prepare {{ item.id }}
+      touch "{{ dg_country_box_home }}/games/{{ item.id }}/.dg-prepared-{{ dg_country_box_version }}"
+    '
+  args:
+    creates: "{{ dg_country_box_home }}/games/{{ item.id }}/.dg-prepared-{{ dg_country_box_version }}"
+  loop: "{{ _cb_present }}"
+  loop_control:
+    label: "{{ item.id }}"
+  when: not ansible_check_mode
+
+- name: Deploy Country-Box launcher
+  ansible.builtin.template:
+    src: country-box-launch.sh.j2
+    dest: "{{ dg_box_home }}/bin/country-box-launch"
+    mode: "0755"
+
+- name: Render Country-Box desktop entries (only for installed games)
+  ansible.builtin.template:
+    src: country-box-game.desktop.j2
+    dest: "{{ dg_desktop_render_dir }}/{{ item.launcher_stem }}.desktop"
+    mode: "0644"
+  loop: "{{ _cb_present }}"
+  loop_control:
+    label: "{{ item.launcher_stem }}"
+
+- name: Install rendered Country-Box desktop files into host applications dir
+  ansible.builtin.command:
+    cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+  environment:
+    DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+    DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+  register: _cb_host_launchers
+  changed_when: >-
+    'installed ' in _cb_host_launchers.stdout or
+    'removed stale ' in _cb_host_launchers.stdout
+
+- name: Report Country-Box setup
+  ansible.builtin.debug:
+    msg: >-
+      Country-Box {{ dg_country_box_version }} ready (native, Vulkan/RTX).
+      Installed: {{ _cb_present | map(attribute='name') | list }}.
+      Launch: {{ dg_box_home }}/bin/country-box-launch <{{ _cb_present | map(attribute='play') | join('|') }}>.

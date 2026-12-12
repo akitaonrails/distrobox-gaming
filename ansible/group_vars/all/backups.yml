@@ -255,6 +255,11 @@ dg_save_sets:
   # under roms/ are NAS symlinks (not backed up); texture dumps are excluded.
   - { name: midv-recomp,            src: ["tools/midv-recomp/game/nvram",
                                           "file:tools/midv-recomp/game/cruisn.ini"] }
+  # Country-Box (native DKC Returns HD / Tropical Freeze recomp): the per-game
+  # profile/ holds the committed game save, save states and mp4.ini settings;
+  # the rest of data/games/<id>/ (obj, shader/pipeline caches, gen) regenerates.
+  - { name: country-box,            src: ["tools/country-box/data/games/dkcrhd/profile",
+                                          "tools/country-box/data/games/dkctf/profile"] }
   # Super Mario Galaxy (Nebula v2 native Linux portable): saves & settings live in data/.
   - { name: nebula-galaxy,          src: "tools/nebula/native/data" }
   # Metal Gear Solid: The Twin Snakes Recomp (host AppImage): saves, states, settings, input.

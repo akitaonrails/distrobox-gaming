@@ -1,0 +1,11 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Name={{ item.name }} · Country-Box (on {{ dg_box_name }})
+Exec=/usr/bin/distrobox-enter -n {{ dg_box_name }} -- {{ dg_box_home }}/bin/country-box-launch {{ item.id }}
+Terminal=false
+Type=Application
+Icon={{ dg_country_box_appdir }}/country-box.png
+Comment={{ item.name }} — native Linux static recompilation (zWalt01 Country-Box) on the RTX in {{ dg_box_name }}
+Categories=Game;
+StartupWMClass=country-box
+{{ ogm_metadata(item.launcher_stem) }}

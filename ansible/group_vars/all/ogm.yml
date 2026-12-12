@@ -960,4 +960,16 @@ dg_ogm_games:
     recomp: true
     sgdb_query: "Off Road Challenge"
     github: "{{ dg_midv_repo }}"
+  - desktop_id: country-box-dkc-returns-hd
+    id: country-box-dkc-returns-hd
+    name: "Donkey Kong Country Returns HD"
+    category: recomp
+    sgdb_query: "Donkey Kong Country Returns HD"
+    github: "{{ dg_country_box_repo }}"
+  - desktop_id: country-box-dkc-tropical-freeze
+    id: country-box-dkc-tropical-freeze
+    name: "Donkey Kong Country: Tropical Freeze"
+    category: recomp
+    sgdb_query: "Donkey Kong Country Tropical Freeze"
+    github: "{{ dg_country_box_repo }}"
 

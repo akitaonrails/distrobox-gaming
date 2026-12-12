@@ -116,6 +116,8 @@ PIN_VARS = {
     "midv-cruisn-usa": ("midv_recomp.yml", "dg_midv_version"),
     "midv-cruisn-world": ("midv_recomp.yml", "dg_midv_version"),
     "midv-offroad-challenge": ("midv_recomp.yml", "dg_midv_version"),
+    "country-box-dkc-returns-hd": ("country_box.yml", "dg_country_box_version"),
+    "country-box-dkc-tropical-freeze": ("country_box.yml", "dg_country_box_version"),
     "sega-rally-2": ("sega_rally_2.yml", "dg_sr2_version"),
     "scud-race": ("scud_race.yml", "dg_scud_version"),
     "daytona2": ("daytona2.yml", "dg_daytona2_version"),

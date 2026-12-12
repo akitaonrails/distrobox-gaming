@@ -35,6 +35,14 @@
 # sets, not the old 2003-Plus set (USA 4.1 / World 2.3). Each game is installed
 # only if its set is present.
 # dg_midv_rom_dir: "{{ dg_roms_final_root }}/mame"
+# Country-Box (native DKC Returns HD / Tropical Freeze recomp) builds each game
+# from your own extracted Switch copy. Point these at your owned base NSPs (US
+# v1.0.0) and your Switch keys if they live elsewhere; the role extracts the
+# dump itself. A game whose NSP is absent is skipped.
+# dg_country_box_prod_keys: "{{ dg_eden_data_dir }}/keys/prod.keys"
+# dg_country_box_title_keys: "{{ dg_eden_data_dir }}/keys/title.keys"
+# dg_country_box_main_output: DP-1  # preferred 4K display
+# dg_country_box_games: [...]       # override NSP paths (see group_vars/all/country_box.yml)
 # Virtua Fighter 3 Recomp expects the MAME Revision D vf3.zip set.
 # dg_vf3_rom_dir: "{{ dg_roms_final_root }}/arcade/model3"
 # dg_vf3_main_output: DP-1  # preferred 4K display
