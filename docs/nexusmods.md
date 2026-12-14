@@ -211,7 +211,7 @@ downloaded (Premium API) + verified clean, staged at
 
 | Mod | File | Install |
 |---|---|---|
-| [716 Fusion Fix](https://www.nexusmods.com/gta4/mods/716) | GitHub v5.0.1 | foundation (loader + `update/` overloader) |
+| [716 Fusion Fix](https://www.nexusmods.com/gta4/mods/716) | GitHub v5.1.2 | foundation (loader + `update/` overloader) |
 | [282 Higher-Res Vehicle Pack](https://www.nexusmods.com/gta4/mods/282) | 2627 (Complete Edition) | ✅ overloader |
 | [357 Higher-Res Misc Pack](https://www.nexusmods.com/gta4/mods/357) | 1172 | ✅ overloader |
 | [311 Higher-Res Radio Logos](https://www.nexusmods.com/gta4/mods/311) | 666 (CE) | ✅ overloader |

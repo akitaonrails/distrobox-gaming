@@ -46,7 +46,7 @@ Everything lives under **`{{ dg_roms_final_root }}/PC/mods/NexusMods/gta4/`**
 (`/mnt/terachad/Emulators/ROMS_FINAL/PC/mods/NexusMods/gta4/`). The role reuses
 anything already there before downloading again, and never deletes it.
 
-- **FusionFix (716)** — auto-downloaded from GitHub (pinned `v5.0.1`, sha256
+- **FusionFix (716)** — auto-downloaded from GitHub (pinned `v5.1.2`, sha256
   verified). Content-checked legit (loader DLLs + `plugins/` + `update/`).
 - **The 8 Nexus mods** — auto-downloaded via `scripts/nexus-download.py` when
   `NEXUS_MODS_API_KEY` is exported (a **Premium** account; the script generates

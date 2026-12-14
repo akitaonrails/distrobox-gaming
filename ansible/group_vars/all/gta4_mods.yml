@@ -34,10 +34,10 @@ dg_gta4_staging_root: "{{ dg_roms_final_root }}/PC/mods/NexusMods/gta4"
 
 # FusionFix — THE foundation (ASI loader + Overloader). Hotlinkable from GitHub,
 # pinned by sha256, cached in the preserve dir.
-dg_gta4_fusionfix_version: "v5.0.1"
-dg_gta4_fusionfix_archive: "GTAIV.EFLC.FusionFix-v5.0.1.zip"
-dg_gta4_fusionfix_url: "https://github.com/ThirteenAG/GTAIV.EFLC.FusionFix/releases/download/v5.0.1/GTAIV.EFLC.FusionFix.zip"
-dg_gta4_fusionfix_sha256: "3c202398c133392be985854654f169514e055812cc302ef24e6aa97495975b41"
+dg_gta4_fusionfix_version: "v5.1.2"
+dg_gta4_fusionfix_archive: "GTAIV.EFLC.FusionFix-v5.1.2.zip"
+dg_gta4_fusionfix_url: "https://github.com/ThirteenAG/GTAIV.EFLC.FusionFix/releases/download/v5.1.2/GTAIV.EFLC.FusionFix.zip"
+dg_gta4_fusionfix_sha256: "138f4067a2d2f09df2df80c4378407ad7c742be0e3b99f090633d50820bb2450"
 
 # Steam launch options — Proton must load FusionFix's native dinput8.dll.
 dg_gta4_launch_options: 'WINEDLLOVERRIDES="dinput8=n,b" %command%'

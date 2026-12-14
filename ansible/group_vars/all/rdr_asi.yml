@@ -17,7 +17,9 @@ dg_rdr_asi_launch_options: 'WINEDLLOVERRIDES="dinput8=n,b" %command%'
 dg_rdr_asi_steam_localconfig: ""
 
 # Ultimate ASI Loader (ThirteenAG) — x64 build ships as dinput8.dll.
-dg_rdr_asi_ual_url: "https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/download/v9.7.2/Ultimate-ASI-Loader_x64.zip"
+dg_rdr_asi_ual_version: "v10.1.3"
+dg_rdr_asi_ual_url: "https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/download/{{ dg_rdr_asi_ual_version }}/Ultimate-ASI-Loader_x64.zip"
+dg_rdr_asi_ual_sha256: "704b1da89767cf5559778ae451516e334efc7512a0589a84b5f88dc712fa2718"
 dg_rdr_asi_ual_asset: "Ultimate-ASI-Loader_x64.zip"
 dg_rdr_asi_ual_staging_root: "{{ dg_roms_final_root }}/PC/mods/NexusMods/_loaders/ualoader"
 dg_rdr_asi_ual_dll: "dinput8.dll"

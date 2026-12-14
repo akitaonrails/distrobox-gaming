@@ -25,18 +25,13 @@
         state: directory
         mode: "0755"
 
-    - name: Check the staged Ultimate ASI Loader zip
-      ansible.builtin.stat:
-        path: "{{ dg_rdr_asi_ual_staging_root }}/{{ dg_rdr_asi_ual_asset }}"
-      register: _rdra_ual_zip
-
-    - name: Download Ultimate ASI Loader (reused from the NAS if present)
+    - name: Download Ultimate ASI Loader (checksum-pinned; refetched on a version bump)
       ansible.builtin.get_url:
         url: "{{ dg_rdr_asi_ual_url }}"
         dest: "{{ dg_rdr_asi_ual_staging_root }}/{{ dg_rdr_asi_ual_asset }}"
+        checksum: "sha256:{{ dg_rdr_asi_ual_sha256 }}"
         mode: "0644"
         timeout: 120
-      when: not _rdra_ual_zip.stat.exists
 
     - name: Install the ASI loader ({{ dg_rdr_asi_ual_dll }}) next to RDR.exe
       ansible.builtin.shell: |
@@ -44,14 +39,15 @@
         game={{ dg_rdr_asi_game_dir | quote }}
         dll="{{ dg_rdr_asi_ual_dll }}"
         marker="$game/.dg-rdr-asi-loader"
-        [ -f "$marker" ] && { echo "skip"; exit 0; }
+        ver="{{ dg_rdr_asi_ual_version }}"
+        [ -f "$marker" ] && grep -qF "$ver" "$marker" && { echo "skip"; exit 0; }
         [ -e "$game/$dll" ] && [ ! -e "$game/$dll.dg-orig" ] && cp -a "$game/$dll" "$game/$dll.dg-orig"
         tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
         7z x -y -o"$tmp" {{ (dg_rdr_asi_ual_staging_root + '/' + dg_rdr_asi_ual_asset) | quote }} >/dev/null
         src="$(find "$tmp" -name "$dll" | head -1)"
         [ -n "$src" ] || { echo "NO-LOADER-DLL" >&2; exit 4; }
         cp -f "$src" "$game/$dll"
-        echo "installed" > "$marker"
+        echo "installed {{ dg_rdr_asi_ual_version }}" > "$marker"
         echo "loader-installed"
       register: _rdra_loader
       changed_when: "'loader-installed' in _rdra_loader.stdout"

@@ -9,11 +9,11 @@ archives.
 
 | Steam game | App ID | Folder | Fixes |
 | --- | --- | --- | --- |
-| METAL GEAR SOLID - Master Collection Version | `2131630` | `MGS1` | MGSM2Fix 3.6.0 |
-| METAL GEAR SOLID: MASTER COLLECTION Vol.1 BONUS CONTENT | `2306740` | `MGS Master Collection Bonus Content` | MGSM2Fix 3.6.0 |
+| METAL GEAR SOLID - Master Collection Version | `2131630` | `MGS1` | MGSM2Fix 3.7.3 |
+| METAL GEAR SOLID: MASTER COLLECTION Vol.1 BONUS CONTENT | `2306740` | `MGS Master Collection Bonus Content` | MGSM2Fix 3.7.3 |
 | METAL GEAR & METAL GEAR 2: Solid Snake | `2131680` | `MG and MG2` | MGSHDFix 3.1.0 |
-| METAL GEAR SOLID 2: Sons of Liberty - Master Collection Version | `2131640` | `MGS2` | MGSHDFix 3.1.0 + MGS2 Community Bugfix Compilation Base 2.2.0 |
-| METAL GEAR SOLID 3: Snake Eater - Master Collection Version | `2131650` | `MGS3` | MGSHDFix 3.1.0 + MGS3 Community Bugfix Compilation Base 1.1.0 |
+| METAL GEAR SOLID 2: Sons of Liberty - Master Collection Version | `2131640` | `MGS2` | MGSHDFix 3.1.0 + MGS2 Community Bugfix Compilation Base 3.0.0 |
+| METAL GEAR SOLID 3: Snake Eater - Master Collection Version | `2131650` | `MGS3` | MGSHDFix 3.1.0 + MGS3 Community Bugfix Compilation Base 2.0.1 |
 
 Optional upscaled texture/audio packs are intentionally not installed by the
 role. The base Community Bugfix Compilation packs already replace many files and
@@ -77,6 +77,14 @@ falls back to copying the sibling game's valid settings if a prefix's Config Too
 won't start (MGS2's does not). In-game, set **Internal Resolution** and **Internal
 Upscaling** to **Default / Original** so the built-in FSR doesn't fight MGSHDFix;
 open `plugins/MGSHDFix Config Tool.exe` (with a display) to customise.
+
+> **MGSHDFix GitHub pin held at 3.1.0 (current upstream is 5.0.4).** MGSHDFix
+> 4.x/5.x stopped bundling a default `MGSHDFix.settings` in their zip (the Config
+> Tool generates one). MGS2/MGS3 already handle this via the Nexus overlay +
+> `regen-mgshdfix-settings.sh` self-heal, but **MG and MG2** uses only this role's
+> MGSHDFix with the bundled settings file and has no regen wired — so bumping this
+> pin blind would leave MG&MG2 without settings and MGSHDFix wouldn't run. Bump it
+> only together with wiring the Config-Tool regen for MG&MG2 and an on-device test.
 
 **Cutscene audio:** the `movie/*.sdt` files are MP4 (H.264 + AAC); Proton's
 built-in Media Foundation can't decode AAC, so cutscenes play silent — run MGS2/

@@ -102,7 +102,7 @@ the upstream release is deleted.
 | Wine 9.19 (CMR experiments) | archive.archlinux.org | `install_pc_racing` |
 | Streets of Rage Remake v5.2 rev550 (SorR.exe under Wine) | Internet Archive mirror `sorrv-52-rev-550_202401/SORRv52_rev550.rar` (sha1-pinned; the official MEGA link isn't checksummable, and the AUR pkg is only v5.1) | `install_sorr` / `dg_sorr_*` |
 | Streets of Rage 4: REIGNITED gameplay mod (modded `bigfile`) | gitlab.com/fuzzyetdeadly/sor4-reignited (`assets/SOR4-Reignited-v1.0.0.zip`, sha256-pinned). Replaces `Streets of Rage 4/data/bigfile`; keeps a `bigfile.vanilla-backup`; needs the game's v8 patch | `install_sor4_reignited` / `dg_sor4_reignited_*` |
-| GTA IV FusionFix (ASI loader + Overloader foundation for the GTA IV mod set) | github.com/ThirteenAG/GTAIV.EFLC.FusionFix releases (`v5.0.1`, sha256-pinned); cached under `dg_gta4_staging_root` | `install_gta4_mods` / `dg_gta4_fusionfix_*` |
+| GTA IV FusionFix (ASI loader + Overloader foundation for the GTA IV mod set) | github.com/ThirteenAG/GTAIV.EFLC.FusionFix releases (`v5.1.2`, sha256-pinned); cached under `dg_gta4_staging_root` | `install_gta4_mods` / `dg_gta4_fusionfix_*` |
 
 ## 2. AUTO — "latest" via API (moving target)
 

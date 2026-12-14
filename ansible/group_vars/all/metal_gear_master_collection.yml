@@ -19,29 +19,36 @@ dg_mgs_master_force_reinstall: false
 
 dg_mgs_master_archives:
   mgsm2fix:
-    name: MGSM2Fix_3.6.0.zip
-    url: https://github.com/nuggslet/MGSM2Fix/releases/download/v3.6/MGSM2Fix_3.6.0.zip
-    sha256: a979dea88acd8324b269b101a79293d32674af03d64e800ab9978216b215410d
+    name: MGSM2Fix_3.7.3.zip
+    url: https://github.com/nuggslet/MGSM2Fix/releases/download/v3.7.3/MGSM2Fix_3.7.3.zip
+    sha256: 0dabbe0b74bd1844d9f03d864949534ca3c29ea7bd9cf109f877963186e4aa80
   mgshdfix:
+    # HELD at 3.1.0 on purpose. MGSHDFix 5.x no longer ships a default
+    # MGSHDFix.settings in its zip (the Config Tool must generate one), and
+    # "MG and MG2" relies on the bundled file — it has no Nexus overlay or
+    # regen-mgshdfix-settings.sh self-heal wired (only MGS2/MGS3 do). Bumping
+    # blind would leave MG&MG2 with no settings file. Bump this only together
+    # with wiring the Config-Tool regen for MG&MG2 and an on-device test.
+    # (MGS2/MGS3's effective MGSHDFix is the Nexus overlay, updated manually.)
     name: MGSHDFix_3.1.0.zip
     url: https://github.com/ShizCalev/MGSHDFix/releases/download/3.1.0/MGSHDFix_3.1.0.zip
     sha256: ec42a40a26d80425496cf20a52c13d91f1523d74472c77183dda0aaf0d46db33
   mgs2_cbc:
-    name: MGS2-Community-Bugfix-Compilation_Base_v2.2.0.zip
-    url: https://github.com/ShizCalev/MGS2-Community-Bugfix-Compilation/releases/download/2.2.0/MGS2-Community-Bugfix-Compilation_Base_v2.2.0.zip
-    sha256: c09d2c51128d389af1e90a4356dbfbca1e0cd63beb8f5e1ae76200b00b42c131
+    name: MGS2-Community-Bugfix-Compilation_Base_v3.0.0.zip
+    url: https://github.com/ShizCalev/MGS2-Community-Bugfix-Compilation/releases/download/3.0.0/MGS2-Community-Bugfix-Compilation_Base_v3.0.0.zip
+    sha256: a832bb004ceb59885d08f8a3da6e59910c2d401a7e2b0447edf262edb1d63003
   mgs3_cbc:
-    name: MGS3-Community-Bugfix-Compilation_Base_v1.1.0.zip
-    url: https://github.com/ShizCalev/MGS3-Community-Bugfix-Compilation/releases/download/1.1.0/MGS3-Community-Bugfix-Compilation_Base_v1.1.0.zip
-    sha256: 1bc091847726560e31f019e9a327303623bf646bbb6bd0adc1d9a18cabb754f9
+    name: MGS3-Community-Bugfix-Compilation_Base_v2.0.1.zip
+    url: https://github.com/ShizCalev/MGS3-Community-Bugfix-Compilation/releases/download/2.0.1/MGS3-Community-Bugfix-Compilation_Base_v2.0.1.zip
+    sha256: a576b7037e35a630f7dae35553e8329de809633b85ba8baf4f72518fb58cf769
 
 dg_mgs_master_fix_installs:
   - archive: mgsm2fix
     game_dir: MGS1
-    marker: MGSM2Fix_3.6.0.sha256
+    marker: MGSM2Fix_3.7.3.sha256
   - archive: mgsm2fix
     game_dir: MGS Master Collection Bonus Content
-    marker: MGSM2Fix_3.6.0.sha256
+    marker: MGSM2Fix_3.7.3.sha256
   - archive: mgshdfix
     game_dir: MG and MG2
     marker: MGSHDFix_3.1.0.sha256
@@ -50,13 +57,13 @@ dg_mgs_master_fix_installs:
     marker: MGSHDFix_3.1.0.sha256
   - archive: mgs2_cbc
     game_dir: MGS2
-    marker: MGS2-CBC-Base_2.2.0.sha256
+    marker: MGS2-CBC-Base_3.0.0.sha256
   - archive: mgshdfix
     game_dir: MGS3
     marker: MGSHDFix_3.1.0.sha256
   - archive: mgs3_cbc
     game_dir: MGS3
-    marker: MGS3-CBC-Base_1.1.0.sha256
+    marker: MGS3-CBC-Base_2.0.1.sha256
 
 dg_mgs_master_ini_settings:
   - game_dir: MGS1
