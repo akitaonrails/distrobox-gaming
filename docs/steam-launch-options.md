@@ -44,6 +44,24 @@ Dominus** (2369900), **GRADIUS origin** (2897590), **Darius Cozmic Collection
 Arcade** (1638330 — its appmanifest says installed but the install dir is missing
 from the STEAM drive; the option is pre-set and applies once it's reinstalled).
 
+### STAR WARS: Galactic Racer (4078430) — `EOS_OVERLAY_DISABLE_VULKAN_WIN64=1 EOS_OVERLAY_DISABLE_VULKAN_WIN32=1 %command%`
+
+Symptom: on first launch the game shows consent screens; you can accept the
+first **EULA** page, but the second (**Privacy Policy**) swallows **all input** —
+keyboard, mouse and gamepad — so it can never be accepted and the game is
+unplayable. Cause: this UE5/Vulkan title ships **Epic Online Services** (for
+account linking / crossplay) plus Denuvo. On Linux the EOS overlay registers a
+Vulkan layer (`VK_LAYER_EOS_Overlay`, `EOSOVH-Win64-Shipping.dll` hooking
+`vkGetInstanceProcAddr`) that fails to render but still **captures input
+globally** once EOS initializes — including on the Privacy screen before the
+account-link step. These two variables are the EOS SDK's **own documented
+off-switches** (taken from the overlay layer manifest's `disable_environment`);
+they stop the overlay loading while leaving `EOSSDK`/login/crossplay working.
+
+Ruled out: **not** Steam Input (disabling it did not help), and **not** the
+Proton version (GE-Proton11-5 did not help). The in-game Epic overlay popup is
+lost, but it is already broken on Linux. Verified fix 2026-12-14.
+
 ### Surveyed and NOT capped (report if they run fast)
 
 Other installed retro/collection titles use their own engines with an internal

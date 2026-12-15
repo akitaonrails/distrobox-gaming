@@ -58,3 +58,16 @@ dg_steam_launch_options_by_appid:
   "1794960":
     name: "Sonic Origins"
     options: 'PROTON_ENABLE_WAYLAND=1 %command%'
+  # STAR WARS: Galactic Racer (UE5/Vulkan + EOS + Denuvo). On Linux the Epic
+  # Online Services overlay registers a Vulkan layer (VK_LAYER_EOS_Overlay,
+  # EOSOVH-Win64-Shipping.dll hooking vkGetInstanceProcAddr) that fails to
+  # render but still CAPTURES ALL INPUT on the startup consent screens — you can
+  # clear the first EULA page but the second (Privacy Policy) swallows keyboard,
+  # mouse and gamepad so it can never be accepted. These are the EOS SDK's own
+  # documented off-switches (from the layer manifest's disable_environment); they
+  # stop the overlay loading while leaving EOSSDK/login/crossplay intact. Not a
+  # Steam-Input or Proton-version issue (GE-Proton11-5 did not help). Verified
+  # fix 2026-12-14. See docs/steam-launch-options.md.
+  "4078430":
+    name: "STAR WARS: Galactic Racer"
+    options: 'EOS_OVERLAY_DISABLE_VULKAN_WIN64=1 EOS_OVERLAY_DISABLE_VULKAN_WIN32=1 %command%'
