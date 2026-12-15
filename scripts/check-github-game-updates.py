@@ -97,6 +97,7 @@ PIN_VARS = {
     "gaming-smas": ("smas.yml", "dg_smas_version"),
     "gaming-smb-remastered": ("smb_remastered.yml", "dg_smb_remastered_version"),
     "gaming-smw-remastered": ("smw_remastered.yml", "dg_smw_remastered_version"),
+    "gaming-super-metroid-rebirth": ("supermetroid_rebirth.yml", "dg_smr_version"),
     "gaming-sonic3air": ("sonic3air.yml", "dg_s3air_version"),
     "gaming-spaghettikart": ("spaghettikart.yml", "dg_spaghettikart_version"),
     "gaming-starfox-enhanced": ("starfox_enhanced.yml", "dg_sfe_version"),

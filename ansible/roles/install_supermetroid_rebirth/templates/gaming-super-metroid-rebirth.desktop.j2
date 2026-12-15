@@ -1,0 +1,12 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Name=Super Metroid: Rebirth (on {{ dg_box_name }})
+Exec=/usr/bin/distrobox-enter -n {{ dg_box_name }} -- {{ dg_smr_bin }}
+Terminal=false
+Type=Application
+Icon=applications-games
+Comment=Super Metroid rebuilt new in Godot (MrJackSpade) — native on the RTX, 4K widescreen
+Categories=Game;ActionGame;
+Keywords=super metroid;rebirth;metroid;snes;samus;decomp;
+StartupWMClass=SuperMetroidRebirth.x86_64;
+{{ ogm_metadata('gaming-super-metroid-rebirth') }}

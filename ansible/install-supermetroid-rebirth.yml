@@ -1,0 +1,13 @@
+---
+# Standalone installer for Super Metroid: Rebirth (native Godot rewrite).
+# Usage: ansible-playbook install-supermetroid-rebirth.yml
+# Revert: ansible-playbook install-supermetroid-rebirth.yml -e dg_smr_revert=true
+- name: Install Super Metroid Rebirth
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  roles:
+    - install_supermetroid_rebirth
+    - configure_esde
+    # verify executes box commands, which Ansible skips in --check mode.
+    - { role: verify, tags: [verify], when: not ansible_check_mode }

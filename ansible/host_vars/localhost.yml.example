@@ -197,6 +197,12 @@
 # docs/smb-remastered.md.
 # dg_smb_remastered_rom_zip: "{{ dg_roms_final_root }}/nes/Super Mario Bros. (1985-09-13)(Nintendo)(JP-US).zip"
 #
+# Super Metroid: Rebirth (opt-in role install_supermetroid_rebirth /
+# --tags supermetroid_rebirth). Native Godot rebuild; needs a Super Metroid
+# Japan/USA NTSC v1.0 .sfc/.smc, from which the bundled extractor builds the
+# game's assets on-box. See docs/supermetroid-rebirth.md.
+# dg_smr_rom: "{{ dg_emudeck_root }}/roms/snes/Super Metroid (Japan, USA) (En,Ja).sfc"
+#
 # G-Diffuser / F-Zero X PC port (opt-in role install_gdiffuser / --tags
 # gdiffuser). Native libultraship build; needs THREE dumps staged under
 # canonical names automatically: F-Zero X US rev0 ROM, the translated 64DD

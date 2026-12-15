@@ -127,6 +127,7 @@ data are provided or linked here** — recomps and hacks need your own legal dum
 | Star Fox Enhanced | SNES Star Fox port (UltraStarFox) | [kandowontu2/starfox-enhanced](https://github.com/kandowontu2/starfox-enhanced) · [doc](starfox-enhanced.md) |
 | SMB Remastered | Super Mario Bros. remake (Godot) | [JHDev2006/…-Remastered-Public](https://github.com/JHDev2006/Super-Mario-Bros.-Remastered-Public) · [doc](smb-remastered.md) |
 | SMW Remastered | Super Mario World remake (Godot) | [JHDev2006/…-Remastered-Public](https://github.com/JHDev2006/Super-Mario-World-Remastered-Public) · [doc](smw-remastered.md) |
+| Super Metroid: Rebirth | Super Metroid rebuilt new in Godot (decomp-derived) | [MrJackSpade/SuperMetroidDecomp](https://github.com/MrJackSpade/SuperMetroidDecomp) · [doc](supermetroid-rebirth.md) |
 | OpenBOR | Beat-'em-up engine (SoR: TiJ) | [DCurrent/openbor](https://github.com/DCurrent/openbor) · [doc](openbor.md) |
 | Streets of Rage Remake | Bombergames SoRR v5.2 | [archive.org](https://archive.org/details/sorrv-52-rev-550_202401) · [doc](streets-of-rage-remake.md) |
 | Donkey Kong Land Remake | kasquez fan remake (Wine) | NAS-staged · [doc](dklr.md) |

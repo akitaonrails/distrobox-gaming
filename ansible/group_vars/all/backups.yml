@@ -300,6 +300,7 @@ dg_save_sets:
   # stale runtime.lock; the native port saves beside its executable (listed
   # in the 2026-10-28 block below).
   - { name: smw-remastered,       src: ".local/share/SuperMarioWorldRemastered" }
+  - { name: super-metroid-rebirth, src: "tools/super-metroid-rebirth/game/userdata" }
   - { name: sorr-save,            src: "tools/sorr/game/savegame" }
   - { name: midnightclub-la,      src: "tools/midnightclubla/midnightclubla/user-data" }
   - { name: roadrash64-recomp,    src: ".config/RoadRash64Recompiled" }

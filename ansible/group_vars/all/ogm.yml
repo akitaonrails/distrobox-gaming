@@ -614,6 +614,11 @@ dg_ogm_games:
     category: fangame
     sgdb_query: "Super Mario World"
     github: "{{ dg_smw_remastered_repo }}"
+  - desktop_id: gaming-super-metroid-rebirth
+    id: super-metroid-rebirth
+    category: decomp
+    sgdb_query: "Super Metroid"
+    github: "{{ dg_smr_repo }}"
   # itch.io / GameJolt / blog-distributed fan games — no GitHub repo recorded
   # anywhere in the repo, so no github key. web_url gives ogm web-page update
   # polling instead (fingerprint mode unless an update_regex is verified).

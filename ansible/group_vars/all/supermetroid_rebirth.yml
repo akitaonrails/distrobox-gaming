@@ -1,0 +1,43 @@
+---
+# Super Metroid: Rebirth — MrJackSpade's decompilation-derived rewrite of
+# Super Metroid, built new in Godot (native Linux x86_64, no Wine). Ships with
+# nothing of the game: its assets are made on-box from the user's own
+# Super Metroid Japan/USA NTSC v1.0 ROM by the bundled SuperMetroidRebirthAssets
+# CLI (`<rom> <assets folder>`), which the role runs directly so first launch
+# boots straight in (no desktop-portal ROM picker). We avoid the game's own
+# `--prepare` because that Godot process hangs on exit after a headless build.
+# See docs/supermetroid-rebirth.md.
+
+dg_smr_repo: "MrJackSpade/SuperMetroidDecomp"
+dg_smr_version: "v1.5.9"
+dg_smr_asset_name: "SuperMetroid-Rebirth-linux-x86_64.tar.gz"
+dg_smr_asset_url: "https://github.com/{{ dg_smr_repo }}/releases/download/{{ dg_smr_version }}/{{ dg_smr_asset_name }}"
+dg_smr_asset_sha256: "8c7a69afbb3b57383b8420b43f62d399a9540d6490b59483c0676d50b1c82ee7"
+
+# Layout under the box home. The game keeps its made assets, its kept ROM copy
+# (assets.source) and its version marker (assets.made) beside the executable;
+# RECOMPLAUNCHER_DATA pins all player files (saves/options/mods) to userdata/.
+dg_smr_tools_dir: "{{ dg_box_home }}/tools/super-metroid-rebirth"
+dg_smr_cache_dir: "{{ dg_smr_tools_dir }}/cache"
+dg_smr_game_dir: "{{ dg_smr_tools_dir }}/game"
+dg_smr_userdata_dir: "{{ dg_smr_game_dir }}/userdata"
+dg_smr_exe: "SuperMetroidRebirth.x86_64"
+dg_smr_bin: "{{ dg_box_home }}/bin/gaming-super-metroid-rebirth"
+
+# The user's own Super Metroid (Japan, USA) NTSC v1.0 ROM (.sfc/.smc), unheadered
+# or with a 512-byte copier header. PAL / other revisions / patched ROMs are not
+# supported by the extractor. Override in host_vars if yours lives elsewhere.
+dg_smr_rom: "{{ dg_emudeck_root }}/roms/snes/Super Metroid (Japan, USA) (En,Ja).sfc"
+
+# Graphics maxed from the role: 4K fullscreen. Widescreen (16X9), dynamic lights
+# and the in-depth 3D effects are already the game's defaults, so only these two
+# need seeding. Values are the game's own text encoding (flags "true"/"false",
+# resolution one of 720/900/1080/1440/2160). force:false keeps user tweaks.
+dg_smr_options:
+  full_screen: "true"
+  resolution: "2160"
+
+# Open on the main landscape 4K monitor (never the portrait DP-2).
+dg_smr_main_output: "DP-1"
+
+dg_smr_revert: false
