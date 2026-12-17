@@ -3,7 +3,7 @@
 #
 # `update-gaming` (inside the box) updates pacman + AUR + RetroArch, but it does
 # NOT touch the emulators/tools pinned by sha256 in ansible/group_vars/all/ —
-# rpcs3, xemu, supermodel, fritchii, and eden-cheats-manager.
+# rpcs3, xbased, ymir, supermodel, fritchii, and eden-cheats-manager.
 #
 # Report-only: compares the pinned asset name in group_vars against the current
 # upstream GitHub release and prints OK / OUTDATED. Uses GITHUB_TOKEN or
@@ -63,7 +63,8 @@ report() { # <name> <pinned> <latest>
 
 echo "emulator-appimage-updates:"
 report rpcs3               "$(pin_of rpcs3.yml dg_rpcs3_asset_name)"                              "$(latest_asset 'https://api.github.com/repos/RPCS3/rpcs3-binaries-linux/releases/latest' '.AppImage' 'linux64')"
-report xemu                "$(pin_of xemu.yml dg_xemu_asset_name)"                                "$(latest_asset 'https://api.github.com/repos/xemu-project/xemu/releases/latest' '.AppImage' 'x86_64')"
+report xbased              "$(pin_of xbased.yml dg_xbased_asset_name)"                            "$(latest_asset 'https://api.github.com/repos/crazyriddler/xbased/releases/latest' '.AppImage' 'x86_64')"
+report ymir                "$(pin_of ymir.yml dg_ymir_asset_name)"                                "$(latest_asset 'https://api.github.com/repos/ymir-emu/Ymir/releases/latest' '.tar.xz' 'linux-x86_64-AVX2')"
 report supermodel          "$(pin_of supermodel.yml dg_supermodel_asset_name)"                    "$(latest_asset 'https://api.github.com/repos/trzy/Supermodel/releases/latest' '-linux.tar.gz' 'supermodel-')"
 report fritchii            "$(pin_of lichii.yml dg_fritchii_asset_name)"                          "$(latest_asset 'https://api.github.com/repos/Frizti/Fritchii/releases/latest' '-Linux-x86_64.tar.gz' 'Fritchii-')"
 report eden-cheats-manager "$(pin_of eden_cheats_manager.yml dg_eden_cheats_manager_asset_name)"  "$(latest_asset 'https://api.github.com/repos/ChrisA95G/eden-cheats-manager/releases/latest' '.AppImage' 'amd64')"

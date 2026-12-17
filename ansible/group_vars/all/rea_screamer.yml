@@ -8,11 +8,11 @@
 # docs/screamer.md.
 
 dg_screamer_rea_repo: akitaonrails/rea-screamer-trilogy
-dg_screamer_rea_version: v0.9.2
+dg_screamer_rea_version: v0.9.3
 dg_screamer_rea_asset_name: "ScreamerLauncher-{{ dg_screamer_rea_version }}-linux-x86_64.zip"
 dg_screamer_rea_asset_url: "https://github.com/{{ dg_screamer_rea_repo }}/releases/download/{{ dg_screamer_rea_version }}/{{ dg_screamer_rea_asset_name }}"
 # From the release's own SHA256SUMS.
-dg_screamer_rea_asset_sha256: 665517f20c15cca4dafa972129904a0453a070f80a4a717e50978c06e3a77c26
+dg_screamer_rea_asset_sha256: 6756b0efdea1b9de65b6cacb45413990c1d8dae4b7edc748571252e35a990b22
 dg_screamer_rea_superseded_versions:
   - v0.6.0
   - v0.7.0
@@ -20,6 +20,7 @@ dg_screamer_rea_superseded_versions:
   - v0.8.1
   - v0.8.2
   - v0.9.0
+  - v0.9.2
 
 dg_screamer_rea_root: "{{ dg_box_home }}/tools/rea-screamer"
 dg_screamer_rea_release_dir: "{{ dg_screamer_rea_root }}/ScreamerLauncher-{{ dg_screamer_rea_version }}-linux-x86_64"

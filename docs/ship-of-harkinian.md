@@ -5,10 +5,10 @@ Ship of Harkinian, rather than building from source or using AUR packages.
 
 ## Pins
 
-- Release: `9.3.1` / `Dewey Bravo`
+- Release: `9.3.2` / `Dewey Charlie`
 - Repository: <https://github.com/HarbourMasters/Shipwright.git>
-- Asset: `SoH-Dewey-Bravo.appimage`
-- Asset SHA256: `e4bb775c9a0c3629ebac57e4b6ccba6d0b621d71ab201e9105aceef9141ad1f4`
+- Asset: `SoH-Dewey-Charlie.appimage`
+- Asset SHA256: `0f7f38275645672c6930b7bcbb1648c29e12687e534fb7ed5538748148d59a8e`
 - HD pack: `oot-reloaded-v11.0.0-soh-o2r-hd.7z`
 - HD pack SHA256: `a6a551e880739de7f5313888f6cf4eea2eb9d2f04274697fe8ad524ea3c30161`
 

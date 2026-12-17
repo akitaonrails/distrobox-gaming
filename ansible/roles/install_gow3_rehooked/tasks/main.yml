@@ -280,10 +280,18 @@
         unzip -q "{{ dg_gow3r_archive }}" -d "$tmp"
         chmod 0755 "$tmp/gow3.AppImage"
         (cd "$tmp" && ./gow3.AppImage --appimage-extract >/dev/null)
-        rm -rf "{{ dg_gow3r_appdir }}" "{{ dg_gow3r_release_dir }}/licenses" "{{ dg_gow3r_release_dir }}/recipes-hash2-aes.bin"
+        rm -rf "{{ dg_gow3r_appdir }}" "{{ dg_gow3r_release_dir }}/licenses" \
+               "{{ dg_gow3r_release_dir }}/recipes-hash2-aes.bin" \
+               "{{ dg_gow3r_release_dir }}/dlls" "{{ dg_gow3r_release_dir }}/textures"
         mv "$tmp/squashfs-root" "{{ dg_gow3r_appdir }}"
         mv "$tmp/licenses" "{{ dg_gow3r_release_dir }}/licenses"
         mv "$tmp/_rehooked_/shader_cache/recipes-hash2-aes.bin" "{{ dg_gow3r_release_dir }}/recipes-hash2-aes.bin"
+        if [ -d "$tmp/_rehooked_/dlls" ]; then
+          mv "$tmp/_rehooked_/dlls" "{{ dg_gow3r_release_dir }}/dlls"
+        fi
+        if [ -d "$tmp/_rehooked_/textures" ]; then
+          mv "$tmp/_rehooked_/textures" "{{ dg_gow3r_release_dir }}/textures"
+        fi
       args:
         creates: "{{ dg_gow3r_appdir }}/AppRun.game"
 
@@ -293,6 +301,25 @@
         dest: "{{ dg_gow3r_shader_cache_dir }}/recipes-hash2-aes.bin"
         remote_src: true
         mode: "0644"
+
+    - name: Check for bundled DLSS NGX libraries and controller textures in active release
+      ansible.builtin.stat:
+        path: "{{ dg_gow3r_release_dir }}/{{ item }}"
+      loop:
+        - dlls
+        - textures
+      register: _gow3r_port_extras
+
+    - name: Sync bundled DLSS NGX libraries and controller textures into _rehooked_
+      ansible.builtin.copy:
+        src: "{{ dg_gow3r_release_dir }}/{{ item.item }}/"
+        dest: "{{ dg_gow3r_port_dir }}/{{ item.item }}/"
+        remote_src: true
+        mode: "0644"
+      loop: "{{ _gow3r_port_extras.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: item.stat.isdir | default(false)
 
     - name: Point current symlink at the active GOW3rehooked release
       ansible.builtin.file:

@@ -72,9 +72,8 @@ with 16 KB of RAM and a 5200 joystick layout. Rewriting the option before
 every launch is what prevents that. On the 5200 side the wrapper is a
 fallback, covering carts whose CRC the core's database does not carry.
 
-Same pre-launch enforcement the xemu wrapper uses for `surface_scale`,
-and for the same reason — a value the emulator owns at runtime,
-re-asserted by the launcher instead of fought over.
+A value the emulator owns at runtime is re-asserted by the launcher
+before hand-off instead of fought over in static config.
 
 Selection is by the ROM's own directory, with `.a52` honoured as a
 fallback for 5200 carts filed outside `roms/atari5200`. The 8-bit machine
@@ -100,7 +99,7 @@ dropping the option without a trace.
 `dg_retroarch_system_bios` lists the files, `link_storage` symlinks them
 out of `dg_bios_root` into `dg_retroarch_system_dir`
 (`~/.config/retroarch/system`), and a missing source warns and is skipped
-— same contract as the xemu BIOS links, nothing hard-fails.
+— nothing hard-fails.
 
 | File | Used by | Needed? |
 |---|---|---|

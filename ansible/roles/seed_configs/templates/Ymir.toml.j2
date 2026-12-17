@@ -1,0 +1,116 @@
+ConfigVersion = 5
+
+[General]
+PreloadDiscImagesToRAM = false
+RememberLastLoadedDisc = false
+BoostEmuThreadPriority = true
+BoostProcessPriority = true
+EnableRewindBuffer = {{ dg_ymir_rewind_buffer | ternary('true', 'false') }}
+ScreenshotScale = {{ dg_ymir_screenshot_scale }}
+RewindCompressionLevel = 12
+MainSpeedFactor = 1.0
+AltSpeedFactor = 0.5
+UseAltSpeed = false
+PauseWhenUnfocused = false
+UnpauseOnDiscLoad = true
+StartPaused = false
+CheckForUpdates = false
+IncludeNightlyBuilds = false
+EnableDiscordPresence = false
+
+[GUI]
+OverrideUIScale = false
+UIScale = 1.0
+RememberWindowGeometry = true
+ShowMessages = true
+ShowGameNameOnTitleBar = true
+ShowPerformanceOnTitleBar = true
+ShowFrameRateOSD = false
+FrameRateOSDPosition = "TopRight"
+ShowSpeedIndicatorForAllSpeeds = false
+
+[System]
+VideoStandard = "NTSC"
+AutoDetectRegion = true
+PreferredRegionOrder = ["NorthAmerica", "Japan", "EuropePAL", "AsiaNTSC"]
+EmulateSH2Cache = false
+SH2ClockFactor = 100
+InternalBackupRAMImagePath = "bup-int.bin"
+InternalBackupRAMPerGame = {{ dg_ymir_internal_bup_per_game | ternary('true', 'false') }}
+
+[System.IPL]
+Override = false
+Path = ""
+Variant = "Saturn"
+
+[System.RTC]
+Mode = "Host"
+
+[System.RTC.Virtual]
+HardResetStrategy = "Preserve"
+HardResetTimestamp = 757382400
+
+[Hotkeys]
+OpenSettings = ["F10", "GamepadGuide@0"]
+ToggleWindowedVideoOutput = ["F9"]
+ToggleFullScreen = ["Alt+Return"]
+ShowMessageHistory = ["F1"]
+TakeScreenshot = ["F12"]
+ExitApp = ["Ctrl+Q"]
+
+[Hotkeys.SaveStates]
+QuickLoadState = ["F3"]
+QuickSaveState = ["F2"]
+
+[Video]
+GraphicsBackend = "{{ dg_ymir_graphics_backend }}"
+GraphicsAdapter = ""
+ForceIntegerScaling = {{ dg_ymir_force_integer_scaling | ternary('true', 'false') }}
+ForceAspectRatio = {{ dg_ymir_force_aspect_ratio | ternary('true', 'false') }}
+ForcedAspect = "{{ dg_ymir_forced_aspect }}"
+Rotation = "Normal"
+AutoResizeWindow = false
+DisplayVideoOutputInWindow = false
+SyncInWindowedMode = false
+SyncInFullscreenMode = {{ dg_ymir_sync_fullscreen | ternary('true', 'false') }}
+UseFullRefreshRateWithVideoSync = false
+ReduceLatency = {{ dg_ymir_reduce_latency | ternary('true', 'false') }}
+FullScreen = {{ dg_ymir_fullscreen | ternary('true', 'false') }}
+DoubleClickToFullScreen = false
+UseHardwareAcceleration = false
+
+[Video.FullScreenMode]
+Borderless = {{ dg_ymir_borderless_fullscreen | ternary('true', 'false') }}
+
+[Video.SoftwareRenderer]
+ThreadedVDP1 = {{ dg_ymir_threaded_vdp1 | ternary('true', 'false') }}
+ThreadedVDP2 = {{ dg_ymir_threaded_vdp2 | ternary('true', 'false') }}
+ThreadedDeinterlacer = {{ dg_ymir_threaded_deinterlacer | ternary('true', 'false') }}
+
+[Video.Enhancements]
+Deinterlace = {{ dg_ymir_deinterlace | ternary('true', 'false') }}
+TransparentMeshes = {{ dg_ymir_transparent_meshes | ternary('true', 'false') }}
+
+[Audio]
+Volume = 0.8
+Mute = false
+StepGranularity = 0
+InterpolationMode = "Linear"
+ThreadedSCSP = {{ dg_ymir_threaded_scsp | ternary('true', 'false') }}
+
+[Cartridge]
+Type = "None"
+AutoLoadGameCarts = {{ dg_ymir_autoload_game_carts | ternary('true', 'false') }}
+
+[Cartridge.BackupRAM]
+ImagePath = "bup-ext-32M.bin"
+Capacity = "32Mbit"
+
+[Cartridge.DRAM]
+Capacity = "32Mbit"
+
+[CDBlock]
+ReadSpeed = {{ dg_ymir_cd_read_speed }}
+UseLLE = false
+OverrideROM = false
+ROMPath = ""

@@ -56,11 +56,12 @@
           .config/duckstation \
           .config/PCSX2 \
           .config/flycast \
-          .config/xemu \
           .config/shadPS4 \
           .local/share/shadPS4 \
           .local/share/shadPS4QtLauncher \
+          .local/share/xbased \
           .local/share/xemu \
+          .local/share/ymir \
           bin \
           tools \
           ES-DE \

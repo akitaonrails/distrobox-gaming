@@ -12,7 +12,7 @@ It is the same family as our VF1 and VF3 recomps (prebuilt Steam Runtime "deck"
 tarball, bundled SDL3, Vulkan 3D on the RTX, no source build, no Wine). It
 **replaces** the retired `install_vf4ft_recomp`, which built only Final Tuned
 from source on-box (djanice1980). The release is pinned by SHA-256 in
-`group_vars/all/vf4_recomp.yml`; bump `dg_vf4_release_tag` + `dg_vf4_asset_sha256`
+`group_vars/all/vf4_recomp.yml` (`v1.0.0-rc6`); bump `dg_vf4_release_tag` + `dg_vf4_asset_sha256`
 together to upgrade (saves in `data/` survive, the release extracts over the top).
 
 ## ROMs (bring your own)

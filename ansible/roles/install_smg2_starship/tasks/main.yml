@@ -1,0 +1,292 @@
+---
+# Super Mario Galaxy 2 — Starship native Linux Vulkan static recompilation
+# (tangerineturtle1/Starship, USA Wii SB4E01 rev 0).
+# See group_vars/all/smg2_starship.yml and docs/smg2-starship.md.
+
+- name: Revert Super Mario Galaxy 2 (Starship) when requested
+  when: dg_smg2_revert | bool
+  block:
+    - name: Remove Starship binaries, extracted disc, launcher, and desktop entry (saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths:
+          - "{{ dg_smg2_launch }}"
+          - "{{ dg_smg2_install_dir }}"
+          - "{{ dg_desktop_render_dir }}/gaming-smg2-starship.desktop"
+          - "{{ dg_host_applications_dir }}/gaming-smg2-starship.desktop"
+    - name: Refresh host launchers after removing Super Mario Galaxy 2 (Starship)
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      changed_when: true
+    - name: Report Super Mario Galaxy 2 (Starship) reverted
+      ansible.builtin.debug:
+        msg: >-
+          Super Mario Galaxy 2 (Starship) removed. Owned Wii dump is untouched;
+          saves in {{ dg_smg2_nand_dir }} and settings in {{ dg_smg2_config_dir }}
+          are preserved.
+
+- name: Install Super Mario Galaxy 2 (Starship)
+  when: not (dg_smg2_revert | bool)
+  block:
+    - name: Check owned Super Mario Galaxy 2 (SB4E01) Wii disc image or pre-extracted folder
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ dg_smg2_disc_image }}"
+        - "{{ dg_smg2_extracted_dir }}/sys/main.dol"
+      register: _smg2_sources
+
+    - name: Require owned Super Mario Galaxy 2 (SB4E01) Wii dump
+      ansible.builtin.assert:
+        that: >-
+          (_smg2_sources.results[0].stat.exists | default(false)) or
+          (_smg2_sources.results[1].stat.exists | default(false))
+        fail_msg: >-
+          Missing owned USA Wii Super Mario Galaxy 2 (SB4E01, Rev 0) disc image at
+          {{ dg_smg2_disc_image }} (or extracted sys/main.dol under
+          {{ dg_smg2_extracted_dir }}). Override dg_smg2_disc_image in
+          host_vars/localhost.yml if your dump lives elsewhere.
+
+    - name: Ensure Starship build and runtime packages are installed in the gaming box
+      ansible.builtin.command:
+        argv: "{{ ['distrobox-enter', '-n', dg_box_name, '--', 'sudo', 'pacman', '-S', '--noconfirm', '--needed'] + dg_smg2_box_packages }}"
+        chdir: "{{ dg_box_home }}"
+      register: _smg2_pkgs
+      changed_when: "'there is nothing to do' not in (_smg2_pkgs.stdout ~ _smg2_pkgs.stderr)"
+
+    - name: Ensure nodtool-bin (AUR) is installed in the gaming box for keyless Wii disc extraction
+      ansible.builtin.shell:
+        chdir: "{{ dg_box_home }}"
+        cmd: >-
+          {{ dg_in_box }} sh -lc
+          'command -v nodtool >/dev/null 2>&1 || { yay -S --noconfirm --needed nodtool-bin && echo INSTALLED; }'
+      register: _smg2_nodtool
+      changed_when: "'INSTALLED' in _smg2_nodtool.stdout"
+
+    - name: Ensure Starship staging, install, app, NAND, config, bin, and icon directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_smg2_asset_staging | dirname }}"
+        - "{{ dg_smg2_install_dir }}"
+        - "{{ dg_smg2_app_dir }}"
+        - "{{ dg_smg2_nand_dir }}"
+        - "{{ dg_smg2_config_dir }}"
+        - "{{ dg_box_home }}/bin"
+        - "{{ dg_desktop_render_dir }}"
+        - "{{ dg_smg2_host_icon | dirname }}"
+
+    - name: Stage pinned Starship-Setup Linux binary in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_smg2_asset_url }}"
+        dest: "{{ dg_smg2_asset_staging }}"
+        checksum: "sha256:{{ dg_smg2_asset_sha256 }}"
+        mode: "0755"
+
+    - name: Verify owned disc image is USA Super Mario Galaxy 2 (SB4E01, Revision 0)
+      when:
+        - not (_smg2_sources.results[1].stat.exists | default(false))
+      ansible.builtin.command:
+        argv:
+          - distrobox-enter
+          - -n
+          - "{{ dg_box_name }}"
+          - --
+          - nodtool
+          - info
+          - "{{ dg_smg2_disc_image }}"
+        chdir: "{{ dg_box_home }}"
+      register: _smg2_disc_info
+      changed_when: false
+
+    - name: Require canonical SB4E01 Revision 0 Wii disc header
+      when:
+        - not (_smg2_sources.results[1].stat.exists | default(false))
+      ansible.builtin.assert:
+        that:
+          - "'Game ID: SB4E01' in _smg2_disc_info.stdout"
+          - "'Revision 0' in _smg2_disc_info.stdout"
+        fail_msg: >-
+          Starship v{{ dg_smg2_version }} requires USA Super Mario Galaxy 2
+          (Game ID SB4E01, Revision 0); nodtool reported:
+          {{ _smg2_disc_info.stdout }}
+
+    - name: Extract owned Super Mario Galaxy 2 data partition once via nodtool
+      ansible.builtin.shell:
+        chdir: "{{ dg_box_home }}"
+        cmd: |
+          set -eu
+          [ -f "{{ dg_smg2_app_dir }}/.setup-files" ] || : > "{{ dg_smg2_app_dir }}/.setup-files"
+          tmp_ext="{{ dg_smg2_install_dir }}/.extract-tmp"
+          rm -rf "$tmp_ext" "{{ dg_smg2_extracted_dir }}"
+          mkdir -p "$tmp_ext"
+          {{ dg_in_box }} nodtool extract -q -p data "{{ dg_smg2_disc_image }}" "$tmp_ext"
+          if [ -f "$tmp_ext/sys/main.dol" ]; then
+            mv "$tmp_ext" "{{ dg_smg2_extracted_dir }}"
+          elif [ -f "$tmp_ext/DATA/sys/main.dol" ]; then
+            mv "$tmp_ext/DATA" "{{ dg_smg2_extracted_dir }}"
+            rm -rf "$tmp_ext"
+          else
+            echo "Unexpected nodtool extraction layout in $tmp_ext:" >&2
+            find "$tmp_ext" -maxdepth 3 >&2
+            rm -rf "$tmp_ext"
+            exit 1
+          fi
+      args:
+        creates: "{{ dg_smg2_extracted_dir }}/sys/main.dol"
+
+    - name: Remove any duplicate outer extracted directory outside app/extracted
+      when: (dg_smg2_extracted_dir | regex_replace('/+$', '')) != ((dg_smg2_install_dir ~ '/extracted') | regex_replace('/+$', ''))
+      ansible.builtin.file:
+        path: "{{ dg_smg2_install_dir }}/extracted"
+        state: absent
+
+    - name: Check installed Starship build stamp and compiled game binary
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ dg_smg2_app_dir }}/.dg-built-ref"
+        - "{{ dg_smg2_game_bin }}"
+        - "{{ dg_smg2_launcher_bin }}"
+      register: _smg2_build_state
+
+    - name: Read installed Starship build stamp when present
+      when: _smg2_build_state.results[0].stat.exists | default(false)
+      ansible.builtin.slurp:
+        src: "{{ dg_smg2_app_dir }}/.dg-built-ref"
+      register: _smg2_built_ref
+
+    - name: Unpack Starship source, recompile SB4E01 to Rust, and build launcher + game
+      when: >-
+        not (_smg2_build_state.results[1].stat.exists | default(false)) or
+        not (_smg2_build_state.results[2].stat.exists | default(false)) or
+        ((_smg2_built_ref.content | default('') | b64decode | trim)
+         != (dg_smg2_version ~ '-' ~ dg_smg2_asset_sha256[:12]))
+      ansible.builtin.shell:
+        chdir: "{{ dg_box_home }}"
+        cmd: |
+          set -eu
+          tmp_setup="{{ dg_smg2_install_dir }}/.{{ dg_smg2_asset_name }}.bin"
+          cp "{{ dg_smg2_asset_staging }}" "$tmp_setup"
+          chmod 0755 "$tmp_setup"
+          trap 'rm -f "$tmp_setup"' EXIT
+          {{ dg_in_box }} sh -lc '
+            set -eu
+            export CARGO_HOME="$HOME/.cargo"
+            export RUSTUP_HOME="$HOME/.rustup"
+            export PATH="/usr/bin:/bin:$PATH"
+            "$1" setup "$2" \
+              --out "$3" \
+              --no-shortcuts \
+              --no-start \
+              --no-desktop \
+              --no-kits \
+              {{ "--hd" if (dg_smg2_build_hd_pack | bool) else "--no-hd" }} \
+              </dev/null
+          ' sh "$tmp_setup" "{{ dg_smg2_extracted_dir }}" "{{ dg_smg2_app_dir }}"
+          printf '%s\n' "{{ dg_smg2_version }}-{{ dg_smg2_asset_sha256[:12] }}" > "{{ dg_smg2_app_dir }}/.dg-built-ref"
+      register: _smg2_compile
+      changed_when: true
+
+    - name: Migrate any existing game/nand directory into persistent dg_smg2_nand_dir before symlinking
+      ansible.builtin.shell: |
+        set -eu
+        gn="{{ dg_smg2_app_dir }}/game/nand"
+        if [ -d "$gn" ] && [ ! -L "$gn" ]; then
+          cp -a "$gn/." "{{ dg_smg2_nand_dir }}/"
+          rm -rf "$gn"
+        fi
+      register: _smg2_nand_migrate
+      changed_when: false
+
+    - name: Symlink persistent nand save folder into app/game/nand for sb4-launcher parity
+      ansible.builtin.file:
+        src: "{{ dg_smg2_nand_dir }}"
+        dest: "{{ dg_smg2_app_dir }}/game/nand"
+        state: link
+        force: true
+
+    - name: Remove any unmanaged desktop file written by sb4 build inside box applications dir
+      ansible.builtin.file:
+        path: "{{ dg_box_home }}/.local/share/applications/starship-launcher.desktop"
+        state: absent
+
+    - name: Check for game-extracted Starship PNG icon
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ dg_smg2_app_dir }}/target/release/sb4-launcher.png"
+        - "{{ dg_smg2_app_dir }}/game/target/release/sb4-game.png"
+        - "{{ dg_smg2_app_dir }}/tools/sb4/setup-icon.png"
+      register: _smg2_icons
+
+    - name: Install host hicolor icon for gaming-smg2-starship.desktop
+      when: (_smg2_icons.results | selectattr('stat.exists') | list | length) > 0
+      ansible.builtin.copy:
+        src: "{{ (_smg2_icons.results | selectattr('stat.exists') | map(attribute='item') | first) }}"
+        dest: "{{ dg_smg2_host_icon }}"
+        remote_src: true
+        mode: "0644"
+
+    - name: Seed maxed 4K 240 Hz Vulkan settings.toml once (preserves in-game F2 / L3+R3 edits)
+      ansible.builtin.template:
+        src: settings.toml.j2
+        dest: "{{ dg_smg2_config }}"
+        mode: "0644"
+        force: false
+
+    - name: Deploy re-entrant Super Mario Galaxy 2 (Starship) launcher
+      ansible.builtin.template:
+        src: smg2-starship.sh.j2
+        dest: "{{ dg_smg2_launch }}"
+        mode: "0755"
+
+    - name: Render Super Mario Galaxy 2 (Starship) desktop entry
+      ansible.builtin.template:
+        src: gaming-smg2-starship.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-smg2-starship.desktop"
+        mode: "0644"
+
+    - name: Publish Super Mario Galaxy 2 (Starship) desktop entry on the host
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _smg2_host_launchers
+      changed_when: >-
+        'installed ' in _smg2_host_launchers.stdout or
+        'removed stale ' in _smg2_host_launchers.stdout
+
+    - name: Find superseded Starship-Setup Linux binaries in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_smg2_asset_staging | dirname }}"
+        patterns:
+          - "Starship-Setup-v*-linux-x86_64"
+        file_type: file
+        recurse: false
+      register: _smg2_staged_bins
+
+    - name: Prune superseded Starship-Setup Linux binaries from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _smg2_staged_bins.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: (item.path | basename) != dg_smg2_asset_name
+
+    - name: Report Super Mario Galaxy 2 (Starship) installation
+      ansible.builtin.debug:
+        msg: >-
+          Super Mario Galaxy 2 (Starship v{{ dg_smg2_version }}) built at
+          {{ dg_smg2_game_bin }}; launcher {{ dg_smg2_launch }} (`smg2-starship`
+          boots the game directly, `smg2-starship launcher` opens the GUI
+          launcher, `smg2-starship hd-pack` builds the optional 4x AI HD texture
+          pack). Saves in {{ dg_smg2_nand_dir }}, settings in {{ dg_smg2_config }}.

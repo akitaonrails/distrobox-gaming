@@ -57,12 +57,47 @@
         - "{{ dg_nintendo_launcher | dirname }}"
         - "{{ dg_desktop_render_dir }}"
 
-    - name: Stage the pinned Nintendo launcher
-      ansible.builtin.get_url:
-        url: "{{ dg_nintendo_asset_url }}"
-        dest: "{{ dg_nintendo_archive }}"
-        checksum: "sha256:{{ dg_nintendo_asset_sha256 }}"
-        mode: "0644"
+    - name: Check the staged Nintendo launcher archive
+      ansible.builtin.stat:
+        path: "{{ dg_nintendo_archive }}"
+        checksum_algorithm: sha256
+      register: _nintendo_archive_stat
+
+    - name: Stage the pinned Nintendo launcher via gh CLI (private repo)
+      when: >-
+        not (_nintendo_archive_stat.stat.exists | default(false)) or
+        (_nintendo_archive_stat.stat.checksum | default('')) != dg_nintendo_asset_sha256
+      ansible.builtin.command:
+        argv:
+          - gh
+          - release
+          - download
+          - "v{{ dg_nintendo_version }}"
+          - --repo
+          - "{{ dg_nintendo_repo }}"
+          - --pattern
+          - "{{ dg_nintendo_asset_name }}"
+          - --dir
+          - "{{ dg_nintendo_archive | dirname }}"
+          - --clobber
+      changed_when: true
+
+    - name: Verify the staged Nintendo launcher checksum
+      ansible.builtin.stat:
+        path: "{{ dg_nintendo_archive }}"
+        checksum_algorithm: sha256
+      register: _nintendo_archive_verify
+
+    - name: Require the pinned Nintendo launcher SHA-256
+      ansible.builtin.assert:
+        that:
+          - _nintendo_archive_verify.stat.exists | default(false)
+          - (_nintendo_archive_verify.stat.checksum | default('')) == dg_nintendo_asset_sha256
+        fail_msg: >-
+          {{ dg_nintendo_archive }} SHA-256 mismatch: expected
+          {{ dg_nintendo_asset_sha256 }}, got
+          {{ _nintendo_archive_verify.stat.checksum | default('missing') }}.
+        quiet: true
 
     - name: Unpack the Nintendo launcher
       ansible.builtin.unarchive:

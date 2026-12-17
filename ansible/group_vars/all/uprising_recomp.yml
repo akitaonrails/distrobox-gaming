@@ -7,11 +7,11 @@
 # See docs/uprising-recomp.md.
 
 dg_uprising_repo: Angle-Brackets/UprisingRecompiled
-dg_uprising_version: v0.3.8
+dg_uprising_version: v0.4.1
 dg_uprising_asset_name: "uprising-recompiled-linux-x64-{{ dg_uprising_version }}.tar.gz"
 dg_uprising_asset_url: >-
   https://github.com/{{ dg_uprising_repo }}/releases/download/{{ dg_uprising_version }}/uprising-recompiled-linux-x64.tar.gz
-dg_uprising_asset_sha256: c957d9322a0dcfda283bfe089f9594079201f95b71dbe5a91b713d2106f1f637
+dg_uprising_asset_sha256: 97facdeaf0c59b350d15dd5cb6429ea2170a58358fb220d3ad15b98523b323d5
 dg_uprising_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_uprising_asset_name }}"
 
 # Owned decrypted USA 1.0 Kid Icarus: Uprising .cci dump (Title ID 0004000000030100).

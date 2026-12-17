@@ -2,7 +2,7 @@
 
 Ansible playbooks for an Arch-based distrobox named `gaming`. Sets up ES-DE,
 standalone emulators (shadPS4 for PS4, Dolphin for GC/Wii, PCSX2 for PS2,
-DuckStation for PS1, Flycast for Dreamcast, xemu for Xbox, RPCS3 for PS3,
+DuckStation for PS1, Flycast for Dreamcast, Ymir for Sega Saturn, xbased for Xbox, RPCS3 for PS3,
 PPSSPP for PSP, Azahar for 3DS, Eden for Switch, Cemu for Wii U, RetroArch, and
 Supermodel for Sega Model 3), RetroArch cores, host-side Walker desktop
 launcher rendering/install scripts, DLC/patch batch installers for PS3 and
@@ -214,7 +214,8 @@ dg_host_gid: 1000
   Xbox-style Pad1 binding via SDL backend, `Select+Start` shutdown hotkey
 - Dolphin 8BitDo Ultimate 2 defaults for GameCube and Wii profiles
 - DuckStation Vulkan/PGXP/widescreen defaults
-- xemu config plus BIOS/HDD links from `$DG_BIOS_ROOT`
+- xbased 4K/FSR/16× AF defaults plus pre-registered Xbox ROM directories
+- Ymir Vulkan/deinterlaced/mesh-transparency defaults, Saturn IPL/cartridge BIOS links, and per-game backup RAM
 - shadPS4 wrapper launching QtLauncher-managed builds, Driveclub-specific
   `CUSA00003.toml` config with v1.28 patch XML, PS4 11.00 sys_module symlinks
 
@@ -265,8 +266,8 @@ dg_host_gid: 1000
 - Repo-managed Walker desktop entries for every emulator, defined as data in
   `group_vars/all/launchers.yml` and rendered via a single Jinja2 template.
   Each Exec line is wrapped with the NVIDIA-preference env vars.
-- Entries cover: ES-DE, Dolphin, DuckStation, PCSX2, PPSSPP, RPCS3, xemu,
-  Eden, Cemu, Vita3K, shadPS4 (Driveclub + No Patch + GUI), Flycast,
+- Entries cover: ES-DE, Dolphin, DuckStation, PCSX2, PPSSPP, RPCS3, xbased,
+  Ymir, Eden, Cemu, Vita3K, shadPS4 (Driveclub + No Patch + GUI), Flycast,
   Xenia Manager, Sonic P-06, and Unleashed Recompiled when their wrappers exist.
 - Ansible renders entries into `config/desktop/rendered/`; it does not write
   into the host applications directory from inside the distrobox. Install or

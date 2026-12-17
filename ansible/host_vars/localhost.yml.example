@@ -306,3 +306,20 @@
 # Override the gaming box timezone only when it should differ from the host's
 # /etc/localtime symlink target (e.g. "America/Sao_Paulo").
 # dg_box_timezone: ""
+#
+# xbased — original Xbox emulator (default site.yml / install-xbased.yml).
+# Override internal resolution scale (1..8; 6 = 3840x2880 for 4K) or ROM dirs:
+# dg_xbased_scale: 6
+# dg_xbased_game_dirs:
+#   - "{{ dg_rom_heavy_root }}/xbox"
+#   - "{{ dg_roms_final_root }}/xbox"
+#
+# Ymir — Sega Saturn emulator (default site.yml / install-ymir.yml).
+# Override aspect ratio ("4:3" or "16:9") or integer scaling:
+# dg_ymir_forced_aspect: "4:3"
+# dg_ymir_force_integer_scaling: false
+#
+# Super Mario Galaxy 2 — Starship static recompilation (opt-in install-smg2-starship.yml).
+# Requires USA Wii Super Mario Galaxy 2 (Game ID SB4E01, Revision 0).
+# dg_smg2_disc_image: "{{ dg_rom_heavy_root }}/wii/Super Mario Galaxy 2 [SB4E01]/Super Mario Galaxy 2 [SB4E01].wbfs"
+# dg_smg2_build_hd_pack: false  # true builds the ~50 min 4x AI HD texture pack during install

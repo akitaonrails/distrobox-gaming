@@ -1,0 +1,127 @@
+#!/usr/bin/env sh
+# ymir — run the repo-managed Ymir Sega Saturn emulator (ymir-emu/Ymir).
+# Profile / config / BIOS links / per-game backup RAM / states live in
+# ~/.local/share/ymir. Managed by distrobox-gaming (install_ymir + seed_configs).
+#
+# Gamepad combos inside the box (no-grab evsieve bridge on 8BitDo Ultimate 2):
+#   Select + L1    -> Quick Load State (F3)
+#   Select + R1    -> Quick Save State (F2)
+#   Select + Start -> Quit Ymir        (Ctrl+Q)
+#   Guide          -> Open Settings    (bound directly in Ymir.toml)
+set -eu
+
+BIN="{{ dg_ymir_bin }}"
+APP_DIR="{{ dg_ymir_current }}"
+PROFILE="{{ dg_ymir_profile_dir }}"
+
+if [ ! -x "$BIN" ]; then
+  echo "ymir: binary missing at $BIN — run: cd ansible && ansible-playbook install-ymir.yml" >&2
+  exit 1
+fi
+
+if [ "${1:-}" = "--version" ]; then
+  echo "Ymir {{ dg_ymir_version }} (ymir-emu/Ymir)"
+  exit 0
+fi
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
+  exec "$BIN" --help
+fi
+
+resolve_disc_arg() {
+  arg="$1"
+  if [ -e "$arg" ]; then
+    abs=$(readlink -f "$arg")
+    case "$abs" in
+      *.m3u|*.M3U)
+        m3u_dir=$(dirname "$abs")
+        first_entry=$(sed -e 's/\r$//' -e '/^[[:space:]]*$/d' -e '/^[[:space:]]*#/d' "$abs" | head -n 1)
+        if [ -n "$first_entry" ]; then
+          case "$first_entry" in
+            /*) printf '%s\n' "$first_entry" ;;
+            *)  readlink -f "$m3u_dir/$first_entry" ;;
+          esac
+          return
+        fi
+        ;;
+    esac
+    printf '%s\n' "$abs"
+  else
+    printf '%s\n' "$arg"
+  fi
+}
+
+# Resolve relative disc paths (and .m3u playlists) before changing to APP_DIR
+# so Ymir finds bundled gamecontrollerdb.txt in its working directory.
+has_profile_flag=0
+expect_opt_arg=0
+set -- "$@"
+argc=$#
+i=0
+while [ "$i" -lt "$argc" ]; do
+  arg="$1"
+  shift
+  if [ "$expect_opt_arg" -eq 1 ]; then
+    if [ "$prev_opt" = "-d" ] || [ "$prev_opt" = "--disc" ]; then
+      arg=$(resolve_disc_arg "$arg")
+    fi
+    set -- "$@" "$arg"
+    expect_opt_arg=0
+  else
+    case "$arg" in
+      -p|--profile|-u|--user)
+        has_profile_flag=1
+        set -- "$@" "$arg"
+        if [ "$arg" = "-p" ] || [ "$arg" = "--profile" ]; then
+          prev_opt="$arg"
+          expect_opt_arg=1
+        fi
+        ;;
+      -d|--disc)
+        prev_opt="$arg"
+        expect_opt_arg=1
+        set -- "$@" "$arg"
+        ;;
+      -*)
+        set -- "$@" "$arg"
+        ;;
+      *)
+        set -- "$@" "$(resolve_disc_arg "$arg")"
+        ;;
+    esac
+  fi
+  i=$((i + 1))
+done
+
+if [ "$has_profile_flag" -eq 0 ]; then
+  set -- -p "$PROFILE" "$@"
+fi
+
+# Pin discrete NVIDIA Vulkan ICD, allow background pad input, and set a
+# consistent Wayland app_id / X11 WM_CLASS (`ymir`).
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
+export __NV_PRIME_RENDER_OFFLOAD="${__NV_PRIME_RENDER_OFFLOAD:-1}"
+export __GLX_VENDOR_LIBRARY_NAME="${__GLX_VENDOR_LIBRARY_NAME:-nvidia}"
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS="${SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS:-1}"
+export SDL_APP_ID="${SDL_APP_ID:-ymir}"
+
+cd "$APP_DIR"
+
+pad_node=""
+for l in /dev/input/by-id/*8BitDo*Ultimate*event-joystick; do
+  [ -e "$l" ] && { pad_node=$(readlink -f "$l"); break; }
+done
+
+if [ -z "$pad_node" ] || ! command -v evsieve >/dev/null 2>&1 || [ ! -w /dev/uinput ]; then
+  exec "$BIN" "$@"
+fi
+
+evsieve --input "$pad_node" \
+  --hook btn:select btn:tl    send-key=key:f3 \
+  --hook btn:select btn:tr    send-key=key:f2 \
+  --hook btn:select btn:start send-key=key:leftctrl send-key=key:q \
+  --output name="ymir-keys" key:f2 key:f3 key:leftctrl key:q >/dev/null 2>&1 &
+evsieve_pid=$!
+trap 'kill "$evsieve_pid" 2>/dev/null || true' EXIT INT TERM HUP
+
+"$BIN" "$@"

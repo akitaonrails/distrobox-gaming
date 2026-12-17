@@ -74,6 +74,27 @@
     dest: "{{ dg_gt5_recomp_src_dir }}/.gt5/version.txt"
     mode: "0644"
 
+- name: Migrate user saves, hdd0, input, and shader cache from previous gt5-recomp release
+  ansible.builtin.shell: |
+    set -eu
+    cur="{{ dg_gt5_recomp_current }}"
+    dst="{{ dg_gt5_recomp_src_dir }}/GT5"
+    if [ -L "$cur" ]; then
+      old_src="$(readlink -f "$cur" 2>/dev/null || true)"
+      new_src="$(readlink -f "{{ dg_gt5_recomp_src_dir }}" 2>/dev/null || true)"
+      if [ -n "$old_src" ] && [ "$old_src" != "$new_src" ] && [ -d "$old_src/GT5" ]; then
+        mkdir -p "$dst"
+        for sub in hdd0 gamedata save_backups shadercache input settings.bat; do
+          if [ -e "$old_src/GT5/$sub" ] && [ ! -e "$dst/$sub" ]; then
+            cp -a --reflink=auto "$old_src/GT5/$sub" "$dst/$sub"
+            echo "MIGRATED:$sub"
+          fi
+        done
+      fi
+    fi
+  register: _gt5r_migrate
+  changed_when: "'MIGRATED:' in _gt5r_migrate.stdout"
+
 - name: Point current symlink at the active gt5-recomp version
   ansible.builtin.file:
     src: "{{ dg_gt5_recomp_src_dir }}"
@@ -186,7 +207,7 @@
         if "vk_extent_stale" in txt and "SDL_WINDOW_ALLOW_HIGHDPI" in txt:
             sys.exit(0)
 
-        t1 = """    int win_w = (int)base_w, win_h = (int)base_h;
+        t1 = r"""    int win_w = (int)base_w, win_h = (int)base_h;
         #ifdef _WIN32
             /* Windows: the window opens at the launcher's window size (PS3_WINDOW_SIZE, as the DirectX 12
              * window does) and can be resized, maximised or made borderless. SDL holds a window that isn't
@@ -198,11 +219,23 @@
                 win_w = (int)cw; win_h = (int)ch;
             }
             flags |= SDL_WINDOW_RESIZABLE;
+        #else
+            /* [deck] Elsewhere (Linux): PS3_WINDOW_SIZE=<w>x<h> (GT5/settings.sh, or play.sh's Steam Deck preset: 1280x800)
+             * opens the window at that size; each present fits the frame into it, as full screen already does. Unset: the
+             * frame's own size, as before (it was read only for the picture's shape here, never for the window). */
+            {
+                const char* ws = getenv("PS3_WINDOW_SIZE");
+                if (ws && *ws) {
+                    u32 cw = base_w, ch = base_h;
+                    ps3_display_window_size(base_w, base_h, &cw, &ch);
+                    win_w = (int)cw; win_h = (int)ch;
+                    VK_LOG("window %dx%d (PS3_WINDOW_SIZE), the frame %ux%u fitted into it\n", win_w, win_h, base_w, base_h);
+                }
+            }
         #endif
             s_vk.window = SDL_CreateWindow(behind ? tmp_name : name,
                                            SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                            win_w, win_h, flags);"""
-        t1 = "\n".join(line[8:] if line.startswith("        ") else line for line in t1.splitlines())
 
         r1 = """    int win_w = (int)base_w, win_h = (int)base_h;
         #if !defined(__ANDROID__)
@@ -222,14 +255,12 @@
         #if !defined(_WIN32) && !defined(__ANDROID__)
             if (s_vk.window) SDL_PumpEvents();
         #endif"""
-        r1 = "\n".join(line[8:] if line.startswith("        ") else line for line in r1.splitlines())
 
         t2 = """static int vk_sync_stale(void)
         {
             if (!vk_sync_switch() || !s_vk.swapchain) return 0;
             return vk_sync_mode_for(vk_sync_wanted(), s_vk.sc_off_mode) != s_vk.sc_mode;
         }"""
-        t2 = "\n".join(line[8:] if line.startswith("        ") else line for line in t2.splitlines())
 
         r2 = t2 + """
         static int vk_extent_stale(void)
@@ -240,7 +271,6 @@
             return dw > 0 && dh > 0 &&
                    ((u32)dw != s_vk.sc_extent.width || (u32)dh != s_vk.sc_extent.height);
         }"""
-        r2 = "\n".join(line[8:] if line.startswith("        ") else line for line in r2.splitlines())
 
         t3 = "    if (s_vk.windowed && vk_sync_stale()) vk_swapchain_lost();   /* [vsync] the menu's Vertical sync changed */"
         r3 = "    if (s_vk.windowed && (vk_sync_stale() || vk_extent_stale())) vk_swapchain_lost();   /* [vsync] + Wayland drawable resize */"

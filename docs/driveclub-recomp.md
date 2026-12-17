@@ -1,7 +1,7 @@
 # DriveClub Recomp
 
 [OverkillLabs3/driveclub-recomp](https://github.com/OverkillLabs3/driveclub-recomp)
-v0.4.0 is staged as an optional Windows runtime alongside the working shadPS4
+v0.5.0 is staged as an optional Windows runtime alongside the working shadPS4
 Driveclub installation. The pinned release ZIP is stored under
 `dg_roms_final_root/PC/releases/`; `install-driveclub-recomp.yml` extracts it to
 `dg_box_home/tools/driveclub-recomp` without copying or changing game data.
@@ -90,7 +90,12 @@ updates. The five redundant multipart RAR files were removed after verified
 extraction and decryption, recovering about 36 GB; the two source PKGs and
 decrypted dumps remain on the NAS.
 
-## 2026-11-01 release update
+## 2026-11-01 & 2026-12-15 release updates
 
-The 0.4.0 release adds private multiplayer and a new launcher. The role retains the existing DLC and graphics baseline; multiplayer under Proton has not been exercised here.
+The 0.4.0 release added private multiplayer and a new launcher; **0.5.0** adds
+NVIDIA DLSS Multi-Frame Generation (2×/3×/4× on RTX 50-series), windscreen rain
+droplet normal/resolution options (`raindrop_res`, `raindrop_normal_fmt`, and
+`sample_locations`, pre-seeded at their Ultra ceiling in `group_vars/all/driveclub_recomp.yml`
+for fresh installs while preserving existing `launcher.ini`), and stability
+fixes for event teardown and shader compilation.
 `DriveClub.exe` selects the classic native launcher under Proton, so the existing launcher command remains valid. The first start rebuilds the shader cache and can stutter for several minutes.

@@ -5,8 +5,7 @@
 # (atari800) and the Atari 5200 console (atari5200). Which machine it
 # boots is the `atari800_system` core option, read at core init, and
 # RetroArch has no CLI flag for core options — the only way to drive it
-# from a launcher is to write the core's .opt file first. Same
-# pre-launch enforcement the xemu wrapper uses for surface_scale.
+# from a launcher is to write the core's .opt file first.
 #
 # The direction that actually matters is 8-bit, not 5200. Reading
 # libretro-atari800's libretro/libretro-core.c: the core already forces

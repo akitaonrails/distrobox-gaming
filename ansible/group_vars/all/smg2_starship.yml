@@ -1,0 +1,64 @@
+---
+# Super Mario Galaxy 2 — Starship static recompilation (tangerineturtle1/Starship).
+# Native Linux x86-64 Rust static recompilation of USA Wii Super Mario Galaxy 2
+# (Game ID SB4E01, Revision 0) with a native Vulkan 1.3 renderer and SDL3 input.
+# Note: distinct from the retired HarbourMasters Star Fox 64 port also named
+# Starship and from the zsh prompt binary `/usr/bin/starship`.
+# See docs/smg2-starship.md.
+
+dg_smg2_repo: "tangerineturtle1/Starship"
+dg_smg2_version: "1.0.0"
+dg_smg2_release_tag: "v{{ dg_smg2_version }}"
+dg_smg2_asset_name: "Starship-Setup-v{{ dg_smg2_version }}-linux-x86_64"
+dg_smg2_asset_url: "https://github.com/{{ dg_smg2_repo }}/releases/download/{{ dg_smg2_release_tag }}/{{ dg_smg2_asset_name }}"
+dg_smg2_asset_sha256: "e024be42df8ee5be0c9d4bb6f695af5566b1b51fd33e1d2357acd9535bb5ca20"
+dg_smg2_asset_staging: "{{ dg_roms_final_root }}/PC/releases/{{ dg_smg2_asset_name }}"
+
+# Owned USA Wii disc dump (SB4E01, Revision 0). Extracted once inside the box
+# with `nodtool` into dg_smg2_extracted_dir (`sys/main.dol` + `files/`) so no
+# Wii common-key file is required or stored.
+dg_smg2_disc_image: "{{ dg_rom_heavy_root }}/wii/Super Mario Galaxy 2 [SB4E01]/Super Mario Galaxy 2 [SB4E01].wbfs"
+
+dg_smg2_install_dir: "{{ dg_box_home }}/tools/smg2-starship"
+dg_smg2_app_dir: "{{ dg_smg2_install_dir }}/app"
+dg_smg2_extracted_dir: "{{ dg_smg2_app_dir }}/extracted"
+dg_smg2_nand_dir: "{{ dg_smg2_install_dir }}/nand"
+dg_smg2_game_bin: "{{ dg_smg2_app_dir }}/game/target/release/sb4-game"
+dg_smg2_launcher_bin: "{{ dg_smg2_app_dir }}/target/release/sb4-launcher"
+dg_smg2_launch: "{{ dg_box_home }}/bin/smg2-starship"
+
+dg_smg2_config_dir: "{{ dg_box_home }}/.config/sb4-recomp"
+dg_smg2_config: "{{ dg_smg2_config_dir }}/settings.toml"
+dg_smg2_host_icon: "{{ ansible_facts.env.HOME }}/.local/share/icons/hicolor/256x256/apps/smg2-starship.png"
+dg_smg2_main_output: "DP-1"
+dg_smg2_revert: false
+
+# Optional 4x AI-upscaled HD texture pack (~50 min GPU inference; upstream notes
+# it is untested on Linux in v1.0.0). Leave false for automated installs; build
+# on demand anytime via `~/bin/smg2-starship hd-pack`.
+dg_smg2_build_hd_pack: false
+
+# Build & runtime packages inside the `gaming` box (`plan_packages` in setup.rs
+# checks cc, pkg-config, libudev, libvulkan.so.1, libSDL3.so.0, plus rustc>=1.95
+# and nodtool for keyless WBFS partition extraction).
+dg_smg2_box_packages:
+  - base-devel
+  - rust
+  - sdl3
+  - systemd-libs
+  - vulkan-icd-loader
+
+# RTX 5090 + 4K 240 Hz (DP-1) + 8BitDo Ultimate 2 baseline seeded once into
+# ~/.config/sb4-recomp/settings.toml (schema version = 4):
+dg_smg2_window_mode: "borderless"
+dg_smg2_width: 3840
+dg_smg2_height: 2160
+dg_smg2_aspect_ratio: "auto"
+dg_smg2_color_depth: "10"
+dg_smg2_framerate_cap: "monitor"
+dg_smg2_vsync: "on"
+dg_smg2_internal_resolution: "2160p"
+dg_smg2_msaa: 8
+dg_smg2_anisotropy: 16
+dg_smg2_reflex: "on"
+dg_smg2_prompts: "xbox"

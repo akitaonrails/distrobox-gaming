@@ -22,6 +22,12 @@
     checksum: "sha256:{{ dg_voldorium_asset_sha256 }}"
     mode: "0644"
 
+- name: Check installed Voldorium version marker
+  ansible.builtin.slurp:
+    src: "{{ dg_voldorium_root }}/.dg-installed-ref"
+  register: _voldorium_installed_ref
+  failed_when: false
+
 # The tarball holds a single top-level directory; flatten it into the game root
 # so `voldorium`, `builder/` and `voldorium.ini` sit side by side.
 - name: Install the Voldorium program
@@ -33,7 +39,17 @@
       - -C
       - "{{ dg_voldorium_root }}"
       - --strip-components=1
-    creates: "{{ dg_voldorium_root }}/voldorium"
+  register: _voldorium_extract
+  when: >-
+    (_voldorium_installed_ref.content | default('') | b64decode | trim)
+    != (dg_voldorium_version ~ '-' ~ dg_voldorium_asset_sha256[:12])
+
+- name: Record installed Voldorium version marker
+  ansible.builtin.copy:
+    content: "{{ dg_voldorium_version }}-{{ dg_voldorium_asset_sha256[:12] }}\n"
+    dest: "{{ dg_voldorium_root }}/.dg-installed-ref"
+    mode: "0644"
+  when: _voldorium_extract.changed | default(false)
 
 - name: Check the owned SoulCalibur CHD
   ansible.builtin.stat:
@@ -111,18 +127,18 @@
       - sh
       - -c
       - >-
-        cd "{{ dg_voldorium_root }}" && timeout 2400
-        sh builder/first_run.sh "{{ dg_voldorium_gdi }}" "{{ dg_voldorium_root }}"
+        cd "{{ dg_voldorium_root }}" && rm -f "{{ dg_voldorium_module }}" &&
+        timeout 2400 sh builder/first_run.sh "{{ dg_voldorium_gdi }}" "{{ dg_voldorium_root }}"
   register: _voldorium_build
   changed_when: true
   failed_when: false
-  when: not _voldorium_module.stat.exists
+  when: not _voldorium_module.stat.exists or (_voldorium_extract.changed | default(false))
 
 - name: Require the built game module
   ansible.builtin.stat:
     path: "{{ dg_voldorium_module }}"
   register: _voldorium_module_after
-  when: not _voldorium_module.stat.exists
+  when: not _voldorium_module.stat.exists or (_voldorium_extract.changed | default(false))
 
 - name: Record the module build
   ansible.builtin.assert:
@@ -131,7 +147,7 @@
       sc_game.so was not built; see {{ dg_voldorium_root }}/builder/work/build.log
       (and builder/work/first_run.result). docs/voldorium.md lists the usual causes.
     quiet: true
-  when: not _voldorium_module.stat.exists
+  when: not _voldorium_module.stat.exists or (_voldorium_extract.changed | default(false))
 
 # The in-game GRAPHICS menu rewrites this file, so seed it once; only the disc
 # path is kept in step with this install.

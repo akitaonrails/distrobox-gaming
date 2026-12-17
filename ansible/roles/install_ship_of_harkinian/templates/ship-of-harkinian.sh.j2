@@ -1,4 +1,5 @@
 #!/usr/bin/env sh
 set -eu
 cd "{{ dg_ship_of_harkinian_install_dir }}"
+export APPIMAGE_EXTRACT_AND_RUN="${APPIMAGE_EXTRACT_AND_RUN:-1}"
 exec "{{ dg_ship_of_harkinian_install_dir }}/soh.appimage" "$@"

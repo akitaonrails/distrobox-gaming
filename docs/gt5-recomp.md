@@ -1,7 +1,7 @@
 # Gran Turismo 5 (Recomp) — Native Linux Vulkan Static Recompilation
 
 [MormonFTP-hub/gt5-recomp](https://github.com/MormonFTP-hub/gt5-recomp)
-(`v0.1.213`) runs **Gran Turismo 5** natively on Linux as an x86-64 AVX2
+(`v0.1.242`) runs **Gran Turismo 5** natively on Linux as an x86-64 AVX2
 statically recompiled binary (`ps3recomp` + Vulkan + SDL2) inside the restricted
 `gaming` container — no RPCS3 PPU/SPU interpreter or Wine/Proton layer required.
 Managed by `install_gt5_recomp` / `install-gt5-recomp.yml`.
@@ -16,10 +16,10 @@ ansible-playbook install-gt5-recomp.yml
 
 | Item | Variable / Location |
 | --- | --- |
-| Release archive | `gt5-recomp-v0.1.213.tar.gz` (`sha256: 3f6fabe2dbe6cad1e254564b9ea6537893b68e7d0f4a0e60b04f2691602a58d4`), staged in `{{ dg_roms_final_root }}/PC/releases/` |
+| Release archive | `gt5-recomp-v0.1.242.tar.gz` (`sha256: b379cb9e320b930268567ba6953314c17a78d56ef3c7785c4e664b60b443cc0c`), staged in `{{ dg_roms_final_root }}/PC/releases/` |
 | `ps3recomp` base | `sp00nznet/ps3recomp` commit `4e8f3ca87a3e1d87bb83b8b7e9348fe2685cd514` + `GT5/patches/ps3recomp.patch` |
 | Owned retail disc | `dg_gt5_recomp_disc_dir` (North America `BCUS98114` v02.00 `PS3_GAME`, linked read-only at `GT5/vfs/PS3_GAME`) |
-| Isolated `hdd0` seed | `dg_gt5_recomp_hdd0_seed` (`{{ dg_rpcs3_dev_hdd0_game }}/BCUS98114` — update `02.11` + **GT5 Master Mod 1.9.2**, Btrfs-reflink-copied once into `GT5/hdd0/game/BCUS98114` so `gt5-recomp` and RPCS3 never stomp each other's garage DB) |
+| Isolated `hdd0` seed | `dg_gt5_recomp_hdd0_seed` (`{{ dg_rpcs3_dev_hdd0_game }}/BCUS98114` — update `02.11` + **GT5 Master Mod 1.9.2**, Btrfs-reflink-copied once into `GT5/hdd0/game/BCUS98114` and automatically reflink-migrated across versioned `gt5-recomp-<ver>` upgrades along with `gamedata`, `save_backups`, `shadercache`, `input`, and `settings.bat`) |
 | Lifted executable | `GT5/input/EBOOT.elf` (unlocked via upstream `ps3_unlock.py`, SHA-1 `266ee27115b2aac6318ad0122dae56ede94b797f`) -> `GT5/build-linux/gt5` (`avx2` Release build) |
 | Launcher / Desktop | `{{ dg_box_home }}/bin/gt5-recomp` (`gaming-gt5-recomp.desktop`) |
 
@@ -96,7 +96,7 @@ Enabled by default (`dg_gt5_recomp_money_cheat: true`; set `false` and re-run
 `install-gt5-recomp.yml` to revert the mod):
 
 1. **`economy-boost` runtime mod (`GT5/mods/economy-boost/mod.json`):** Uses
-   `v0.1.213`'s North America `2.11` car/event hooks (`GT5_MOD_ECONOMY_BOOST=1`)
+   `v0.1.242`'s North America `2.11` car/event hooks (`GT5_MOD_ECONOMY_BOOST=1`)
    to multiply all race prize money by **10×** (`"events": {"*": {"prize": "x10"}}`)
    and cut all dealer car prices by **90%** (`"cars": {"*": {"price": "x0.1"}}`).
 2. **Save credits top-up (`99,999,999 Cr`):** Tops up `user_profile/cash` (and

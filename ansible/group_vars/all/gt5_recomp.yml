@@ -1,10 +1,10 @@
 ---
 # Gran Turismo 5 static recompilation (MormonFTP-hub/gt5-recomp, native Linux AVX2 + Vulkan + SDL2).
 dg_gt5_recomp_repo: MormonFTP-hub/gt5-recomp
-dg_gt5_recomp_version: "0.1.213"
+dg_gt5_recomp_version: "0.1.242"
 dg_gt5_recomp_archive: "{{ dg_roms_final_root }}/PC/releases/gt5-recomp-v{{ dg_gt5_recomp_version }}.tar.gz"
 dg_gt5_recomp_archive_url: "https://github.com/{{ dg_gt5_recomp_repo }}/archive/refs/tags/v{{ dg_gt5_recomp_version }}.tar.gz"
-dg_gt5_recomp_archive_sha256: "3f6fabe2dbe6cad1e254564b9ea6537893b68e7d0f4a0e60b04f2691602a58d4"
+dg_gt5_recomp_archive_sha256: "2ba892810a65d9a10a0cc9b29c1472b15a5ec01b1a1ca344285dd1651781679e"
 dg_gt5_recomp_ps3recomp_commit: "4e8f3ca87a3e1d87bb83b8b7e9348fe2685cd514"
 
 dg_gt5_recomp_root: "{{ dg_box_home }}/tools/gt5-recomp"

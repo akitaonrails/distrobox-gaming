@@ -242,9 +242,10 @@ scripts/check-box-sonames.sh
 # 3. sha256-PINNED emulator AppImages — report-only; update-gaming never touches
 #    these. If OUTDATED, bump the pin (asset name + version + sha256 from the
 #    GitHub asset digest) in ansible/group_vars/all/<emu>.yml and re-run the role.
-scripts/check-emulator-updates.sh                      # rpcs3, xemu
+scripts/check-emulator-updates.sh                      # rpcs3, xbased, ymir, supermodel, fritchii, eden-cheats-manager
 (cd ansible && ansible-playbook install-rpcs3.yml)     # when rpcs3 is outdated
-(cd ansible && ansible-playbook install-xemu.yml)      # when xemu is outdated
+(cd ansible && ansible-playbook install-xbased.yml)    # when xbased is outdated
+(cd ansible && ansible-playbook install-ymir.yml)      # when ymir is outdated
 
 # 4. SELF-UPDATING emulators — their roles always fetch the latest upstream
 #    release, so just re-run them (close the shadPS4 GUI / Xenia Manager first).

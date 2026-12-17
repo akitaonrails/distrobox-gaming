@@ -22,8 +22,8 @@
 
 - name: Link user-supplied Atari ST TOS
   # force: true so a re-run replaces a stale link, or a real file someone
-  # dropped here by hand, instead of failing — same contract as the xemu
-  # and RetroArch system BIOS links in link_storage.
+  # dropped here by hand, instead of failing — same contract as the
+  # RetroArch system BIOS links in link_storage.
   ansible.builtin.file:
     src: "{{ dg_atari_st_tos_source }}"
     dest: "{{ dg_atari_st_system_dir }}/tos.img"

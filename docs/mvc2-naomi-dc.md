@@ -12,7 +12,7 @@ cd ansible && ansible-playbook install-mvc2-naomi-dc.yml   # or site.yml --tags 
 
 | | |
 |---|---|
-| Release | `0.4.1` Windows zip (7.2 MB, SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
+| Release | `0.9.8` Windows zip (SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
 | Install | `tools/mvc2/` — `mvc2.exe`, `mvc2dc.exe`, SDL3, `roms/`, `disc/`, saves |
 | Arcade ROM | `ROMS_FINAL/arcade/mame-naomi/mvsc2.zip` (MAME `mvsc2`, export), linked read-only |
 | Dreamcast | `ROMS_FINAL/dreamcast/Marvel vs. Capcom 2 (USA)_dup1.chd`, linked read-only |

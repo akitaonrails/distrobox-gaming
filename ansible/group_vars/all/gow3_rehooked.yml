@@ -10,10 +10,10 @@
 dg_gow3r_revert: false
 
 dg_gow3r_repo: cuesta4/GOW3rehooked
-dg_gow3r_version: v0.3.5-alpha
+dg_gow3r_version: v0.4.0-beta
 dg_gow3r_asset_name: GOW3rehooked-Linux-x86_64.zip
 dg_gow3r_asset_url: "https://github.com/{{ dg_gow3r_repo }}/releases/download/{{ dg_gow3r_version }}/{{ dg_gow3r_asset_name }}"
-dg_gow3r_asset_sha256: 84d07f4d7360fc68996555523eb4e1cd667422cece835b749f0b385ebf05edcd
+dg_gow3r_asset_sha256: 35419974c2ef5eaf300d3d2dc03d8430ec3f3fc1c0736ca5edb44f58d3f66f14
 dg_gow3r_archive: "{{ dg_roms_final_root }}/PC/releases/GOW3rehooked-{{ dg_gow3r_version }}-Linux-x86_64.zip"
 
 # Owned American CUSA01623 base v01.00 dump + official v1.02 patch FPKG (read-only

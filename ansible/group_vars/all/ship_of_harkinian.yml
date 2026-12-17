@@ -1,9 +1,9 @@
 # Ship of Harkinian native Linux Ocarina of Time PC port.
 
-dg_ship_of_harkinian_version: "9.3.1"
-dg_ship_of_harkinian_asset_name: SoH-Dewey-Bravo.appimage
+dg_ship_of_harkinian_version: "9.3.2"
+dg_ship_of_harkinian_asset_name: SoH-Dewey-Charlie.appimage
 dg_ship_of_harkinian_asset_url: "https://github.com/HarbourMasters/Shipwright/releases/download/{{ dg_ship_of_harkinian_version }}/{{ dg_ship_of_harkinian_asset_name }}"
-dg_ship_of_harkinian_asset_sha256: e4bb775c9a0c3629ebac57e4b6ccba6d0b621d71ab201e9105aceef9141ad1f4
+dg_ship_of_harkinian_asset_sha256: 47fd60f9b1b50be4382c811d6943b9bd29d666e4e07250dac70926c6fd1fd38c
 
 dg_ship_of_harkinian_hd_pack_version: v11.0.0
 dg_ship_of_harkinian_hd_pack_name: oot-reloaded-v11.0.0-soh-o2r-hd.7z

@@ -5,7 +5,7 @@ replaces the old pc-racing Sega Rally Revo install on this box (2026-11-02).
 Like the other REA launchers ([rea-outrun-2006](rea-outrun-2006.md),
 [rea-colin-mcrae-3](rea-colin-mcrae-3.md), [rea-dirt](rea-dirt.md)), the release
 is a **self-contained Linux AppImage** — its own Wine 11.20 (WoW64, so the
-32-bit game needs no multilib) and DXVK 3.1.1 — with a pad-navigable settings
+32-bit game needs no multilib) and DXVK 3.2.1 — with a pad-navigable settings
 window. It works on a **private runtime copy** and never touches the owned
 install.
 
@@ -15,17 +15,19 @@ cd ansible && ansible-playbook install-rea-sega-rally-revo.yml
 
 | | |
 |---|---|
-| Release | `v0.6.4`, `SRRLauncher-v0.6.4-x86_64.AppImage` (SHA256 pinned; archived in `ROMS_FINAL/PC/releases/`) |
+| Release | `v0.8.0`, `SRRLauncher-v0.8.0-x86_64.AppImage` (SHA256 pinned; archived in `ROMS_FINAL/PC/releases/`) |
 | Owned source | `ROMS_FINAL/PC/games/SEGA-Rally-Revo_Win_EN-FR-DE-ES-IT-PL_Full-Rip/Sega Rally` (the pristine NAS Full-Rip, `SEGA Rally_SSE1.exe` sha256 `22655a54…` + `SEGA Rally.exe` sha256 `ad84ecea…`, the recognised v4.0.6.0 release) |
 | AppImage | `tools/rea-sega-rally-revo/` |
 | Prefix + private runtime | `~/.local/share/srr-launcher/` (launcher's own default; `SRR_PREFIX` can override) |
 | Launcher | `bin/rea-sega-rally-revo` → AppImage (`srr-play`): settings window, then play |
 | Entry | Walker **Sega Rally Revo (REA)** |
 
-v0.6.4 upgrades bundled Linux DXVK (`x32/d3d9.dll`) from `v3.1.1` to `v3.2`.
-The release does not change graphics, pacing, or controller setup; the role
-preserves the existing profile and stages the verified AppImage on the NAS
-before installing its local executable copy.
+v0.7.0–v0.8.0 (`rea-launcher-sdk v0.15.0`) upgrade bundled Linux DXVK
+(`x32/d3d9.dll`) to `v3.2.1`, add an `auto_exposure` (`on`/`off`) Picture-tab
+toggle (patching `SEGA Rally_SSE1.exe` when `off` so bright Tropical skies do
+not darken the track/cockpit), and add `rea_dinput.dll` steering-wheel + FFB
+support (`wheel = auto` default, 270° lock, split-USB pedals, preserving
+`config.ini.srr-backup` when switching back to a gamepad).
 
 ## What the launcher handles
 

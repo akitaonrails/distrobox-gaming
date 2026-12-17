@@ -309,8 +309,8 @@ or `site.yml --tags sega_rally`).
 
 What the role does (knobs in `group_vars/all/sega_rally.yml`):
 
-- Downloads the **pinned** PC release (`SegaRally-PC-0.0.5.zip`,
-  sha256-checked) to the box, extracts it to an immutable `releases/`
+- Downloads the **pinned** PC release (`SegaRally-PC-0.0.6.zip`,
+  sha256-checked, staged in `ROMS_FINAL/PC/releases/`) to the box, extracts it to an immutable `releases/`
   dir, then `rsync`s the app into a work dir **excluding `soundtrack/`,
   `saves/`, `ghosts/`, `nvram/` and `*.ini/*.cfg/*.sav/*.dat`** so a
   future release bump never wipes saves/config (per-version

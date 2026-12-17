@@ -42,3 +42,19 @@
     line: '<bool name="ParseGamelistOnly" value="{{ dg_esde_parse_gamelist_only | ternary(''true'', ''false'') }}" />'
     backup: true
   when: _esde_settings.stat.exists
+
+- name: Clear any retired xemu AlternativeEmulator override for xbox in ES-DE settings
+  ansible.builtin.lineinfile:
+    path: "{{ dg_esde_settings_file }}"
+    regexp: '<string name="AlternativeEmulator_xbox" value="xemu[^"]*" />'
+    state: absent
+    backup: true
+  when: _esde_settings.stat.exists
+
+- name: Clear any retired Beetle Saturn AlternativeEmulator override for saturn in ES-DE settings
+  ansible.builtin.lineinfile:
+    path: "{{ dg_esde_settings_file }}"
+    regexp: '<string name="AlternativeEmulator_saturn" value="Beetle Saturn[^"]*" />'
+    state: absent
+    backup: true
+  when: _esde_settings.stat.exists

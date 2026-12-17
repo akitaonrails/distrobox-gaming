@@ -123,13 +123,12 @@ dg_esde_systems:
   - name: xbox
     fullname: Microsoft Xbox
     path: "{{ dg_emudeck_root }}/roms_heavy/xbox"
-    extension: ".iso .ISO .xiso .XISO"
+    extension: ".iso .ISO .xiso .XISO .chd .CHD .cci .CCI"
     commands:
-      # Wrapper at $HOME/bin/xemu re-asserts surface_scale in xemu.toml
-      # before delegating to /opt/xemu/bin/xemu (xemu doesn't persist
-      # the Int. Resolution Scale on shutdown on this stack).
-      - label: "xemu (Standalone)"
-        cmd: "{{ dg_box_home }}/bin/xemu -dvd_path %ROM%"
+      # Unpacked crazyriddler/xbased AppDir via $HOME/bin/xbased (HLE + Vulkan,
+      # accepts .iso/.xiso/.chd/.cci positional disc paths directly).
+      - label: "xbased (Standalone)"
+        cmd: "{{ dg_xbased_launch }} %ROM%"
     platform: xbox
     theme: xbox
 
@@ -364,9 +363,13 @@ dg_esde_systems:
   - name: saturn
     fullname: Sega Saturn
     path: "{{ dg_emudeck_root }}/roms/saturn"
-    extension: ".cue .CUE .chd .CHD .iso .ISO .ccd .CCD .mds .MDS .m3u .M3U .7z .7Z .zip .ZIP"
+    extension: ".cue .CUE .chd .CHD .iso .ISO .ccd .CCD .mds .MDS .m3u .M3U"
     commands:
-      - { label: "Beetle Saturn (RetroArch)", cmd: "%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mednafen_saturn_libretro.so %ROM%" }
+      # Repo-managed ymir-emu/Ymir AVX2 + Vulkan build via $HOME/bin/ymir
+      # (replaces RetroArch Beetle Saturn; accepts .chd/.cue/.iso/.ccd/.mds,
+      # with .m3u first-disc resolution in the wrapper).
+      - label: "Ymir (Standalone)"
+        cmd: "{{ dg_ymir_launch }} -f %ROM%"
     platform: saturn
     theme: saturn
 

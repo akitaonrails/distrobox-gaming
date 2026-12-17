@@ -12,7 +12,7 @@ cd ansible && ansible-playbook install-mgs-snakes.yml
 
 | Item | Path / Value |
 | --- | --- |
-| Release | `v1.0.0` (`TwinSnakesRecomp-v1.0.0-x86_64.AppImage`, SHA256-pinned in `ansible/group_vars/all/mgs_snakes.yml`, staged in `ROMS_FINAL/PC/releases/`) |
+| Release | `v1.1.3` (`TwinSnakesRecomp-v1.1.3-x86_64.AppImage`, SHA256-pinned in `ansible/group_vars/all/mgs_snakes.yml`, staged in `ROMS_FINAL/PC/releases/`) |
 | Owned discs | `ROMS_FINAL/gamecube/Metal Gear Solid - The Twin Snakes (USA) (Disc 1).iso` & `(Disc 2).iso` (`GGSEA4`, rev 0 — verified by the role; disc swap is automatic) |
 | Install root | `{{ dg_box_home }}/tools/mgs-snakes/TwinSnakesRecomp.AppImage` |
 | User data / saves | `~/.local/share/Twin Snakes Recomp/` — memory card, save states, `settings.ini`, and `input.json` backed up by `backup-saves` under `mgs-snakes` |

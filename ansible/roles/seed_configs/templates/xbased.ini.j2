@@ -1,0 +1,21 @@
+# xbased global settings — seeded once by distrobox-gaming (seed_configs/xbased.yml).
+# Later changes made inside xbased -> Settings are preserved across playbook reruns.
+fullscreen={{ '1' if dg_xbased_fullscreen else '0' }}
+scale={{ dg_xbased_scale }}
+aspect={{ dg_xbased_aspect }}
+aniso={{ dg_xbased_aniso }}
+fxaa={{ '1' if dg_xbased_fxaa else '0' }}
+upscale={{ dg_xbased_upscale }}
+smooth2d={{ '1' if dg_xbased_smooth2d else '0' }}
+vsync={{ dg_xbased_vsync }}
+avpack={{ dg_xbased_avpack }}
+video={{ dg_xbased_video_flags }}
+pal60={{ '1' if dg_xbased_pal60 else '0' }}
+shaders={{ dg_xbased_shaders }}
+prebuild={{ '1' if dg_xbased_prebuild else '0' }}
+hrtf={{ '1' if dg_xbased_hrtf else '0' }}
+pad.face={{ dg_xbased_pad_face }}
+update.check=0
+{% for dir in dg_xbased_game_dirs %}
+gamedir={{ dir }}
+{% endfor %}

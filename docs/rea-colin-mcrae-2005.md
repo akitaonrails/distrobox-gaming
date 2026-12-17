@@ -14,15 +14,16 @@ cd ansible && ansible-playbook install-rea-colin-mcrae-2005.yml
 
 | | |
 |---|---|
-| Release | `v0.6.3`, `CMR2005Launcher-v0.6.3-x86_64.AppImage` (SHA256 pinned; archived in `ROMS_FINAL/PC/releases/`) |
+| Release | `v0.6.5`, `CMR2005Launcher-v0.6.5-x86_64.AppImage` (SHA256 pinned; archived in `ROMS_FINAL/PC/releases/`) |
 | Owned source | `ROMS_FINAL/PC/games/Colin-McRae-Rally-2005_Win_EN-FR-DE-IT-ES_DRM-Free` — the **GOG v1.1 offline installer** (`setup_colin2005.exe` sha256 `690a5e3f…` + `setup_colin2005-{1,2}.bin`). Retail DVD (StarForce) is **not** supported. |
 | AppImage | `tools/rea-colin-mcrae-2005/` |
 | Prefix + private runtime | `~/.local/share/cmr2005-launcher/prefix` (the launcher's own default; `CMR2005_PREFIX` can override) |
 | Launcher | `bin/rea-colin-mcrae-2005` → AppImage: settings window, then play |
 | Entry | Walker **Colin McRae Rally 2005 (REA)** |
 
-v0.6.3 upgrades bundled DXVK (`x32/d3d9.dll`) to `v3.2` and fixes right-trigger
-acceleration on XInput controllers (`Xidi.ini` now maps `TriggerRT = Axis(RotY,
+v0.6.3–v0.6.5 upgrade `rea-launcher-sdk` to `v0.15.0` (shared `wheel.ini` +
+zero-init pedal detection), upgrade bundled DXVK (`x32/d3d9.dll`) to `v3.2.1`,
+and fix right-trigger acceleration on XInput controllers (`Xidi.ini` now maps `TriggerRT = Axis(RotY,
 -)` and `TriggerLT = Axis(RotY, +)` with bidirectional slot-6 calibration seeded
 in `saves\OPTIONS`, auto-upgrading untouched `0.6.0`–`0.6.2` pad records).
 

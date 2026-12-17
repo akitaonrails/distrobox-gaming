@@ -1,0 +1,13 @@
+---
+# Install or update Super Mario Galaxy 2 — Starship static recompilation
+# (tangerineturtle1/Starship, USA Wii SB4E01).
+#
+# Usage:
+#   cd ansible && ansible-playbook install-smg2-starship.yml
+#   cd ansible && ansible-playbook install-smg2-starship.yml -e dg_smg2_revert=true
+- name: Install Super Mario Galaxy 2 (Starship static recompilation)
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  roles:
+    - install_smg2_starship

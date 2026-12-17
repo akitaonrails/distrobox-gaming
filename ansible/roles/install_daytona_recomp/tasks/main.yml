@@ -46,58 +46,65 @@
     - "{{ dg_daytona_recomp_cache_dir }}"
     - "{{ dg_box_home }}/bin"
 
-- name: Stage the pinned Daytona USA Recompiled Linux tarball in PC/releases
+- name: Stage the pinned Daytona USA Recompiled Linux AppImage in PC/releases
   ansible.builtin.get_url:
     url: "{{ dg_daytona_recomp_asset_url }}"
     dest: "{{ dg_daytona_recomp_archive }}"
     checksum: "sha256:{{ dg_daytona_recomp_asset_sha256 }}"
     mode: "0644"
 
-- name: Unpack the pinned Daytona USA Recompiled release
-  ansible.builtin.command:
-    argv:
-      - tar
-      - --strip-components=1
-      - -xzf
-      - "{{ dg_daytona_recomp_archive }}"
-      - -C
-      - "{{ dg_daytona_recomp_release_dir }}"
-    creates: "{{ dg_daytona_recomp_release_dir }}/daytona"
+- name: Unpack the pinned Daytona USA Recompiled AppImage into its release directory
+  ansible.builtin.shell: |
+    set -eu
+    tmp_ai="{{ dg_daytona_recomp_release_dir }}/.{{ dg_daytona_recomp_asset_name }}.tmp"
+    rm -rf "$tmp_ai" "{{ dg_daytona_recomp_release_dir }}/squashfs-root" "{{ dg_daytona_recomp_release_dir }}/usr"
+    cp "{{ dg_daytona_recomp_archive }}" "$tmp_ai"
+    chmod 0755 "$tmp_ai"
+    (cd "{{ dg_daytona_recomp_release_dir }}" && "$tmp_ai" --appimage-extract >/dev/null)
+    rm -f "$tmp_ai"
+    cp -a "{{ dg_daytona_recomp_release_dir }}/squashfs-root/." "{{ dg_daytona_recomp_release_dir }}/"
+    rm -rf "{{ dg_daytona_recomp_release_dir }}/squashfs-root"
+  args:
+    creates: "{{ dg_daytona_recomp_release_dir }}/usr/bin/daytona"
 
 - name: Ensure the daytona binary is executable
   ansible.builtin.file:
-    path: "{{ dg_daytona_recomp_release_dir }}/daytona"
+    path: "{{ dg_daytona_recomp_release_dir }}/usr/bin/daytona"
     mode: "0755"
 
 - name: Extract the owned Daytona USA XBLA LIVE package into assets/
-  ansible.builtin.command:
-    argv:
-      - python3
-      - "{{ dg_daytona_recomp_release_dir }}/extract_game.py"
-      - "{{ dg_daytona_recomp_xbla_pkg }}"
-      - --out
-      - "{{ dg_daytona_recomp_assets_dir }}"
-      - --assets
-      - "{{ dg_daytona_recomp_assets_dir }}"
+  ansible.builtin.shell: |
+    set -eu
+    tmp_prep="{{ dg_daytona_recomp_root }}/.prepare-tmp"
+    rm -rf "$tmp_prep"
+    mkdir -p "$tmp_prep"
+    SDL_VIDEODRIVER=offscreen LD_LIBRARY_PATH="{{ dg_daytona_recomp_release_dir }}/usr/bin" \
+      "{{ dg_daytona_recomp_release_dir }}/usr/bin/daytona" \
+      --prepare \
+      --game="{{ dg_daytona_recomp_xbla_pkg }}" \
+      --data_root="$tmp_prep"
+    cp -a "$tmp_prep/game/." "{{ dg_daytona_recomp_assets_dir }}/"
+    rm -rf "$tmp_prep"
+  args:
     creates: "{{ dg_daytona_recomp_assets_dir }}/default.xex"
 
-- name: Check whether release assets/ is still a bundled placeholder directory
+- name: Check whether release usr/bin/assets is still a bundled placeholder directory
   ansible.builtin.stat:
-    path: "{{ dg_daytona_recomp_release_dir }}/assets"
+    path: "{{ dg_daytona_recomp_release_dir }}/usr/bin/assets"
   register: _daytona_recomp_release_assets
 
-- name: Remove bundled placeholder assets/ directory before symlinking
+- name: Remove bundled placeholder usr/bin/assets directory before symlinking
   ansible.builtin.file:
-    path: "{{ dg_daytona_recomp_release_dir }}/assets"
+    path: "{{ dg_daytona_recomp_release_dir }}/usr/bin/assets"
     state: absent
   when:
     - _daytona_recomp_release_assets.stat.exists
     - not _daytona_recomp_release_assets.stat.islnk
 
-- name: Symlink shared extracted assets/ into the release directory
+- name: Symlink shared extracted assets/ into usr/bin/assets
   ansible.builtin.file:
     src: "{{ dg_daytona_recomp_assets_dir }}"
-    dest: "{{ dg_daytona_recomp_release_dir }}/assets"
+    dest: "{{ dg_daytona_recomp_release_dir }}/usr/bin/assets"
     state: link
     force: true
 
@@ -108,12 +115,29 @@
     mode: "0644"
     force: false
 
-- name: Symlink persistent daytona.ini into the release directory
+- name: Symlink persistent daytona.ini into usr/bin/daytona.ini
   ansible.builtin.file:
     src: "{{ dg_daytona_recomp_ini }}"
-    dest: "{{ dg_daytona_recomp_release_dir }}/daytona.ini"
+    dest: "{{ dg_daytona_recomp_release_dir }}/usr/bin/daytona.ini"
     state: link
     force: true
+
+- name: Find installed Daytona USA Recompiled release directories
+  ansible.builtin.find:
+    paths: "{{ dg_daytona_recomp_root }}"
+    patterns: "v*"
+    file_type: directory
+    recurse: false
+  register: _daytona_recomp_releases
+
+- name: Prune superseded Daytona USA Recompiled release directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _daytona_recomp_releases.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: (item.path | basename) != dg_daytona_recomp_version
 
 - name: Install the re-entrant Daytona USA Recompiled launcher
   ansible.builtin.template:

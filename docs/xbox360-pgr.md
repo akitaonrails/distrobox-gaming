@@ -1,15 +1,15 @@
 # Project Gotham Racing on Xenia Canary
 
 PGR3 and PGR4 both run on Xenia Canary. PGR2 and PGR1 are Original Xbox
-titles — use xemu for those, not Xenia. Xenia Canary has no OG Xbox
+titles — use `xbased` (or our native `pgr1-recomp` / `pgr2-recomp` ports) for those, not Xenia. Xenia Canary has no OG Xbox
 backwards-compat layer.
 
 ## Library layout
 
 | Game | Title ID | Location | Emulator |
 |---|---|---|---|
-| Project Gotham Racing | — | `roms_heavy/xbox/Project Gotham Racing (USA).iso` | xemu |
-| Project Gotham Racing 2 | native recomp | `EmuDeck/roms_heavy/xbox/Project Gotham Racing 2 (USA, Japan).iso` (NTSC, media-patched `default.xbe`) | **hk21x/pgr2-recomp** — see [pgr2-recomp.md](pgr2-recomp.md); the xemu copy is still there |
+| Project Gotham Racing | — | `roms_heavy/xbox/Project Gotham Racing (USA).iso` | xbased (or [pgr1-recomp.md](pgr1-recomp.md)) |
+| Project Gotham Racing 2 | native recomp | `EmuDeck/roms_heavy/xbox/Project Gotham Racing 2 (USA, Japan).iso` (NTSC, media-patched `default.xbe`) | **hk21x/pgr2-recomp** — see [pgr2-recomp.md](pgr2-recomp.md); the Xbox ISO also runs in xbased |
 | **Project Gotham Racing 3** | `4D5307D1` | `roms_heavy/xbox360/Project Gotham Racing 3 (USA)...iso` | Xenia Canary |
 | **Project Gotham Racing 4** | `4D5307F9` | `roms_heavy/xbox360/Project Gotham Racing 4 [RF].iso` | Xenia Canary |
 

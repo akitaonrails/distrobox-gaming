@@ -41,7 +41,28 @@ dg_save_sets:
   - { name: dolphin-wii,          src: ".local/share/dolphin-emu/Wii" }
   - { name: dolphin-states,       src: ".local/share/dolphin-emu/StateSaves" }
   - { name: flycast-vmu,          src: ".config/flycast/data" }
+  # xbased (original Xbox, replaced xemu 2026-12-15): save partitions, console
+  # EEPROM/HD signing key, memory units, states, per-game settings, and library
+  # metadata (excludes shader_cache/, covers/, and scratch Partition3..5).
+  - { name: xbased,               src: [".local/share/xbased/hdd/Partition1",
+                                        ".local/share/xbased/hdd/Partition2",
+                                        "file:.local/share/xbased/hdd/eeprom.bin",
+                                        "file:.local/share/xbased/hdd/eeprom.sync",
+                                        ".local/share/xbased/mu",
+                                        ".local/share/xbased/states",
+                                        ".local/share/xbased/settings",
+                                        "file:.local/share/xbased/xbased.ini",
+                                        "file:.local/share/xbased/playtime.txt"] }
+  # xemu retired 2026-12-15 in favor of xbased; kept registered so historical
+  # xemu saves/EEPROM stay backed up and available to xbased's Memory -> Y importer.
   - { name: xemu,                 src: ".local/share/xemu" }
+  # Ymir (Sega Saturn, replaced RetroArch Beetle Saturn 2026-12-16): per-game
+  # internal & external backup RAM images, save states, SMPC/shared internal
+  # NVRAM state, and Ymir.toml (excludes ROM symlinks, dumps/, screenshots/).
+  - { name: ymir,                 src: [".local/share/ymir/backup",
+                                        ".local/share/ymir/savestates",
+                                        ".local/share/ymir/state",
+                                        "file:.local/share/ymir/Ymir.toml"] }
   - { name: rpcs3-hdd0-home,      src: ".config/rpcs3/dev_hdd0/home" }
   - { name: ppsspp-savedata,      src: ".config/ppsspp/PSP/SAVEDATA" }
   - { name: ppsspp-states,        src: ".config/ppsspp/PSP/PPSSPP_STATE" }
@@ -162,7 +183,7 @@ dg_save_sets:
   - { name: fzero-glinux,        src: ".local/share/fzero-glinux/GC" }
   - { name: gow3-pc,             src: ".local/share/gow3/user/savedata" }   # retired SpartanPort saves, kept as GOW3rehooked import source (revert_guard preserves registered paths)
   - { name: gow3-rehooked,       src: "tools/gow3-rehooked/game/_rehooked_/saves" }
-  - { name: sotc-pc,             src: "tools/sotc-pc/user/savedata" }
+  - { name: sotc-pc,             src: ["tools/sotc-pc/user/savedata", "tools/sotc-pc/user/trophies"] }
   - { name: dekui,               src: "tools/dekui/dekui/user/nand" }
   - { name: driveclub-recomp,    src: "tools/driveclub-recomp/data/user" }
   - { name: fh1-reimagined,      src: [".local/share/forza/B13EBABEBABEBABE",
@@ -262,6 +283,10 @@ dg_save_sets:
                                           "tools/country-box/data/games/dkctf/profile"] }
   # Super Mario Galaxy (Nebula v2 native Linux portable): saves & settings live in data/.
   - { name: nebula-galaxy,          src: "tools/nebula/native/data" }
+  # Super Mario Galaxy 2 (Starship native Linux Vulkan recomp): Wii NAND saves + settings.toml
+  # (excludes extracted disc, compiled Rust target/ crates, hd/ texture packs, and texture-dump/).
+  - { name: smg2-starship,          src: ["tools/smg2-starship/nand",
+                                          "file:.config/sb4-recomp/settings.toml"] }
   # Metal Gear Solid: The Twin Snakes Recomp (host AppImage): saves, states, settings, input.
   - { name: mgs-snakes,             src: ["{{ ansible_facts.env.HOME }}/.local/share/Twin Snakes Recomp/saves",
                                           "{{ ansible_facts.env.HOME }}/.local/share/Twin Snakes Recomp/states",
@@ -311,9 +336,15 @@ dg_save_sets:
   - { name: redline-recomp,      src: ["tools/redline/hdd/Partition1/UDATA",
                                         "file:tools/redline/build/recomp.ini"] }  # Forza saves + Redline settings
   - { name: rea-sega,            src: ["file:.local/share/rea-sega/launcher.cfg",
+                                        "file:.local/share/rea-sega/controls.cfg",
+                                        "file:.local/share/rea-sega/wheel.ini",
+                                        ".local/share/rea-sega/saves",
                                         ".local/share/rea-sega/settings",
                                         ".local/share/rea-sega/runtimes"] }  # library/BIOS config, per-game settings and saves (Wine prefix excluded)
   - { name: rea-nintendo,        src: ["file:.local/share/rea-nintendo/launcher.cfg",
+                                        "file:.local/share/rea-nintendo/controls.cfg",
+                                        "file:.local/share/rea-nintendo/wheel.ini",
+                                        ".local/share/rea-nintendo/saves",
                                         ".local/share/rea-nintendo/settings",
                                         ".local/share/rea-nintendo/runtimes"] }  # library config, per-game settings and saves (Wine prefix excluded)
   - { name: mvc2,                src: ["file:tools/mvc2/mvc2.cfg",
@@ -321,9 +352,15 @@ dg_save_sets:
                                         "file:tools/mvc2/backup.bin",
                                         "file:tools/mvc2/vmu_save_A1.bin"] }  # settings, NAOMI EEPROM/bookkeeping and Dreamcast VMU
   - { name: rea-wangan,          src: ["file:.local/share/rea-wangan/launcher.cfg",
+                                        "file:.local/share/rea-wangan/controls.cfg",
+                                        "file:.local/share/rea-wangan/wheel.ini",
+                                        ".local/share/rea-wangan/saves",
                                         ".local/share/rea-wangan/settings",
                                         ".local/share/rea-wangan/runtimes"] }  # library config, per-game settings and saves (Wine prefix excluded)
   - { name: rea-initiald,        src: ["file:.local/share/rea-initiald/launcher.cfg",
+                                        "file:.local/share/rea-initiald/controls.cfg",
+                                        "file:.local/share/rea-initiald/wheel.ini",
+                                        ".local/share/rea-initiald/saves",
                                         ".local/share/rea-initiald/settings",
                                         ".local/share/rea-initiald/runtimes"] }  # library config, per-game settings and saves (WAL prefix excluded)
   - { name: rondo-recomp,         src: "tools/rondo-recomp/user" }  # settings.ini, BRAM saves and save states (portable user folder)

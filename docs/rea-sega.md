@@ -12,9 +12,9 @@ cd ansible && ansible-playbook install-rea-sega.yml   # or site.yml --tags rea_s
 
 | | |
 |---|---|
-| Release | `v0.7.8` Linux tarball (SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
-| Install | `tools/rea-sega/SegaRacingLauncher-0.7.8-linux-x86_64/` |
-| Data | `~/.local/share/rea-sega/` — `launcher.cfg`, `settings/`, `runtimes/` saves/logs, Wine prefix |
+| Release | `v0.9.0` Linux tarball (SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
+| Install | `tools/rea-sega/SegaRacingLauncher-0.9.0-linux-x86_64/` |
+| Data | `~/.local/share/rea-sega/` — `launcher.cfg`, `controls.cfg`, `wheel.ini`, `settings/`, `saves/`, `runtimes/` saves/logs, Wine prefix |
 | Library | `EmuDeck/roms_rare/TeknoParrot` |
 | BIOS | `EmuDeck/Emulation/bios` (F355's `dc/f355bios.zip`, Chihiro files) |
 | Launcher | `bin/sega-racing`; entry **Sega Arcade Racing · REA** |
@@ -28,10 +28,13 @@ cd ansible && ansible-playbook install-rea-sega.yml   # or site.yml --tags rea_s
 | SEGA Racing Classic | windowsarcadeloader | ready |
 | Daytona Championship USA | windowsarcadeloader | ready |
 | F355 Challenge 2 | Flycast (two linked boards) | starts; wheels not set up |
-| OutRun 2 SP Special Tours | Chihiro | not yet (emulator being brought up) |
-| Crazy Taxi High Roller | Chihiro | not yet (emulator being brought up) |
+| OutRun 2 SP Special Tours | Chihiro (bundled `xbased`) | ready |
+| Crazy Taxi High Roller | Chihiro (bundled `xbased`) | ready |
 
-`--list`/`--check` report the same. F355 can restart itself once or twice while
+`--list`/`--check` report all six single-board racers ready (`v0.9.0` switches
+Chihiro on Linux to a bundled `xbased` runtime so **OutRun 2 SP Special Tours**
+and **Crazy Taxi High Roller** now boot and play directly from the owned
+Chihiro dumps + BIOS). F355 can restart itself once or twice while
 its two boards find each other.
 
 ## Settings
@@ -41,7 +44,10 @@ Linux Wine runner `GE-Proton11-16`, with bounded 64 KiB PCP threads for SEGA
 Racing Classic, `WAL_DRIVES` cabinet drive redirection, and `wal_ringedge`
 `HeapAlloc` zeroing + `WAL_RINGEDGE_MAX_FPS` pacing in v0.7.6–v0.7.7, plus
 bundled `cabextract 1.11` and 128-button / `Source::Aux` `wheel.ini` remapping
-with OutRun 2 SP SDX paddle forwarding in `v0.7.8`). The
+with OutRun 2 SP SDX paddle forwarding in `v0.7.8`, and gamepad remapping
+(`controls.cfg`), automatic `saves/<game>/` snapshots, 5-band audio EQ + reverb
+DSP, multi-device wheel/H-shifter support, and Chihiro via bundled `xbased` in
+`v0.8.0`–`v0.9.0`). The
 launcher offers Look (original / recommended / steam_deck), game render size,
 output size, FSR/NIS/linear/nearest upscaling, sharpness, fullscreen, steering
 lock (270° default), force feedback and stick dead zone. Pads: left stick
@@ -50,8 +56,8 @@ Rally 3 handbrake, Start/A start, Back coins.
 
 ## Verified here
 
-- `sega-launcher --list` finds all seven dumps: four ready, F355 starts, the
-  two Chihiro titles are explicitly not yet.
+- `sega-launcher --list` finds all seven dumps: six ready (including the two
+  Chihiro titles via `xbased` in `v0.9.0`) and F355 starting.
 - The hub opens (window class `rea-sega`) and the role reruns `changed=0`.
 - A race was not driven during this install; upstream records full races for
   OutRun 2 SP SDX, SEGA Rally 3, SEGA Racing Classic and Daytona on Linux.

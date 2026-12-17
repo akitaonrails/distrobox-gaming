@@ -12,9 +12,9 @@ cd ansible && ansible-playbook install-rea-nintendo.yml   # or site.yml --tags r
 
 | | |
 |---|---|
-| Release | `v0.5.7` Linux tarball (616 MB, SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
-| Install | `tools/rea-nintendo/NintendoArcadeLauncher-0.5.7-linux-x86_64/` |
-| Data | `~/.local/share/rea-nintendo/` — `launcher.cfg`, `settings/`, `runtimes/` (Dolphin user folder/saves, WAL Wine prefix) |
+| Release | `v0.6.4` Linux tarball (SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
+| Install | `tools/rea-nintendo/NintendoArcadeLauncher-0.6.4-linux-x86_64/` |
+| Data | `~/.local/share/rea-nintendo/` — `launcher.cfg`, `controls.cfg`, `wheel.ini`, `settings/`, `saves/`, `runtimes/` (Dolphin user folder/saves, WAL Wine prefix) |
 | Library | `EmuDeck/roms_rare/TeknoParrot` |
 | Launcher | `bin/nintendo-arcade`; entry **Nintendo Arcade · REA** |
 
@@ -35,8 +35,11 @@ launcher's normal ready state for a known build.
 
 Per-game settings live in `~/.local/share/rea-nintendo/settings/<game>.cfg`:
 render size (Triforce games up to 8× 480 lines), output size, FSR/NIS/linear/
-nearest upscaling, sharpness, optional CRT shader, fullscreen and dead zone.
-Pads: left stick steers (and tilts the Monster Ride handle), RT/LT gas/brake,
+nearest upscaling, sharpness, optional CRT shader, 5-band audio EQ + reverb DSP,
+fullscreen and dead zone (`rea-launcher-sdk v0.17.1`). v0.6.0–v0.6.4 also add
+direct gamepad remapping (`controls.cfg`), automatic save snapshots in
+`~/.local/share/rea-nintendo/saves/<game>/`, and multi-device wheel/pedal/shifter
+support (`wheel.ini`). Pads: left stick steers (and tilts the Monster Ride handle), RT/LT gas/brake,
 A item/boost, B Mario/view, LB/RB paddles or menu, Start/Back. Luigi's Mansion
 uses the left stick for the crosshair; a Linux mouse/lightgun can aim too if
 `/dev/input` is readable.

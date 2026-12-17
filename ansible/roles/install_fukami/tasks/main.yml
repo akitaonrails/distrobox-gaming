@@ -38,20 +38,43 @@
     state: directory
     mode: "0755"
   loop:
+    - "{{ dg_fukami_archive | dirname }}"
     - "{{ dg_fukami_cache_dir }}"
     - "{{ dg_fukami_release_dir }}"
     - "{{ dg_box_home }}/bin"
 
-- name: Download the pinned Fukami Linux release
+- name: Check for preserved Fukami release archive in PC/releases
+  ansible.builtin.stat:
+    path: "{{ dg_fukami_archive }}"
+    checksum_algorithm: sha256
+  register: _fukami_nas_archive
+
+- name: Preserve cached Fukami tarball into PC/releases when upstream is unavailable
+  ansible.builtin.copy:
+    src: "{{ dg_fukami_cache_dir }}/{{ dg_fukami_asset_name }}"
+    dest: "{{ dg_fukami_archive }}"
+    remote_src: true
+    mode: "0644"
+  when: not (_fukami_nas_archive.stat.exists and _fukami_nas_archive.stat.checksum == dg_fukami_asset_sha256)
+  failed_when: false
+
+- name: Check preserved Fukami release archive after cache sync
+  ansible.builtin.stat:
+    path: "{{ dg_fukami_archive }}"
+    checksum_algorithm: sha256
+  register: _fukami_archive_ready
+
+- name: Download the pinned Fukami Linux release if not already staged in PC/releases
   ansible.builtin.get_url:
     url: "{{ dg_fukami_asset_url }}"
-    dest: "{{ dg_fukami_cache_dir }}/{{ dg_fukami_asset_name }}"
+    dest: "{{ dg_fukami_archive }}"
     checksum: "sha256:{{ dg_fukami_asset_sha256 }}"
     mode: "0644"
+  when: not (_fukami_archive_ready.stat.exists and _fukami_archive_ready.stat.checksum == dg_fukami_asset_sha256)
 
 - name: Extract Fukami into its versioned release directory
   ansible.builtin.unarchive:
-    src: "{{ dg_fukami_cache_dir }}/{{ dg_fukami_asset_name }}"
+    src: "{{ dg_fukami_archive }}"
     dest: "{{ dg_fukami_release_dir }}"
     remote_src: true
     creates: "{{ dg_fukami_app_dir }}/bin/Fukami"

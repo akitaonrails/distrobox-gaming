@@ -1,0 +1,33 @@
+---
+# Seed xbased configuration (4K RTX 5090 ceiling + Xbox ROM library folders) and
+# deploy the in-box bin/xbased launcher wrapper.
+
+- name: Ensure xbased data and bin directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ dg_xbased_data_dir }}"
+    - "{{ dg_box_home }}/bin"
+
+- name: Seed xbased.ini with 4K Vulkan defaults and Xbox ROM folders (first install only)
+  # force: false preserves user settings, per-library tweaks, and EEPROM sync
+  # updates written by xbased after initial provisioning.
+  ansible.builtin.template:
+    src: xbased.ini.j2
+    dest: "{{ dg_xbased_config }}"
+    mode: "0644"
+    force: false
+
+- name: Keep runtime self-update disabled so Ansible owns xbased upgrades
+  ansible.builtin.lineinfile:
+    path: "{{ dg_xbased_config }}"
+    regexp: '^update\.check='
+    line: 'update.check=0'
+
+- name: Deploy xbased launcher wrapper
+  ansible.builtin.template:
+    src: xbased-launch.sh.j2
+    dest: "{{ dg_xbased_launch }}"
+    mode: "0755"

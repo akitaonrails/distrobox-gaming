@@ -14,9 +14,9 @@ cd ansible && ansible-playbook install-rea-wangan.yml   # or site.yml --tags rea
 
 | | |
 |---|---|
-| Release | `v0.7.9` Linux tarball (SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
-| Install | `tools/rea-wangan/WanganLauncher-0.7.9-linux-x86_64/` |
-| Data | `~/.local/share/rea-wangan/` — `launcher.cfg`, `settings/`, `runtimes/` saves, Wine prefix |
+| Release | `v0.8.1` Linux tarball (SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
+| Install | `tools/rea-wangan/WanganLauncher-0.8.1-linux-x86_64/` |
+| Data | `~/.local/share/rea-wangan/` — `launcher.cfg`, `controls.cfg`, `wheel.ini`, `settings/`, `saves/`, `runtimes/` saves, Wine prefix |
 | Library | `EmuDeck/roms_rare/TeknoParrot` |
 | Launcher | `bin/wangan`; entry **Wangan Midnight · Arcade Series** |
 
@@ -57,7 +57,9 @@ the launcher keeps Play off.
 ## Settings and controls
 
 Per-game settings live in `~/.local/share/rea-wangan/settings/<game>.cfg`, with
-4K output and gamescope FSR/NIS defaults. Pad: left stick steers, RT/LT
+4K output, gamescope FSR/NIS defaults, 5-band audio EQ + reverb DSP, direct
+gamepad remapping (`controls.cfg`), automatic `saves/<game>/` snapshots, and
+multi-device wheel/H-shifter bindings (`rea-launcher-sdk v0.17.1` in `v0.8.1`). Pad: left stick steers, RT/LT
 accelerate/brake, RB/LB shift, Y view, X intrude, Back insert card, Start coin,
 A test menu. The first start of an MT5/MT6 game builds the Wine prefix and
 takes a minute.

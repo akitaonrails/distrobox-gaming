@@ -32,8 +32,9 @@ GT3 Revisited was retired once this was confirmed working.
 The two shipped binaries (`gt3launcher.exe`, `gt3pc.exe`) are **32-bit**
 (PE32 i386), plus the bundled `SDL3.dll` for gamepad input. The role:
 
-- deploys only the runtime files (the release also carries 135 MB of
-  `.pdb`/`.ilk` debug artifacts, which are left out);
+- deploys only the runtime files (`1.0.4`, extracted into a versioned
+  `staging/1.0.4/` directory so upgrades never skip unpacking; the release also
+  carries 135 MB of `.pdb`/`.ilk` debug artifacts, which are left out);
 - builds a dedicated Wine prefix with **DXVK 3.1.1** and a native
   `d3dcompiler_47` installed into **both** architectures (the 32-bit game
   loads `d3d11` from `syswow64`);

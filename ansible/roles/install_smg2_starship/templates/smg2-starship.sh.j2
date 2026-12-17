@@ -1,0 +1,55 @@
+#!/usr/bin/env sh
+# smg2-starship — Super Mario Galaxy 2 static recompilation (tangerineturtle1/Starship).
+# Managed by distrobox-gaming (install_smg2_starship).
+#
+# Usage:
+#   smg2-starship              # boot Super Mario Galaxy 2 directly (F2 or hold L3+R3 for settings)
+#   smg2-starship launcher     # open the graphical Starship Launcher
+#   smg2-starship hd-pack ...  # build/resume the optional 4x AI HD texture pack on the GPU
+#   smg2-starship --version    # print installed version
+set -eu
+
+if [ "${1:-}" = "--version" ]; then
+  echo "Starship {{ dg_smg2_version }} (tangerineturtle1/Starship, Super Mario Galaxy 2 SB4E01)"
+  exit 0
+fi
+
+# Focus the main 4K gaming monitor on Hyprland before entering the box (best-effort).
+if [ ! -e /.dockerenv ] && command -v hyprctl >/dev/null 2>&1 && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+  hyprctl dispatch focusmonitor "{{ dg_smg2_main_output }}" >/dev/null 2>&1 || true
+fi
+
+if [ ! -e /.dockerenv ]; then
+  cd "{{ dg_box_home }}"
+  exec distrobox-enter -n "{{ dg_box_name }}" -- sh "$0" "$@"
+fi
+
+APP_DIR="{{ dg_smg2_app_dir }}"
+GAME_BIN="{{ dg_smg2_game_bin }}"
+LAUNCHER_BIN="{{ dg_smg2_launcher_bin }}"
+SB4_BIN="$APP_DIR/target/release/sb4"
+DISC_DIR="{{ dg_smg2_extracted_dir }}"
+NAND_DIR="{{ dg_smg2_nand_dir }}"
+SETTINGS_FILE="{{ dg_smg2_config }}"
+
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
+export __NV_PRIME_RENDER_OFFLOAD="${__NV_PRIME_RENDER_OFFLOAD:-1}"
+export __GLX_VENDOR_LIBRARY_NAME="${__GLX_VENDOR_LIBRARY_NAME:-nvidia}"
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS="${SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS:-1}"
+export SDL_APP_ID="${SDL_APP_ID:-smg2-starship}"
+
+case "${1:-}" in
+  launcher)
+    shift
+    cd "$APP_DIR"
+    exec "$LAUNCHER_BIN" "$@"
+    ;;
+  hd-pack)
+    shift
+    cd "$APP_DIR"
+    exec "$SB4_BIN" hd-pack "$DISC_DIR" "$@"
+    ;;
+esac
+
+cd "$APP_DIR/game"
+exec "$GAME_BIN" --disc "$DISC_DIR" --nand "$NAND_DIR" --settings "$SETTINGS_FILE" "$@"

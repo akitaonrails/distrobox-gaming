@@ -17,6 +17,7 @@
   loop:
     - "{{ dg_dekui_cache_dir }}"
     - "{{ dg_dekui_root }}"
+    - "{{ dg_dekui_app_dir }}"
     - "{{ dg_box_home }}/bin"
 
 - name: Download the pinned DekUI Linux release
@@ -31,12 +32,12 @@
     path: "{{ dg_dekui_root }}/.dg-installed-{{ dg_dekui_version }}"
   register: _dekui_marker
 
-- name: Extract DekUI without touching persistent user data
-  ansible.builtin.unarchive:
+- name: Install DekUI AppImage without touching persistent user data
+  ansible.builtin.copy:
     src: "{{ dg_dekui_cache_dir }}/{{ dg_dekui_asset_name }}"
-    dest: "{{ dg_dekui_root }}"
+    dest: "{{ dg_dekui_app_dir }}/Dekui.AppImage"
     remote_src: true
-    creates: "{{ dg_dekui_root }}/.dg-installed-{{ dg_dekui_version }}"
+    mode: "0755"
 
 - name: Mark the installed DekUI release
   ansible.builtin.file:
@@ -45,11 +46,42 @@
     mode: "0644"
   when: not _dekui_marker.stat.exists
 
-- name: Probe the game card with DekUI's own read-only checker
+- name: Probe the game card NCSD/NCCH main partition identity
   ansible.builtin.command:
     argv:
       - python3
-      - "{{ dg_dekui_app_dir }}/tools/mm3d/probe_rom.py"
+      - -c
+      - |
+        import hashlib, json, struct, sys
+        p = sys.argv[1]
+        with open(p, "rb") as f:
+            hdr = f.read(0x200)
+            if hdr[0x100:0x104] != b"NCSD":
+                raise SystemExit("Not an NCSD .cci/.3ds game-card image")
+            offset_units, size_units = struct.unpack_from("<II", hdr, 0x120)
+            base, length = offset_units * 512, size_units * 512
+            f.seek(base)
+            ncch = f.read(0x220)
+            if ncch[0x100:0x104] != b"NCCH":
+                raise SystemExit("Partition 0 is not NCCH")
+            program_id = f"{struct.unpack_from('<Q', ncch, 0x118)[0]:016x}"
+            remaster_version = struct.unpack_from("<H", ncch, 0x20E)[0]
+            no_crypto_flag = bool(ncch[0x18F] & 0x04)
+            f.seek(base)
+            h = hashlib.sha256()
+            rem = length
+            while rem > 0:
+                chunk = f.read(min(1 << 20, rem))
+                if not chunk:
+                    raise SystemExit("Truncated NCCH partition")
+                h.update(chunk)
+                rem -= len(chunk)
+        print(json.dumps({
+            "program_id": program_id,
+            "remaster_version": remaster_version,
+            "no_crypto_flag": no_crypto_flag,
+            "main_partition_sha256": h.hexdigest(),
+        }))
       - "{{ dg_dekui_rom }}"
   register: _dekui_probe
   changed_when: false

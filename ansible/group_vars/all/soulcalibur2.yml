@@ -13,11 +13,11 @@
 # (saves/config) land in the storage dir. The user supplies the disc (like a ROM).
 
 dg_sc2_repo: tmcleroy/soulcalibur2-recomp
-dg_sc2_version: v1.1.0
+dg_sc2_version: v1.3.0
 dg_sc2_asset_name: Soulcalibur2Recomp-linux-x86_64.tar.gz
 dg_sc2_asset_url: "https://github.com/{{ dg_sc2_repo }}/releases/download/{{ dg_sc2_version }}/{{ dg_sc2_asset_name }}"
 # From the release's asset digest (gh release view --json assets).
-dg_sc2_asset_sha256: 0794471f185a5ea9f184cc84a92e5f601154a8f5aacb2c4b21eec02324c2e76b
+dg_sc2_asset_sha256: 982b5e9923c1916cbc7dceb1462eb716003b2a48000264a0b4237e032afc7c14
 
 dg_sc2_root: "{{ dg_box_home }}/tools/soulcalibur2"       # extracted Soulcalibur2Recomp/
 dg_sc2_cache_dir: "{{ dg_box_home }}/cache/soulcalibur2"
@@ -50,5 +50,7 @@ dg_sc2_revert: false
 # launcher changes win.
 dg_sc2_settings_features:
   resolution: "6"
+  anisotropy: "4"
+  anti_aliasing: "3"
   widescreen: "1"
   shader: "0"

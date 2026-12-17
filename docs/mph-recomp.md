@@ -5,8 +5,8 @@ a native **recompilation** of the Nintendo DS *Metroid Prime Hunters* (built on
 `ndsrecomp`), running as a real executable instead of emulating the hardware.
 Opt-in role; installed 2026-08-14.
 
-- **Form:** prebuilt **Linux AppImage** (`v0.7.3-alpha`) — no build, no
-  deps beyond `libfuse2` (already on the box). Renderer is **OpenGL 4.3
+- **Form:** prebuilt **Linux AppImage** (`v0.8.2`) — no build, no
+  deps beyond `libfuse2` / `APPIMAGE_EXTRACT_AND_RUN=1`. Renderer is **OpenGL 4.3
   compute**; input is **native SDL** (gamepad works out of the box).
 
 Release sweep 2026-10-23: `v0.7.8-alpha` has Windows and source archives but no Linux binary. The working Linux AppImage stays at `v0.7.3-alpha` pending a tested Linux build or Wine migration.
@@ -81,5 +81,9 @@ artifacts; the Windows zip could run under Proton if that ever becomes worth it.
 
 The latest v0.7.11-alpha release provides a Windows ZIP and source archive but no native Linux AppImage. Keep the existing v0.7.3-alpha Linux build until a compatible asset is released. The new release defaults to 4× internal 3D resolution and 8× SSAA on supported builds.
 
-> **2026-11-10 release check:** v0.7.12 publishes only a Windows x64 zip — no
-> Linux AppImage — so the Linux pin stays at v0.7.3-alpha.
+> **2026-12-15 release check:** the Linux AppImage pin is at **`v0.8.2`**
+> (`MetroidPrimeHuntersRecomp-linux-x86_64.AppImage`). Upstream `v0.8.3`
+> published only a Windows x64 zip (`MetroidPrimeHuntersRecomp-windows-x64-v0.8.3.zip`)
+> with no Linux artifact, so the pin stays at `v0.8.2` (and
+> `scripts/check-github-game-updates.py` filters `gaming-mph-recomp` releases on
+> `linux` assets).

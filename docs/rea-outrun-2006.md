@@ -16,17 +16,19 @@ cd ansible && ansible-playbook install-rea-outrun-2006.yml
 
 | | |
 |---|---|
-| Release | `v0.5.4`, `OutRunLauncher-v0.5.4-x86_64.AppImage` (SHA256 pinned; archived in `ROMS_FINAL/PC/releases/`) |
+| Release | `v0.5.7`, `OutRunLauncher-v0.5.7-x86_64.AppImage` (SHA256 pinned; archived in `ROMS_FINAL/PC/releases/`) |
 | Owned source | `ROMS_FINAL/PC/games/OutRun-2006-Coast-2-Coast` (`OR2006C2C.exe` sha256 `68ceb386…` — the launcher's recognised OutRun2006Tweaks DRM-free EXE, an already-patched install) |
 | AppImage | `tools/rea-outrun-2006/` |
 | Prefix + private runtime | `~/.local/share/or-launcher/` (launcher's own default; `OR_PREFIX` can override) |
 | Launcher | `bin/rea-outrun-2006` → AppImage (`or-play`): settings window, then play |
 | Entry | Walker **OutRun 2006: Coast 2 Coast (REA)** |
 
-v0.5.0–v0.5.4 (`rea-launcher-sdk v0.12.9`) add an opt-in `rea_dinput.dll`
-virtual wheel + force-feedback layer (`wheel = off|auto|on`, `wheel_lock` 270°
-default, `wheel = off` default so wheels already supported by OutRun2006Tweaks
-stay untouched) and preserve caller `__GLX_VENDOR_LIBRARY_NAME` /
+v0.5.0–v0.5.7 (`rea-launcher-sdk v0.14.2`, bundled `OutRun2006Tweaks 1c0eb02f`)
+add an opt-in `rea_dinput.dll` virtual wheel + force-feedback layer (`wheel = off|auto|on`,
+`wheel_lock` 270° default, `wheel_log = on`, shared `wheel.ini` renumbering),
+enforce `EnableTextureCache = false` to eliminate multi-core stage/fork load freezes,
+add `FixSpecularSign` car-shine + Xbox/arcade sky-glow (`SkyGlowStyle = 1`) and
+resolution-scaled overlay font, and preserve caller `__GLX_VENDOR_LIBRARY_NAME` /
 `LIBGL_ALWAYS_SOFTWARE` overrides on hybrid/NVIDIA Linux setups while keeping
 DXVK on the NVIDIA GPU.
 

@@ -79,8 +79,12 @@ dg_ogm_games:
   - { desktop_id: gaming-pcsx2, id: pcsx2, category: emulator }
   - { desktop_id: gaming-melonds, id: melonds, category: emulator }
   - { desktop_id: gaming-ppsspp, id: ppsspp, category: emulator }
-  - { desktop_id: gaming-rpcs3, id: rpcs3, category: emulator }
-  - { desktop_id: gaming-xemu, id: xemu, category: emulator }
+  - { desktop_id: gaming-rpcs3, id: rpcs3, category: emulator,
+      github: "{{ dg_rpcs3_asset_url | regex_replace('^https://(api\\.)?github\\.com/(repos/)?([^/]+/[^/]+?)(\\.git)?(/.*)?$', '\\3') }}" }
+  - { desktop_id: gaming-xbased, id: xbased, category: emulator,
+      github: "{{ dg_xbased_repo }}" }
+  - { desktop_id: gaming-ymir, id: ymir, category: emulator,
+      github: "{{ dg_ymir_repo }}" }
   - { desktop_id: gaming-eden, id: eden, category: emulator }
   - { desktop_id: gaming-lichii, id: lichii, category: emulator,
       github: "{{ dg_fritchii_repo }}" }
@@ -279,6 +283,8 @@ dg_ogm_games:
     category: launcher
     includes:
       - "OutRun 2 SP SDX"
+      - "OutRun 2 SP Special Tours"
+      - "Crazy Taxi High Roller"
       - "SEGA Rally 3"
       - "SEGA Racing Classic"
       - "Daytona Championship USA"
@@ -432,6 +438,11 @@ dg_ogm_games:
     category: recomp
     sgdb_query: "Super Mario Galaxy"
     github: "{{ dg_nebula_repo }}"
+  - desktop_id: gaming-smg2-starship
+    id: smg2-starship
+    category: recomp
+    sgdb_query: "Super Mario Galaxy 2"
+    github: "{{ dg_smg2_repo }}"
   - desktop_id: gaming-dekui-mm3d
     id: dekui-mm3d
     category: port

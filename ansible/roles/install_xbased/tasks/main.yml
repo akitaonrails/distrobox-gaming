@@ -1,0 +1,119 @@
+---
+# xbased as a repo-managed, SHA256-pinned upstream AppImage unpacked once into
+# tools/xbased/releases/<version>/appdir (`current` symlink), replacing xemu.
+# See group_vars/all/xbased.yml and docs/xbased.md.
+
+- name: Ensure xbased staging, install, bin, and host icon directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ dg_xbased_asset_staging | dirname }}"
+    - "{{ dg_xbased_install_dir }}/releases"
+    - "{{ dg_xbased_release_dir }}"
+    - "{{ dg_box_home }}/bin"
+    - "{{ dg_xbased_host_icon | dirname }}"
+
+- name: Download or verify the pinned xbased AppImage in PC/releases
+  ansible.builtin.get_url:
+    url: "{{ dg_xbased_asset_url }}"
+    dest: "{{ dg_xbased_asset_staging }}"
+    checksum: "sha256:{{ dg_xbased_asset_sha256 }}"
+    mode: "0644"
+
+- name: Unpack the verified xbased AppImage into its versioned AppDir
+  ansible.builtin.shell: |
+    set -eu
+    tmp_ai="{{ dg_xbased_release_dir }}/.{{ dg_xbased_asset_name }}.tmp"
+    rm -rf "$tmp_ai" "{{ dg_xbased_release_dir }}/squashfs-root" "{{ dg_xbased_app_dir }}"
+    cp "{{ dg_xbased_asset_staging }}" "$tmp_ai"
+    chmod 0755 "$tmp_ai"
+    (cd "{{ dg_xbased_release_dir }}" && "$tmp_ai" --appimage-extract >/dev/null)
+    rm -f "$tmp_ai"
+    mv "{{ dg_xbased_release_dir }}/squashfs-root" "{{ dg_xbased_app_dir }}"
+  args:
+    creates: "{{ dg_xbased_app_dir }}/usr/bin/xbased"
+
+- name: Ensure unpacked xbased entrypoints are executable
+  ansible.builtin.file:
+    path: "{{ item }}"
+    mode: "0755"
+  loop:
+    - "{{ dg_xbased_app_dir }}/AppRun"
+    - "{{ dg_xbased_app_dir }}/usr/bin/xbased"
+
+- name: Point tools/xbased/current at the active release
+  ansible.builtin.file:
+    src: "releases/{{ dg_xbased_version }}"
+    dest: "{{ dg_xbased_current }}"
+    state: link
+    force: true
+
+- name: Find installed xbased release directories
+  ansible.builtin.find:
+    paths: "{{ dg_xbased_install_dir }}/releases"
+    file_type: directory
+    recurse: false
+  register: _xbased_releases
+
+- name: Prune superseded xbased release directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _xbased_releases.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: (item.path | basename) != dg_xbased_version
+
+- name: Find superseded xemu or older xbased AppImages in PC/releases
+  ansible.builtin.find:
+    paths: "{{ dg_xbased_asset_staging | dirname }}"
+    patterns:
+      - "xemu-*.AppImage"
+      - "xbased-*.AppImage"
+    file_type: file
+    recurse: false
+  register: _xbox_staged_appimages
+
+- name: Remove superseded xemu and older xbased AppImages from PC/releases
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _xbox_staged_appimages.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: (item.path | basename) != dg_xbased_asset_name
+
+- name: Install host hicolor icon for gaming-xbased.desktop
+  ansible.builtin.copy:
+    src: "{{ dg_xbased_app_dir }}/usr/share/icons/hicolor/256x256/apps/xbased.png"
+    dest: "{{ dg_xbased_host_icon }}"
+    remote_src: true
+    mode: "0644"
+
+- name: Remove superseded AUR xemu-bin inside the box if present
+  ansible.builtin.shell: >-
+    (cd "{{ dg_box_home }}" && {{ dg_in_box }} sh -lc
+    'pacman -Qq xemu-bin >/dev/null 2>&1 && sudo pacman -Rdd --noconfirm xemu-bin || echo not-installed')
+  register: _xemu_aur_remove
+  changed_when: "'Removing' in _xemu_aur_remove.stdout or 'removing xemu-bin' in _xemu_aur_remove.stdout"
+
+- name: Retire xemu runtime and desktop entries while keeping registered xemu saves
+  ansible.builtin.include_role:
+    name: revert_guard
+  vars:
+    revert_paths: "{{ dg_xbased_retired_xemu_paths }}"
+
+- name: Seed xbased configuration and deploy bin/xbased launcher
+  ansible.builtin.include_role:
+    name: seed_configs
+    tasks_from: xbased.yml
+
+- name: Report xbased install
+  ansible.builtin.debug:
+    msg: >-
+      xbased {{ dg_xbased_version }} unpacked at {{ dg_xbased_app_dir }} (launcher
+      {{ dg_xbased_launch }}). Data/config/saves in {{ dg_xbased_data_dir }};
+      existing xemu saves remain intact in {{ dg_box_home }}/.local/share/xemu
+      for one-button import inside xbased (Memory -> Y).

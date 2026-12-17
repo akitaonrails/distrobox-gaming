@@ -95,7 +95,7 @@ The rendered manifest is `save-manifest.tsv` with
 `name<TAB>kind<TAB>path` rows, and both helpers understand `kind`.
 
 Currently covered: RetroArch (saves + states), PCSX2, DuckStation, Dolphin
-(GC / Wii / GBA / states), Flycast VMU, xemu, RPCS3 (`dev_hdd0/home` and
+(GC / Wii / GBA / states), Flycast VMU, xbased (plus retired xemu saves), RPCS3 (`dev_hdd0/home` and
 `dev_hdd0/savedata`), PPSSPP, Azahar (sdmc + nand), melonDS, Eden
 (`nand/user/save` + `nand/system/save`, **not** the 79 GB nand), Cemu, shadPS4
 (`home/<uid>/savedata`), Supermodel and Model 1 NVRAM, Xenia content (per-title

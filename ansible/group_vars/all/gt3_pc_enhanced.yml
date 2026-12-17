@@ -15,10 +15,10 @@
 # the disc. Nothing from the disc is redistributed. See docs/gt3-pc-enhanced.md.
 
 dg_gt3pc_repo: Silentwarior112/GT3-PC-ENHANCED
-dg_gt3pc_version: "1.0.3"
+dg_gt3pc_version: "1.0.4"
 dg_gt3pc_asset_name: "GT3-PC-ENHANCED_{{ dg_gt3pc_version }}.zip"
 dg_gt3pc_asset_url: "https://github.com/{{ dg_gt3pc_repo }}/releases/download/{{ dg_gt3pc_version }}/{{ dg_gt3pc_asset_name }}"
-dg_gt3pc_asset_sha256: c7765fd5e8b143bef7c970281a5c5a28a65d9453ce14c6e0012e119fa5372a83
+dg_gt3pc_asset_sha256: 45d66baca83c98129151bd0822a4111e0438c3ddc3ce93fd764f32e4491657b9
 dg_gt3pc_archive: "{{ dg_roms_final_root }}/PC/releases/GT3-PC-ENHANCED-{{ dg_gt3pc_version }}.zip"
 
 # The same owned NTSC-U disc GT3 Revisited reads (SCUS-97102 / PBPX-95503).
@@ -31,7 +31,7 @@ dg_gt3pc_disc_dir: "{{ dg_gt3pc_disc | dirname }}"
 dg_gt3pc_root: "{{ dg_box_home }}/tools/gt3-pc-enhanced"
 dg_gt3pc_bin: "{{ dg_gt3pc_root }}/bin"
 dg_gt3pc_prefix: "{{ dg_gt3pc_root }}/prefix"
-dg_gt3pc_staging: "{{ dg_gt3pc_root }}/staging"
+dg_gt3pc_staging: "{{ dg_gt3pc_root }}/staging/{{ dg_gt3pc_version }}"
 # Game files unpacked from the disc by the GUI launcher (US build), and the
 # in-tree save directory. Both survive upgrades; saves are backed up.
 dg_gt3pc_data: "{{ dg_gt3pc_bin }}/data_US"

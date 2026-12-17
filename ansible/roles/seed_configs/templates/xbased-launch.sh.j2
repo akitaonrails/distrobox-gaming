@@ -1,0 +1,29 @@
+#!/usr/bin/env sh
+# xbased — run the repo-managed unpacked xbased release (crazyriddler/xbased).
+# Config / HDD Partition1 saves / states / shader cache live in ~/.local/share/xbased.
+# Managed by distrobox-gaming (install_xbased + seed_configs).
+set -eu
+
+BIN="{{ dg_xbased_bin }}"
+if [ ! -x "$BIN" ]; then
+  echo "xbased: binary missing at $BIN — run: cd ansible && ansible-playbook install-xbased.yml" >&2
+  exit 1
+fi
+
+# Unset AppImage env vars so xbased's child-process respawn (dashboard -> game,
+# savestate load, XLaunchNewImage, return to dashboard) re-execs /proc/self/exe
+# directly instead of re-extracting an AppImage into /tmp.
+unset APPIMAGE APPDIR
+
+if [ "${1:-}" = "--version" ]; then
+  "$BIN" --help | head -n 1
+  exit 0
+fi
+
+# Pin the discrete NVIDIA Vulkan ICD and consistent window class / Wayland app_id.
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
+export __NV_PRIME_RENDER_OFFLOAD="${__NV_PRIME_RENDER_OFFLOAD:-1}"
+export __GLX_VENDOR_LIBRARY_NAME="${__GLX_VENDOR_LIBRARY_NAME:-nvidia}"
+export SDL_APP_ID="${SDL_APP_ID:-xbased}"
+
+exec "$BIN" "$@"

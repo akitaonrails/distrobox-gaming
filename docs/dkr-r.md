@@ -2,7 +2,7 @@
 
 [ThatGuyMcd/DKR-R](https://github.com/ThatGuyMcd/DKR-R) is an **N64Recomp +
 N64ModernRuntime + RT64 static recomp** PC port of Diddy Kong Racing. Opt-in
-role; updated 2026-10-23 to stable `1.0.8`.
+role; updated 2026-12-15 to stable `1.0.18` (`Version1.0.18`).
 
 ## Native Linux AppImage
 
@@ -16,8 +16,9 @@ Features: Accurate (4:3, 30 FPS cadence) and Modern (widescreen, interpolated
 unlocked FPS, FOV, extended draw distance, aniso) presentations, per-player
 controller assignments with remapping + gyro steering, virtual EEPROM + 4
 Controller Paks with rumble, save import/export, Magic Codes, RT64/Rice
-texture-pack hot-swap, CRT masks, and 2-player online multiplayer (Quick Join
-codes, no port forwarding). In-game overlay: Esc / F1 / controller Back;
+texture-pack hot-swap, CRT masks, and up to 8-player online multiplayer (Quick
+Join codes, lobby browser, Adventure Two mirror support, and voice/sfx audio
+fixes through `1.0.18`, no port forwarding). In-game overlay: Esc / F1 / controller Back;
 Alt+Enter / F11 toggles fullscreen.
 
 ## ROM (required — and a trap)

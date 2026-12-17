@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Repo Does
 
-Ansible playbooks for reproducibly creating and configuring an Arch-based distrobox named `gaming`. The box hosts ES-DE, standalone emulators (shadPS4, Dolphin, PCSX2, DuckStation, Flycast, xemu, RPCS3, PPSSPP, Azahar for 3DS, RetroArch, and Supermodel for Sega Model 3), and Walker desktop entries.
+Ansible playbooks for reproducibly creating and configuring an Arch-based distrobox named `gaming`. The box hosts ES-DE, standalone emulators (shadPS4, Dolphin, PCSX2, DuckStation, Flycast, Ymir for Sega Saturn, xbased, RPCS3, PPSSPP, Azahar for 3DS, RetroArch, and Supermodel for Sega Model 3), and Walker desktop entries.
 
 Beyond the core emulators, a large set of **opt-in** roles (all `never`-tagged in `site.yml`, or run via a standalone `install-*.yml` playbook) install:
 
@@ -59,7 +59,7 @@ There is no unit test suite. The `verify` role is the validation step — run it
 - **`ansible/reset-configs.yml`** — Re-applies config roles without rebuilding the box or reinstalling packages. For when you screw up emulator settings and want to restore defaults.
 - **`ansible/group_vars/all/`** — All `dg_*` variables split by concern: `main.yml` (paths, box identity, UID/GID), `packages.yml` (pacman + AUR lists), `emulators.yml` (INI settings as structured data), `shadps4.yml`, `xenia.yml`, `esde.yml` (system definitions as YAML list).
 - **`ansible/roles/`** — One role per phase. Each is idempotent. Key roles:
-  - `seed_configs` — Subtask files per emulator (`dolphin.yml`, `pcsx2.yml`, etc.). Uses `community.general.ini_file` for INI manipulation, `ansible.builtin.template` for xemu TOML.
+  - `seed_configs` — Subtask files per emulator (`dolphin.yml`, `pcsx2.yml`, `xbased.yml`, etc.). Uses `community.general.ini_file` for INI manipulation and `ansible.builtin.template` for seeded configs.
   - `desktop_apps` — Jinja2 `.desktop.j2` templates rendered to `config/desktop/rendered/`, symlinked to `~/.local/share/applications/`.
   - `configure_esde` — `es_systems.xml.j2` loops over `dg_esde_systems` list. Adding systems is a YAML data change.
   - `refresh_shadps4` — Fetches releases via `ansible.builtin.uri` against GitHub API, downloads/extracts AppImages, deploys wrapper scripts.

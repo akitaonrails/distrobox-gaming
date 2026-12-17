@@ -14,15 +14,16 @@ cd ansible && ansible-playbook install-rea-colin-mcrae-3.yml
 
 | | |
 |---|---|
-| Release | `v0.5.3`, `CMR3Launcher-v0.5.3-x86_64.AppImage` (SHA256 pinned; archived in `ROMS_FINAL/PC/releases/`) |
+| Release | `v0.5.5`, `CMR3Launcher-v0.5.5-x86_64.AppImage` (SHA256 pinned; archived in `ROMS_FINAL/PC/releases/`) |
 | Owned source | `ROMS_FINAL/PC/games/Colin-McRae-Rally-3` (`Rally_3PC.exe` sha256 `c56344b4…`, MD5 `2744404b…` — the launcher's recognised "DRM-free v1.1 variant B, the community repack") |
 | AppImage | `tools/rea-colin-mcrae-3/` |
 | Prefix + private runtime | `~/.local/share/cmr3-launcher/` (launcher's own default; `CMR3_PREFIX` can override) |
 | Launcher | `bin/rea-colin-mcrae-3` → AppImage: settings window, then play |
 | Entry | Walker **Colin McRae Rally 3 (REA)** |
 
-v0.5.2–v0.5.3 upgrade `rea-launcher-sdk` to `v0.12.8`, update bundled Linux
-DXVK (`x32/d3d9.dll`) to `v3.2`, and map **Start** in `gamepad = rally` to
+v0.5.2–v0.5.5 upgrade `rea-launcher-sdk` to `v0.15.0` (with zero-init pedal
+detection and shared `wheel.ini` support in `rea_dinput.dll`), update bundled Linux
+DXVK (`x32/d3d9.dll`) to `v3.2.1`, and map **Start** in `gamepad = rally` to
 `Compound(Button(10), Keyboard(Esc))` in `Xidi.ini` so **Start** pauses races
 and backs out of menus without altering Xidi's 12-button/4-axis controller
 layout or invalidating saved bindings.

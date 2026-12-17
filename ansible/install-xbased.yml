@@ -1,0 +1,14 @@
+---
+# Install or update the repo-managed xbased AppImage (original Xbox emulator,
+# replacing xemu). Also runs as part of `site.yml` (`--tags xbased`).
+#
+# Usage:
+#   cd ansible && ansible-playbook install-xbased.yml
+- name: Install pinned xbased AppImage and retire xemu
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  roles:
+    - install_xbased
+    - desktop_apps
+    - configure_esde

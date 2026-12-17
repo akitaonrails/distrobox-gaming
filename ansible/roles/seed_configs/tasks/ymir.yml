@@ -1,0 +1,107 @@
+---
+# Seed Ymir profile (4K Vulkan RTX 5090 baseline, Saturn IPL BIOS & ROM cart
+# symlinks, SDL3 controller database link, onboarding marker) and deploy the
+# in-box bin/ymir launcher wrapper.
+
+- name: Ensure Ymir profile subdirectories and bin directory exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ dg_ymir_profile_dir }}"
+    - "{{ dg_ymir_profile_dir }}/roms/ipl"
+    - "{{ dg_ymir_profile_dir }}/roms/cdb"
+    - "{{ dg_ymir_profile_dir }}/roms/cart"
+    - "{{ dg_ymir_profile_dir }}/backup/games"
+    - "{{ dg_ymir_profile_dir }}/backup/exported"
+    - "{{ dg_ymir_profile_dir }}/state/updates"
+    - "{{ dg_ymir_profile_dir }}/savestates"
+    - "{{ dg_ymir_profile_dir }}/dumps"
+    - "{{ dg_ymir_profile_dir }}/screenshots"
+    - "{{ dg_box_home }}/bin"
+
+- name: Suppress Ymir first-run modal update onboarding dialog for controller launches
+  ansible.builtin.copy:
+    content: ""
+    dest: "{{ dg_ymir_profile_dir }}/state/updates/.onboarded"
+    mode: "0644"
+    force: false
+
+- name: Symlink bundled SDL3 gamecontrollerdb.txt into Ymir profile
+  ansible.builtin.file:
+    src: "{{ dg_ymir_current }}/gamecontrollerdb.txt"
+    dest: "{{ dg_ymir_profile_dir }}/gamecontrollerdb.txt"
+    state: link
+    force: true
+    follow: false
+
+- name: Check owned Saturn IPL BIOS files under dg_bios_root
+  ansible.builtin.stat:
+    path: "{{ dg_bios_root }}/{{ item }}"
+  loop: "{{ dg_ymir_ipl_bios_files }}"
+  register: _ymir_ipl_bios_stats
+
+- name: Require at least one Saturn IPL BIOS image for Ymir
+  ansible.builtin.assert:
+    that: >-
+      (_ymir_ipl_bios_stats.results
+       | selectattr('stat.exists', 'defined')
+       | selectattr('stat.exists')
+       | list | length) > 0
+    fail_msg: >-
+      No Sega Saturn IPL BIOS found under {{ dg_bios_root }} (checked:
+      {{ dg_ymir_ipl_bios_files | join(', ') }}). Place at least one 512 KiB
+      Saturn IPL image there and rerun install-ymir.yml.
+
+- name: Symlink available Saturn IPL BIOS images into Ymir profile roms/ipl
+  ansible.builtin.file:
+    src: "{{ dg_bios_root }}/{{ item.item }}"
+    dest: "{{ dg_ymir_profile_dir }}/roms/ipl/{{ item.item }}"
+    state: link
+    force: true
+    follow: false
+  loop: "{{ _ymir_ipl_bios_stats.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.stat.exists | default(false)
+
+- name: Check optional Saturn game ROM cartridges under dg_bios_root
+  ansible.builtin.stat:
+    path: "{{ dg_bios_root }}/{{ item }}"
+  loop: "{{ dg_ymir_rom_cart_files }}"
+  register: _ymir_rom_cart_stats
+
+- name: Symlink available Saturn game ROM cartridges into Ymir profile roms/cart
+  ansible.builtin.file:
+    src: "{{ dg_bios_root }}/{{ item.item }}"
+    dest: "{{ dg_ymir_profile_dir }}/roms/cart/{{ item.item }}"
+    state: link
+    force: true
+    follow: false
+  loop: "{{ _ymir_rom_cart_stats.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.stat.exists | default(false)
+
+- name: Seed Ymir.toml with 4K Vulkan defaults and gamepad hotkeys (first install only)
+  # force: false preserves user settings, peripheral selection, and custom
+  # bindings saved by Ymir after initial provisioning.
+  ansible.builtin.template:
+    src: Ymir.toml.j2
+    dest: "{{ dg_ymir_config }}"
+    mode: "0644"
+    force: false
+
+- name: Keep runtime update checks disabled so Ansible owns Ymir upgrades
+  ansible.builtin.lineinfile:
+    path: "{{ dg_ymir_config }}"
+    regexp: '^CheckForUpdates\s*='
+    line: 'CheckForUpdates = false'
+    insertafter: '^\[General\]'
+
+- name: Deploy Ymir launcher wrapper
+  ansible.builtin.template:
+    src: ymir-launch.sh.j2
+    dest: "{{ dg_ymir_launch }}"
+    mode: "0755"

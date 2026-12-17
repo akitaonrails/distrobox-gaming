@@ -18,7 +18,7 @@ cd ansible && ansible-playbook install-daytona-ultimate.yml
 | Circuit Edition input | `EmuDeck/roms/saturn/Daytona USA - Circuit Edition (Japan).chd` (SHA256 `267fea42…`), extracted with `chdman` to its 31 tracks |
 | Daytona USA input | `ROMS_FINAL/saturn/Daytona USA (USA)` — tracks 1–3, checked against the exact SHA-1s the patch was made from |
 | Output | `EmuDeck/roms/saturn/Daytona USA Ultimate/` — `.cue` + 33 tracks, 639 MB |
-| Playing it | ES-DE → Saturn → **Daytona USA Ultimate** (Beetle Saturn core) |
+| Playing it | ES-DE → Saturn → **Daytona USA Ultimate** (`Ymir (Standalone)`) |
 
 ## How it is built
 
@@ -48,17 +48,17 @@ library.
 
 ## Settings
 
-Everything Saturn runs through the shared RetroArch/Beetle Saturn setup (the
-same one ES-DE uses for the rest of the Saturn library): fullscreen, the
-configured shader and audio. The core renders at the console's own resolution
-and RetroArch presents it; there is no per-game 3D resolution to raise, unlike
-the PC ports. The game's own options cover the Circuit Edition handling option,
+Everything Saturn runs through the shared standalone **Ymir** setup (`docs/ymir.md`,
+the same one ES-DE uses for the rest of the Saturn library): 4K borderless Vulkan
+presentation, 480i weave deinterlacing, smooth VDP1 mesh transparency, and
+linear SCSP audio. The game's own options cover the Circuit Edition handling option,
 sound/attract choice, automatic or manual gearbox and the usual race settings.
 
 ## Saves
 
-Saturn saves are RetroArch's shared save directory (`.config/retroarch/saves`),
-already mirrored by `dg_save_sets` as `retroarch-saves`; the disc itself is
+Saturn saves live in Ymir's per-game backup RAM folder (`.local/share/ymir/backup/games`),
+mirrored by `dg_save_sets` as `ymir` (historical RetroArch Beetle Saturn saves in
+`.config/retroarch/saves` also remain covered by `retroarch-saves`); the disc itself is
 read-only.
 
 ## Verified here

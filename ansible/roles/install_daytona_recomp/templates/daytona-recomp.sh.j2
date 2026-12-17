@@ -13,7 +13,8 @@ export __NV_PRIME_RENDER_OFFLOAD="${__NV_PRIME_RENDER_OFFLOAD:-1}"
 export __GLX_VENDOR_LIBRARY_NAME="${__GLX_VENDOR_LIBRARY_NAME:-nvidia}"
 export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS="${SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS:-1}"
 export SDL_VIDEODRIVER=x11
-export LD_LIBRARY_PATH="{{ dg_daytona_recomp_release_dir }}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+unset APPIMAGE APPDIR
+export LD_LIBRARY_PATH="{{ dg_daytona_recomp_release_dir }}/usr/bin${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
 
-cd '{{ dg_daytona_recomp_release_dir }}'
+cd '{{ dg_daytona_recomp_release_dir }}/usr/bin'
 exec ./daytona --game_data_root='{{ dg_daytona_recomp_assets_dir }}' "$@"

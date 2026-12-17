@@ -5,6 +5,7 @@ dg_fukami_version: 1.1.0
 dg_fukami_asset_name: "Fukami-{{ dg_fukami_version }}-linux-x86_64.tar.gz"
 dg_fukami_asset_url: "https://github.com/{{ dg_fukami_repo }}/releases/download/v{{ dg_fukami_version }}/{{ dg_fukami_asset_name }}"
 dg_fukami_asset_sha256: 45d4ffe837f3706ca1927389eb1a433f61e19eceeafe2c1357e66815d8d74c1c
+dg_fukami_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_fukami_asset_name }}"
 dg_fukami_disc_cue: "{{ dg_rom_heavy_root }}/ps2/Ridge Racer V (USA)/Ridge Racer V (USA).cue"
 dg_fukami_disc_bin: "{{ dg_rom_heavy_root }}/ps2/Ridge Racer V (USA)/Ridge Racer V (USA).bin"
 dg_fukami_cache_dir: "{{ dg_box_home }}/cache/fukami"

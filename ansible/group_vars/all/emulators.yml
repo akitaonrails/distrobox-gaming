@@ -623,7 +623,8 @@ dg_emulator_commands:
   - PPSSPPQt
   # rpcs3 verified via the install_rpcs3 AppImage (not a PATH command anymore)
   - shadps4
-  # xemu verified via the install_xemu AppImage + bin/xemu wrapper
+  # xbased verified via the install_xbased AppDir + bin/xbased wrapper
+  # ymir verified via the install_ymir release + bin/ymir wrapper
 
 # Dolphin controller config files to copy.
 dg_dolphin_configs:

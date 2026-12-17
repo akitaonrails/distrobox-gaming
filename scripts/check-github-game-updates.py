@@ -46,6 +46,11 @@ GONE_REPOS = {
     # upstream deleted/renamed; the installed pinned copy is kept as-is
     "gaming-rygt-gt-sport": "mlgprorektm8/RyGT is gone (HTTP 404); installed release kept",
     "gaming-doa2u-re": "Moonalesca/doa2u-re is gone (HTTP 404); installed release kept",
+    "gaming-fukami-rrv": "danisandoval/fukami is gone (HTTP 404); installed release kept",
+}
+REQUIRED_ASSET_PATTERNS = {
+    # native Linux role where upstream occasionally publishes Windows-only point releases
+    "gaming-mph-recomp": r"linux",
 }
 
 # Values remain in group_vars; this only tells the sweep which pin to compare.
@@ -83,6 +88,7 @@ PIN_VARS = {
     "gaming-mickey-donald": ("mickey_donald.yml", "dg_mdc_version"),
     "gaming-mph-recomp": ("mph_recomp.yml", "dg_mph_version"),
     "gaming-nebula-galaxy": ("nebula.yml", "dg_nebula_version"),
+    "gaming-smg2-starship": ("smg2_starship.yml", "dg_smg2_release_tag"),
     "gaming-opencmr2": ("opencmr2.yml", "dg_opencmr2_version"),
     "gaming-opensc2k": ("opensc2k.yml", "dg_opensc2k_version"),
     "gaming-outrunners": ("outrunners.yml", "dg_or_version"),
@@ -265,6 +271,12 @@ def latest_release(repo, stem, pin, token):
     # A stable installation should not silently switch to an alpha/RC build.
     if pin and stem not in PRERELEASE_CHANNELS and not re.search(r"(?:alpha|beta|rc[.-]?\d|pre(?:view|release))", pin, re.I):
         matching = [r for r in matching if not r.get("prerelease")]
+    asset_pattern = REQUIRED_ASSET_PATTERNS.get(stem)
+    if asset_pattern:
+        matching = [
+            r for r in matching
+            if any(re.search(asset_pattern, a.get("name", ""), re.I) for a in r.get("assets", []))
+        ]
     return max(matching, key=lambda r: r.get("published_at") or "", default=None)
 
 

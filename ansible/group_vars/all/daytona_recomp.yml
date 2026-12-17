@@ -5,11 +5,11 @@
 # See docs/daytona-recomp.md.
 
 dg_daytona_recomp_repo: springah/daytona_recomp
-dg_daytona_recomp_version: v1.1.10
-dg_daytona_recomp_asset_name: "Daytona-USA-Deck-{{ dg_daytona_recomp_version }}.tar.gz"
+dg_daytona_recomp_version: v1.2.7
+dg_daytona_recomp_asset_name: "Daytona-USA-Deck-{{ dg_daytona_recomp_version }}-x86_64.AppImage"
 dg_daytona_recomp_asset_url: >-
   https://github.com/{{ dg_daytona_recomp_repo }}/releases/download/{{ dg_daytona_recomp_version }}/{{ dg_daytona_recomp_asset_name }}
-dg_daytona_recomp_asset_sha256: a84c96e353b04bd25c7e4799b96bce18874bd0b40eab9392dedb7d77afcada56
+dg_daytona_recomp_asset_sha256: 203cf46aca5353d7a8dba4cfd0746e56075cb1b2580339b4a100d8c7f389dfd7
 dg_daytona_recomp_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_daytona_recomp_asset_name }}"
 
 # Owned Xbox 360 XBLA LIVE/STFS package (Title ID 58410B1D, read-only).
@@ -30,8 +30,8 @@ dg_daytona_recomp_launcher: "{{ dg_box_home }}/bin/daytona-recomp"
 # Maxed-out 4K baseline for RTX 5090 (seeded once with force: false so F4
 # overlay "Save to config" edits survive reruns):
 # - game_resolution stays 1280x720 per upstream guidance; internal_resolution_scale=3
-#   renders natively at 3840x2160 (1:1 on the 4K panel) with 16x AF and VSync.
-# - Guest tick is fixed at 60 Hz (refresh_rate is ignored by upstream on purpose).
+#   renders natively at 3840x2160 on Vulkan (1:1 on the 4K panel) with VSync.
+# - Simulation tick stays 60 Hz; refresh_rate supports 60..480 or "display" interpolation.
 dg_daytona_recomp_resolution: "3840x2160"
 dg_daytona_recomp_game_resolution: "1280x720"
 dg_daytona_recomp_fullscreen: "true"

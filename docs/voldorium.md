@@ -11,15 +11,16 @@ cd ansible && ansible-playbook install-voldorium.yml
 
 | | |
 |---|---|
-| Release | `v1.1.3` — `Voldorium-1.1.3-linux.tar.gz` (486 KB, SHA256-pinned; the asset name has no `v` while the tag does) |
+| Release | `v1.2.5` — `Voldorium-1.2.5-linux.tar.gz` (SHA256-pinned; the asset name has no `v` while the tag does) |
 | Disc | `ROMS_FINAL/dreamcast/Soulcalibur (USA).chd` (redump), converted once with `chdman` to `.gdi` + tracks |
 | Install | `Games/voldorium/` — program, `builder/` (toolchain + work), `disc/`, `sc_game.so`, `voldorium.ini`, `vmu_a1.bin` |
 | Launcher | `bin/voldorium`; entry **SoulCalibur (Voldorium)** |
 
 ## Install path
 
-1. Stage the pinned tarball in `ROMS_FINAL/PC/ports/voldorium/v1.1.3/` and
-   unpack it flat into `Games/voldorium/`.
+1. Stage the pinned tarball in `ROMS_FINAL/PC/ports/voldorium/v1.2.5/` and
+   unpack it flat into `Games/voldorium/` (gated on `.dg-installed-ref` so
+   upgrades re-extract and rebuild `sc_game.so` automatically).
 2. Convert the library CHD to GDI with `chdman extractcd … --splitbin` (the port
    reads `.gdi` + track files, not a CHD).
 3. Verify the dump identity in `IP.BIN` (`SEGA SEGAKATANA`, product `T1401N`,

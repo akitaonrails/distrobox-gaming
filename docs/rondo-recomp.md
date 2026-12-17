@@ -12,7 +12,7 @@ cd ansible && ansible-playbook install-rondo-recomp.yml   # or site.yml --tags r
 
 | | |
 |---|---|
-| Release | `v1.2` — `RondoRecomp-1.2-x86_64.AppImage` (83.9 MB, SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
+| Release | `v1.6` — `RondoRecomp-1.6-x86_64.AppImage` (SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
 | Build/home | `tools/rondo-recomp/install` (`RONDO_HOME`) — `game/en`, `game/ja`, `build/`, `rondo` |
 | Portable profile | `tools/rondo-recomp/user` — `settings.ini`, BRAM saves and save states |
 | Discs | `ROMS_FINAL/tg16_cd/Akumajou Dracula X - Chi no Rondo (Japan).chd` and `Castlevania - Rondo of Blood (Japan) (Translated).chd` (both SHA256-pinned) |
@@ -55,7 +55,7 @@ display's resolution.
   `DB4D9415EC501573`) and English translation, installed as `game/ja` and
   `game/en`.
 - Recompilation and `zig cc` build completed: `install/rondo` plus
-  `build/version.txt` (`1.2`).
+  `build/version.txt` (`1.6`).
 - Bounded launch: fullscreen at **3840×2160**, the in-game video menu renders
   at 4K, and the window title reports the disc fingerprint. Gameplay, rewind,
   save states, RetroAchievements and controller input were not exercised.

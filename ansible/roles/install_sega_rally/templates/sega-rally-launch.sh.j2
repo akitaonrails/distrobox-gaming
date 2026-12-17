@@ -1,5 +1,9 @@
 #!/usr/bin/env sh
 set -eu
+if [ ! -e /.dockerenv ]; then
+  cd '{{ dg_box_home }}'
+  exec distrobox-enter -n {{ dg_box_name }} -- sh "$0" "$@"
+fi
 
 # Sega Rally Championship (1995, Wanszai decomp port) launcher. Runs
 # srally_pc.exe under Wine with the shared pad policy and a Select+Start
@@ -68,7 +72,7 @@ status() {
   [ -f "{{ dg_sega_rally_archive }}" ] && sha256sum "{{ dg_sega_rally_archive }}" || printf 'archive missing\n'
   [ -f "$work_dir/$exe" ] && printf 'exe present: %s\n' "$work_dir/$exe" || printf 'exe MISSING: %s\n' "$work_dir/$exe"
   [ -f "$rom_source" ] && printf 'MAME ROM source present: %s\n' "$rom_source" || printf 'MAME ROM source MISSING: %s\n' "$rom_source"
-  [ -L "$work_dir/roms/$required_rom" ] && [ -e "$work_dir/roms/$required_rom" ] && printf 'ROM linked into wrapper: %s -> %s\n' "$work_dir/roms/$required_rom" "$(readlink "$work_dir/roms/$required_rom")" || printf 'ROM link MISSING/broken\n'
+  [ -L "$work_dir/$required_rom" ] && [ -e "$work_dir/$required_rom" ] && printf 'ROM linked into wrapper: %s -> %s\n' "$work_dir/$required_rom" "$(readlink "$work_dir/$required_rom")" || printf 'ROM link MISSING/broken\n'
   [ -f "$prefix/system.reg" ] && printf 'prefix ready: %s\n' "$prefix" || printf 'prefix MISSING\n'
   ls /dev/input/js* 2>/dev/null || printf '%s\n' 'no /dev/input/js controller visible (wake the pad before launching)'
 }

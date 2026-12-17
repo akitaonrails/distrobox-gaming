@@ -1,0 +1,84 @@
+---
+# xbased — original Xbox HLE + Vulkan emulator (replaces xemu).
+# Upstream: https://github.com/crazyriddler/xbased/releases
+#
+# Shipped as an upstream Linux x86_64 AppImage pinned by version + SHA256 and
+# staged in ROMS_FINAL/PC/releases/. Unpacked once at install time via
+# `--appimage-extract` into tools/xbased/releases/<version>/appdir (`current`
+# symlinked to the active release):
+#   1. The restricted `gaming` container has no FUSE / CAP_SYS_ADMIN.
+#   2. xbased respawns a child process whenever it launches a title from its
+#      dashboard, loads a savestate, handles an Xbox XLaunchNewImage reboot, or
+#      returns to the dashboard (`win_main.c` checks `APPIMAGE` then
+#      `/proc/self/exe`), so unpacking once avoids `/tmp/appimage_extracted_*`
+#      churn on every game transition.
+#
+# Bump procedure (`scripts/check-emulator-updates.sh`):
+#   1. Read the upstream release notes for new settings, patches or fixes.
+#   2. Update `dg_xbased_version` and `dg_xbased_asset_sha256` (from upstream
+#      `SHA256SUMS.txt` or GitHub asset digest).
+#   3. Run: `cd ansible && ansible-playbook install-xbased.yml` (twice to
+#      confirm `changed=0` idempotence).
+
+dg_xbased_repo: "crazyriddler/xbased"
+dg_xbased_version: "1.3.7"
+dg_xbased_release_tag: "v{{ dg_xbased_version }}"
+dg_xbased_asset_name: "xbased-{{ dg_xbased_version }}-x86_64.AppImage"
+dg_xbased_asset_url: "https://github.com/{{ dg_xbased_repo }}/releases/download/{{ dg_xbased_release_tag }}/{{ dg_xbased_asset_name }}"
+dg_xbased_asset_sha256: "6d8ab942b5c3f90365c6ddad97b53bdcff5f16f73b51d1b22bcb44d1c30b754a"
+dg_xbased_asset_staging: "{{ dg_roms_final_root }}/PC/releases/{{ dg_xbased_asset_name }}"
+
+dg_xbased_install_dir: "{{ dg_box_home }}/tools/xbased"
+dg_xbased_release_dir: "{{ dg_xbased_install_dir }}/releases/{{ dg_xbased_version }}"
+dg_xbased_app_dir: "{{ dg_xbased_release_dir }}/appdir"
+dg_xbased_current: "{{ dg_xbased_install_dir }}/current"
+dg_xbased_bin: "{{ dg_xbased_current }}/appdir/usr/bin/xbased"
+dg_xbased_launch: "{{ dg_box_home }}/bin/xbased"
+
+dg_xbased_data_dir: "{{ dg_box_home }}/.local/share/xbased"
+dg_xbased_config: "{{ dg_xbased_data_dir }}/xbased.ini"
+dg_xbased_host_icon: "{{ ansible_facts.env.HOME }}/.local/share/icons/hicolor/256x256/apps/xbased.png"
+
+# RTX 5090 + 4K 240 Hz (DP-1) baseline seeded once into xbased.ini.
+# Keys verified against crazyriddler/xbased v1.3.7 native/app/ui/{dash_settings,console_cfg}.c:
+#   - scale=6      : 6x internal NV2A render (3840x2880 from 640x480 — exact 4K width)
+#   - aspect=auto  : honors native 16:9 EEPROM titles and built-in widescreen patches
+#   - aniso=16     : 16x anisotropic texture filtering
+#   - fxaa=1       : post-process FXAA over the 6x render
+#   - upscale=fsr  : AMD FidelityFX Super Resolution 1.0 EASU+RCAS presentation pass
+#   - smooth2d=1   : smooth 2D HUD / sprite filtering at high internal scale
+#   - vsync=1      : VSync On (1 = On, 2 = Adaptive, 0 = Off)
+#   - avpack=hdtv  : HDTV component cable so titles unlock 480p / 720p / 16:9
+#   - video=0xb0000: console EEPROM flags = Widescreen (0x10000) | 480p (0x80000) |
+#                    720p (0x20000); 1080i (0x40000) deliberately left off so games
+#                    do not pick interlaced modes that halve 64 MiB texture headroom
+#   - shaders=hybrid: interpreter draws immediately while exact Vulkan pipeline compiles
+dg_xbased_fullscreen: true
+dg_xbased_scale: 6
+dg_xbased_aspect: "auto"
+dg_xbased_aniso: 16
+dg_xbased_fxaa: true
+dg_xbased_upscale: "fsr"
+dg_xbased_smooth2d: true
+dg_xbased_vsync: 1
+dg_xbased_avpack: "hdtv"
+dg_xbased_video_flags: "0xb0000"
+dg_xbased_pal60: true
+dg_xbased_shaders: "hybrid"
+dg_xbased_prebuild: true
+dg_xbased_hrtf: true
+dg_xbased_pad_face: "xbox"
+
+dg_xbased_game_dirs:
+  - "{{ dg_rom_heavy_root }}/xbox"
+  - "{{ dg_roms_final_root }}/xbox"
+
+# Retired xemu runtime artifacts removed via revert_guard. User save/config data
+# in ~/.local/share/xemu and ~/.config/xemu is deliberately preserved so xbased's
+# built-in Memory -> Y ("Bring in saves from xemu") importer can read xemu.toml,
+# extract E:\UDATA + E:\TDATA from xbox_hdd.qcow2, and re-sign saves automatically.
+dg_xbased_retired_xemu_paths:
+  - "{{ dg_box_home }}/tools/xemu-appimage"
+  - "{{ dg_box_home }}/bin/xemu"
+  - "{{ dg_desktop_render_dir }}/gaming-xemu.desktop"
+  - "{{ dg_host_applications_dir }}/gaming-xemu.desktop"

@@ -137,6 +137,7 @@
     state: absent
   loop:
     - gaming-sm64plus.desktop
+    - gaming-xemu.desktop
     - Steam-Clean.desktop
 
 - name: Remove obsolete host desktop entries
@@ -145,6 +146,7 @@
     state: absent
   loop:
     - gaming-sm64plus.desktop
+    - gaming-xemu.desktop
     - Steam-Clean.desktop
 
 - name: Check if desktop-file-validate is available

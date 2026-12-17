@@ -16,16 +16,17 @@ cd ansible && ansible-playbook install-rea-colin-mcrae-4.yml
 
 | | |
 |---|---|
-| Release | `v0.6.3`, `CMR4Launcher-v0.6.3-x86_64.AppImage` (SHA256 pinned; archived in `ROMS_FINAL/PC/releases/`) |
+| Release | `v0.6.6`, `CMR4Launcher-v0.6.6-x86_64.AppImage` (SHA256 pinned; archived in `ROMS_FINAL/PC/releases/`) |
 | Owned source | `ROMS_FINAL/PC/games/Colin-McRae-Rally-04` (`cmr4.exe` sha256 `7dca9f4c…`, the **original un-patched** build) |
 | AppImage | `tools/rea-colin-mcrae-4/` |
 | Prefix + private runtime | `~/.local/share/cmr4-launcher/` (launcher's own default; `CMR4_PREFIX` can override) |
 | Launcher | `bin/rea-colin-mcrae-4` → AppImage (`cmr4-play`): settings window, then play |
 | Entry | Walker **Colin McRae Rally 04 (REA)** |
 
-v0.6.2–v0.6.3 add support for the Czech retail DVD `cmr4.exe` (`9da6d7dc…`) and
-upgrade bundled Wine/Proton DXVK (`x32/d3d11.dll` and `dxgi.dll`) from `v3.1.1`
-to `v3.2`. Earlier v0.4.2+ builds import `rea_close_hook.dll` directly on the
+v0.6.2–v0.6.6 add support for the Czech retail DVD `cmr4.exe` (`9da6d7dc…`) plus a
+12-byte instruction-signature widescreen fallback, upgrade `rea-launcher-sdk` to
+`v0.15.0` (shared `wheel.ini` + zero-init pedal detection), and upgrade bundled
+Wine/Proton DXVK (`x32/d3d11.dll` and `dxgi.dll`) to `v3.2.1`. Earlier v0.4.2+ builds import `rea_close_hook.dll` directly on the
 private `cmr4.exe` instead of injecting into a live process.
 
 ## What the launcher handles

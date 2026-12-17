@@ -11,7 +11,7 @@ Heihachi from PS2). Opt-in role `install_soulcalibur2`
 
 - **Role:** `install_soulcalibur2` — `ansible-playbook install-soulcalibur2.yml`
   (or `site.yml --tags soulcalibur2`).
-- **Upstream:** prebuilt `Soulcalibur2Recomp-linux-x86_64.tar.gz`, pinned by
+- **Upstream:** prebuilt `Soulcalibur2Recomp-linux-x86_64.tar.gz` (`v1.3.0`), pinned by
   version + sha256. No build step.
 - **Needs:** the user's own **USA (or EU) retail** Soulcalibur II Xbox disc image.
 
@@ -51,8 +51,9 @@ matchmaking and remapping — run it directly if you want those.
 
 `settings.ini` (`[features]`) is seeded with `resolution=6` (**8x**, a
 5120×3840 / 6827×3840-widescreen render target supersampled far above the 4K
-panel — the RTX's quality ceiling for this Xbox-era fighter) and `widescreen=1`
-(the game's own 16:9). The game boots fullscreen; the launcher focuses `DP-1`
+panel — the RTX's quality ceiling for this Xbox-era fighter), `widescreen=1`
+(the game's own 16:9), `anisotropy=4` (**16×** anisotropic filtering, added in
+`v1.3.0`), and `anti_aliasing=3` (**8× MSAA**, added in `v1.3.0`). The game boots fullscreen; the launcher focuses `DP-1`
 first. Verified: Arcade at **4K / 60 FPS**, widescreen, native Wayland on DP-1.
 
 **`SDL_VIDEODRIVER=wayland`** is set by the launcher (the UltraTears lesson — see

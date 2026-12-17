@@ -14,4 +14,5 @@ APPIMAGE="${DG_DUSK_APPIMAGE:-${HOME}/tools/dusk/Dusk.AppImage}"
   exit 3
 }
 
+export APPIMAGE_EXTRACT_AND_RUN="${APPIMAGE_EXTRACT_AND_RUN:-1}"
 exec "$APPIMAGE" "$@"

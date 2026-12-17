@@ -100,23 +100,6 @@
     label: "{{ item.item }}"
   when: not item.stat.exists
 
-- name: Stat xemu BIOS/HDD source files
-  ansible.builtin.stat:
-    path: "{{ item }}"
-  loop:
-    - "{{ dg_xemu_bootrom_source }}"
-    - "{{ dg_xemu_flashrom_source }}"
-    - "{{ dg_xemu_hdd_source }}"
-  register: _xemu_sources
-
-- name: Warn about missing xemu BIOS files
-  ansible.builtin.debug:
-    msg: "WARNING: xemu BIOS/HDD file missing: {{ item.item }}"
-  loop: "{{ _xemu_sources.results }}"
-  loop_control:
-    label: "{{ item.item }}"
-  when: not item.stat.exists
-
 - name: Assert host UID matches expected value
   ansible.builtin.assert:
     that: ansible_facts.user_uid == dg_host_uid | int

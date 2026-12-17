@@ -59,7 +59,7 @@ workspace rule doesn't catch it. A per-class fullscreen rule covers
 that case:
 
 ```ini
-windowrule = fullscreen on, match:class (?i).*(melonds|dolphin|duckstation|pcsx2|ppsspp|rpcs3|xemu|eden|cemu|azahar|retroarch|flycast|shadps4|supermodel|vita3k).*
+windowrule = fullscreen on, match:class (?i).*(melonds|dolphin|duckstation|pcsx2|ppsspp|rpcs3|xbased|ymir|eden|cemu|azahar|retroarch|flycast|shadps4|supermodel|vita3k).*
 windowrule = fullscreen on, match:class (?i).*gamescope.*
 ```
 

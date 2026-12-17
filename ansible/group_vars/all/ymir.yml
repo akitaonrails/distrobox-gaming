@@ -1,0 +1,89 @@
+---
+# Ymir — Sega Saturn emulator (replaces RetroArch Beetle Saturn).
+# Upstream: https://github.com/ymir-emu/Ymir/releases
+#
+# Shipped as an upstream Linux x86_64 AVX2 tarball (`ymir-sdl3` +
+# `gamecontrollerdb.txt`, statically linking SDL3 and dynamically loading
+# Vulkan) pinned by version + SHA256 and staged in ROMS_FINAL/PC/releases/.
+# Unpacked into tools/ymir/releases/<version> (`current` symlinked to the
+# active release).
+#
+# Bump procedure (`scripts/check-emulator-updates.sh`):
+#   1. Read the upstream release notes for new settings, enhancements or fixes.
+#   2. Update `dg_ymir_version` and `dg_ymir_asset_sha256` (from GitHub asset
+#      digest).
+#   3. Run: `cd ansible && ansible-playbook install-ymir.yml` (twice to confirm
+#      `changed=0` idempotence).
+
+dg_ymir_repo: "ymir-emu/Ymir"
+dg_ymir_version: "0.4.3"
+dg_ymir_release_tag: "v{{ dg_ymir_version }}"
+dg_ymir_asset_name: "ymir-linux-x86_64-AVX2-v{{ dg_ymir_version }}.tar.xz"
+dg_ymir_asset_url: "https://github.com/{{ dg_ymir_repo }}/releases/download/{{ dg_ymir_release_tag }}/{{ dg_ymir_asset_name }}"
+dg_ymir_asset_sha256: "088573455b07a39b0526e1860e04d3488077798978ca8005d0f04eb7c78e9ef5"
+dg_ymir_asset_staging: "{{ dg_roms_final_root }}/PC/releases/{{ dg_ymir_asset_name }}"
+
+dg_ymir_install_dir: "{{ dg_box_home }}/tools/ymir"
+dg_ymir_release_dir: "{{ dg_ymir_install_dir }}/releases/{{ dg_ymir_version }}"
+dg_ymir_current: "{{ dg_ymir_install_dir }}/current"
+dg_ymir_bin: "{{ dg_ymir_current }}/ymir-sdl3"
+dg_ymir_launch: "{{ dg_box_home }}/bin/ymir"
+
+dg_ymir_profile_dir: "{{ dg_box_home }}/.local/share/ymir"
+dg_ymir_config: "{{ dg_ymir_profile_dir }}/Ymir.toml"
+dg_ymir_host_icon: "{{ ansible_facts.env.HOME }}/.local/share/icons/hicolor/256x256/apps/ymir.png"
+
+# Owned Sega Saturn IPL BIOS images and game ROM cartridges under dg_bios_root,
+# linked read-only into Ymir's profile (`roms/ipl/` and `roms/cart/`).
+dg_ymir_ipl_bios_files:
+  - mpr-17933.bin
+  - sega_101.bin
+  - saturn_bios.bin
+
+dg_ymir_rom_cart_files:
+  - mpr-18811-mx.ic1
+  - mpr-19367-mx.ic1
+
+# RTX 5090 + 4K 240 Hz (DP-1) + 8BitDo Ultimate 2 baseline seeded once into
+# Ymir.toml (ConfigVersion = 5, verified against ymir-emu/Ymir v0.4.3
+# apps/ymir-sdl3/src/app/settings.cpp):
+#   - GraphicsBackend = "Vulkan"  : native Vulkan presentation on RTX 5090
+#   - FullScreen / Borderless     : 3840x2160 HiDPI Wayland/X11 presentation
+#   - ForceAspectRatio = 4:3      : authentic 4:3 Saturn aspect scaled to 2160p
+#   - Deinterlace = true          : weave/deinterlace 480i high-res Saturn modes
+#                                   (Virtua Fighter 2, Fighting Vipers, DOA)
+#   - TransparentMeshes = true    : smooth alpha blending for Saturn VDP1
+#                                   checkerboard mesh stipples
+#   - ThreadedVDP1/VDP2/SCSP      : multi-threaded VDP1, VDP2, deinterlacer,
+#                                   and SCSP audio DSP
+#   - InternalBackupRAMPerGame    : dedicated 32 KiB internal backup RAM image
+#                                   per game under backup/games/ so saves never
+#                                   exhaust the 511-block Saturn internal NVRAM
+#   - AutoLoadGameCarts = true    : automatically inserts 1MB/4MB DRAM expansion
+#                                   carts, KOF '95 / Ultraman ROM carts, or
+#                                   per-game 32 Mbit external Backup RAM carts
+dg_ymir_graphics_backend: "Vulkan"
+dg_ymir_fullscreen: true
+dg_ymir_borderless_fullscreen: true
+dg_ymir_force_aspect_ratio: true
+dg_ymir_forced_aspect: "4:3"
+dg_ymir_force_integer_scaling: false
+dg_ymir_deinterlace: true
+dg_ymir_transparent_meshes: true
+dg_ymir_threaded_vdp1: true
+dg_ymir_threaded_vdp2: true
+dg_ymir_threaded_deinterlacer: true
+dg_ymir_threaded_scsp: true
+dg_ymir_reduce_latency: true
+dg_ymir_sync_fullscreen: true
+dg_ymir_rewind_buffer: true
+dg_ymir_screenshot_scale: 4
+dg_ymir_internal_bup_per_game: true
+dg_ymir_autoload_game_carts: true
+dg_ymir_cd_read_speed: 2
+
+# Retired RetroArch Beetle Saturn core binary removed via revert_guard. Existing
+# RetroArch Beetle Saturn saves in ~/.config/retroarch/saves/Beetle Saturn are
+# deliberately preserved.
+dg_ymir_retired_saturn_paths:
+  - "{{ dg_box_home }}/.config/retroarch/cores/mednafen_saturn_libretro.so"

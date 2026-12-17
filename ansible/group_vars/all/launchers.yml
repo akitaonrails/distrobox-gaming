@@ -55,16 +55,19 @@ dg_emulator_launchers:
     comment: "PlayStation 3 emulator"
     wm_class: rpcs3
 
-  - name: gaming-xemu
-    display_name: "xemu (on {{ dg_box_name }})"
-    # Wrapper at $HOME/bin/xemu — re-asserts surface_scale in
-    # xemu.toml before handing off to /opt/xemu/bin/xemu, because
-    # xemu's View → Int. Resolution Scale doesn't persist across
-    # sessions on this stack. See seed_configs/templates/xemu-launch.sh.j2.
-    exec: "{{ dg_box_home }}/bin/xemu"
-    icon: xemu
-    comment: "Xbox emulator"
-    wm_class: xemu
+  - name: gaming-xbased
+    display_name: "xbased (on {{ dg_box_name }})"
+    exec: "{{ dg_xbased_launch }}"
+    icon: xbased
+    comment: "Original Xbox emulator"
+    wm_class: xbased
+
+  - name: gaming-ymir
+    display_name: "Ymir (on {{ dg_box_name }})"
+    exec: "{{ dg_ymir_launch }}"
+    icon: ymir
+    comment: "Sega Saturn emulator"
+    wm_class: ymir
 
   - name: gaming-eden
     display_name: "Eden (on {{ dg_box_name }})"

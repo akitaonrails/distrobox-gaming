@@ -183,7 +183,7 @@
       {
         "MenuFullHd": true,
         "ScreenRealRes": 3,
-        "MenuLang": 1,
+        "MenuLang": 2,
         "CreditsLock": {{ (dg_gt6_recomp_money_cheat | bool) | to_json }},
         "CreditsLockValue": {{ dg_gt6_recomp_credits_lock_value }}
       }

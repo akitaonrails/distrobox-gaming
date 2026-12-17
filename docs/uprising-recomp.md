@@ -1,7 +1,7 @@
 # Kid Icarus: Uprising Recompiled
 
 [Angle-Brackets/UprisingRecompiled](https://github.com/Angle-Brackets/UprisingRecompiled)
-(`v0.3.2`) is a native `x86_64` static/AOT recompilation and Vulkan 1.3 port of
+(`v0.4.1`) is a native `x86_64` static/AOT recompilation and Vulkan 1.3 port of
 the Nintendo 3DS game *Kid Icarus: Uprising* (USA 1.0, Title ID
 `0004000000030100`). It runs natively on the host with `--data` pointed at
 `tools/uprising-recomp/data` so saves, settings, mods, and caches stay inside

@@ -1,0 +1,102 @@
+---
+# Ymir as a repo-managed, SHA256-pinned upstream Linux x86_64 AVX2 release
+# unpacked into tools/ymir/releases/<version> (`current` symlink), replacing
+# RetroArch's Beetle Saturn (`mednafen_saturn_libretro.so`).
+# See group_vars/all/ymir.yml and docs/ymir.md.
+
+- name: Ensure Ymir staging, install, bin, and host icon directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ dg_ymir_asset_staging | dirname }}"
+    - "{{ dg_ymir_install_dir }}/releases"
+    - "{{ dg_ymir_release_dir }}"
+    - "{{ dg_box_home }}/bin"
+    - "{{ dg_ymir_host_icon | dirname }}"
+
+- name: Download or verify the pinned Ymir release tarball in PC/releases
+  ansible.builtin.get_url:
+    url: "{{ dg_ymir_asset_url }}"
+    dest: "{{ dg_ymir_asset_staging }}"
+    checksum: "sha256:{{ dg_ymir_asset_sha256 }}"
+    mode: "0644"
+
+- name: Unpack the verified Ymir release into its versioned directory
+  ansible.builtin.unarchive:
+    src: "{{ dg_ymir_asset_staging }}"
+    dest: "{{ dg_ymir_release_dir }}"
+    remote_src: true
+    creates: "{{ dg_ymir_release_dir }}/ymir-sdl3"
+
+- name: Ensure unpacked ymir-sdl3 binary is executable
+  ansible.builtin.file:
+    path: "{{ dg_ymir_release_dir }}/ymir-sdl3"
+    mode: "0755"
+
+- name: Point tools/ymir/current at the active release
+  ansible.builtin.file:
+    src: "releases/{{ dg_ymir_version }}"
+    dest: "{{ dg_ymir_current }}"
+    state: link
+    force: true
+
+- name: Find installed Ymir release directories
+  ansible.builtin.find:
+    paths: "{{ dg_ymir_install_dir }}/releases"
+    file_type: directory
+    recurse: false
+  register: _ymir_releases
+
+- name: Prune superseded Ymir release directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _ymir_releases.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: (item.path | basename) != dg_ymir_version
+
+- name: Find superseded Ymir tarballs in PC/releases
+  ansible.builtin.find:
+    paths: "{{ dg_ymir_asset_staging | dirname }}"
+    patterns:
+      - "ymir-linux-*.tar.xz"
+    file_type: file
+    recurse: false
+  register: _ymir_staged_archives
+
+- name: Remove superseded Ymir tarballs from PC/releases
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _ymir_staged_archives.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: (item.path | basename) != dg_ymir_asset_name
+
+- name: Install host hicolor icon for gaming-ymir.desktop
+  ansible.builtin.copy:
+    src: ymir.png
+    dest: "{{ dg_ymir_host_icon }}"
+    mode: "0644"
+
+- name: Retire RetroArch Beetle Saturn core while keeping registered RetroArch saves
+  ansible.builtin.include_role:
+    name: revert_guard
+  vars:
+    revert_paths: "{{ dg_ymir_retired_saturn_paths }}"
+
+- name: Seed Ymir configuration, BIOS/cartridge links, and bin/ymir launcher
+  ansible.builtin.include_role:
+    name: seed_configs
+    tasks_from: ymir.yml
+
+- name: Report Ymir install
+  ansible.builtin.debug:
+    msg: >-
+      Ymir {{ dg_ymir_version }} installed at {{ dg_ymir_release_dir }}
+      (launcher {{ dg_ymir_launch }}). Profile/config/saves in
+      {{ dg_ymir_profile_dir }}; existing RetroArch Beetle Saturn saves remain
+      intact in {{ dg_box_home }}/.config/retroarch/saves.

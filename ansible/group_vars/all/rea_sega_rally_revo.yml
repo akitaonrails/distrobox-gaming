@@ -14,10 +14,10 @@
 # install. See docs/rea-sega-rally-revo.md.
 
 dg_srr_repo: akitaonrails/rea-sega-rally-revo
-dg_srr_version: v0.6.4
+dg_srr_version: v0.8.0
 dg_srr_asset_name: "SRRLauncher-{{ dg_srr_version }}-x86_64.AppImage"
 dg_srr_asset_url: "https://github.com/{{ dg_srr_repo }}/releases/download/{{ dg_srr_version }}/{{ dg_srr_asset_name }}"
-dg_srr_asset_sha256: 04b1c7210cf859ea642aa6032a29f5525685dfd05b264d1059026ee738f9c011
+dg_srr_asset_sha256: be215cef5690f6daa4305339709856b2c94e7e9e31cf624e4edec3b85529b150
 
 # The owned source is the pristine EN-FR-DE-ES-IT-PL "Full-Rip" folder already
 # on the NAS — the pc-racing slug used install_mode: copy and only ever READ it,

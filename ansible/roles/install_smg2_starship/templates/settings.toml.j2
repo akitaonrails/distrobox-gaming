@@ -1,0 +1,66 @@
+version = 4
+
+[game]
+extracted_dir = "{{ dg_smg2_extracted_dir }}"
+
+[display]
+window_mode = "{{ dg_smg2_window_mode }}"
+width = {{ dg_smg2_width }}
+height = {{ dg_smg2_height }}
+refresh_rate = 0
+monitor = 0
+aspect_ratio = "{{ dg_smg2_aspect_ratio }}"
+hud = "centered_16_9"
+hdr = false
+color_depth = "{{ dg_smg2_color_depth }}"
+
+[graphics]
+framerate_cap = "{{ dg_smg2_framerate_cap }}"
+framerate_custom = 240
+vsync = "{{ dg_smg2_vsync }}"
+internal_resolution = "{{ dg_smg2_internal_resolution }}"
+internal_scale = 1.0
+msaa = {{ dg_smg2_msaa }}
+sharpening = 0
+console_line_blend = false
+reflex = "{{ dg_smg2_reflex }}"
+upscaler = "off"
+upscale_quality = "quality"
+frame_generation = "off"
+anisotropy = {{ dg_smg2_anisotropy }}
+texture_filter = "game"
+hd_textures = true
+texture_pack = false
+dump_textures = false
+frame_interpolation = true
+performance_overlay = "off"
+path_tracing = false
+path_tracing_bounces = 2
+ray_reconstruction = true
+
+[audio]
+master_volume = 1.0
+music_volume = 0.8
+effects_volume = 1.0
+speakers = "stereo"
+
+[input]
+pointer_source = "auto"
+prompts = "{{ dg_smg2_prompts }}"
+pointer_sensitivity = 1.0
+stick_deadzone = 0.12
+pointer_deadzone = 0.12
+trigger_threshold = 0.35
+invert_pointer = false
+motion_pointer = true
+motion_speed = 1.0
+touchpad_pointer = true
+motion_shake = true
+motion_tilt = true
+rumble = true
+rumble_strength = 1.0
+
+[updates]
+check_at_start = false
+install_by_itself = false
+follow = "releases"

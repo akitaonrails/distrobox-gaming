@@ -125,7 +125,7 @@ launcher that executes an AppImage *inside* the box must either export
 predates that flag, unpack once with `--appimage-extract` and exec the
 `AppRun` — the Lichii role does the latter. Launchers that run on the **host**
 keep the plain exec (the host has FUSE). Verify with a bounded CLI probe such
-as `--version` (`xemu`, `shadps4`, `eden`, `rpcs3`) rather than launching a game.
+as `--version` (`xbased`, `shadps4`, `eden`, `rpcs3`) rather than launching a game.
 
 ## Reuse And Wine Game Patterns
 
