@@ -24,6 +24,7 @@
 - ansible.builtin.include_tasks: media-symlinks.yml
 - ansible.builtin.include_tasks: ps4-gamelist.yml
 - ansible.builtin.include_tasks: arcade-gamelists.yml
+- ansible.builtin.include_tasks: optimize-scan.yml
 
 # es_settings.xml is created and rewritten by ES-DE itself (a flat, rootless
 # list of <bool>/<string> lines), so it isn't templated — we just flip the one
@@ -41,7 +42,19 @@
     regexp: '<bool name="ParseGamelistOnly" value="[^"]*" />'
     line: '<bool name="ParseGamelistOnly" value="{{ dg_esde_parse_gamelist_only | ternary(''true'', ''false'') }}" />'
     backup: true
-  when: _esde_settings.stat.exists
+  when:
+    - _esde_settings.stat.exists
+    - (_esde_running.rc | default(1)) != 0
+
+- name: Set ES-DE hidden-file scanning policy
+  ansible.builtin.lineinfile:
+    path: "{{ dg_esde_settings_file }}"
+    regexp: '<bool name="ShowHiddenFiles" value="[^"]*" />'
+    line: '<bool name="ShowHiddenFiles" value="{{ dg_esde_show_hidden_files | default(false) | ternary(''true'', ''false'') }}" />'
+    backup: true
+  when:
+    - _esde_settings.stat.exists
+    - (_esde_running.rc | default(1)) != 0
 
 - name: Clear any retired xemu AlternativeEmulator override for xbox in ES-DE settings
   ansible.builtin.lineinfile:

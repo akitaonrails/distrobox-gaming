@@ -114,6 +114,9 @@ dg_esde_settings_file: "{{ dg_box_home }}/ES-DE/settings/es_settings.xml"
 # launch). Opt in with `true` and use `esde-rescan` to pick up new ROMs; see
 # docs/esde-fast-startup.md.
 dg_esde_parse_gamelist_only: false
+# Keep ES-DE's hidden-file scanning off (upstream default) so dotfiles and
+# NAS metadata dotfolders are skipped during directory walks.
+dg_esde_show_hidden_files: false
 
 # RetroArch
 dg_retroarch_dir: "{{ dg_box_home }}/.config/retroarch"

@@ -1,0 +1,38 @@
+---
+# Place ES-DE `noload.txt` markers in non-ROM / asset subdirectories so ES-DE
+# does not walk 400k+ extracted recomp / game-asset files over NFS on startup,
+# and prune dead or newly-excluded entries from cached gamelists when ES-DE is
+# not currently running.
+
+- name: Check whether ES-DE is currently running before touching settings or gamelists
+  ansible.builtin.command:
+    argv:
+      - pgrep
+      - -x
+      - es-de
+  register: _esde_running
+  failed_when: false
+  changed_when: false
+
+- name: Ensure ES-DE noload.txt scan exclusions and prune stale gamelist entries
+  ansible.builtin.command:
+    argv: >-
+      {{
+        [
+          'python3',
+          role_path ~ '/files/esde-optimize-scan.py',
+          '--config-json',
+          (_esde_optimize_payload | to_json)
+        ]
+        + ((_esde_running.rc != 0) | ternary(['--prune-gamelists'], []))
+      }}
+  vars:
+    _esde_optimize_payload:
+      gamelists_root: "{{ dg_box_home }}/ES-DE/gamelists"
+      noload_dirs: "{{ dg_esde_noload_dirs | default([]) }}"
+      nonrom_subdirs: "{{ dg_esde_noload_nonrom_subdirs | default([]) }}"
+      unpacked_title_markers: "{{ dg_esde_unpacked_title_markers | default({}) }}"
+      systems: "{{ dg_esde_systems }}"
+  register: _esde_optimize_scan
+  changed_when: >-
+    'noload_created=0 gamelist_entries_pruned=0' not in _esde_optimize_scan.stdout

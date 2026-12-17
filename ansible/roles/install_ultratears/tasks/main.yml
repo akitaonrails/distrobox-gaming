@@ -38,6 +38,13 @@
       register: _ut_dump
       failed_when: not _ut_dump.stat.exists
 
+    - name: Mark the extracted UltraTears dump with noload.txt so ES-DE skips scanning its 306k files
+      ansible.builtin.copy:
+        dest: "{{ dg_ut_dump_dir }}/noload.txt"
+        content: "Managed by distrobox-gaming (install_ultratears): skip ES-DE Switch ROM scan on extracted recomp dump.\n"
+        force: false
+        mode: "0644"
+
     - name: Create UltraTears directories
       ansible.builtin.file:
         path: "{{ item }}"

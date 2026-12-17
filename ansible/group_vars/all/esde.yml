@@ -17,6 +17,37 @@ dg_esde_arcade_clone_systems:
   - model2
   - model3
 
+# ES-DE directory scan pruning (`noload.txt` markers; see
+# configure_esde/tasks/optimize-scan.yml and docs/esde-fast-startup.md).
+# ES-DE skips any subdirectory containing `noload.txt` during startup ROM
+# discovery, keeping `ParseGamelistOnly=false` (auto-discovery of newly added
+# ROMs) fast over NFS without walking 400k+ extracted recomp / game-asset files:
+#   - dg_esde_noload_dirs: standalone extracted recomp dumps stored inside an
+#     ES-DE system folder that are not playable by that system's emulator.
+#   - dg_esde_noload_nonrom_subdirs: top-level scraper art / NAS thumbnail
+#     folders inside each system's ROM directory (art is symlinked into
+#     ES-DE/downloaded_media separately by media-symlinks.yml).
+#   - dg_esde_unpacked_title_markers: systems with unpacked multi-file game
+#     folders whose executable sits at `<system>/<title>/<marker>` (`default.xex`,
+#     `eboot.bin`); every asset subdirectory beside that executable gets
+#     `noload.txt` so ES-DE lists the game without walking 10k-30k asset files
+#     or indexing internal `.lua.bin` / `$SystemUpdate/*.xex` files.
+dg_esde_noload_dirs:
+  - "{{ dg_ut_dump_dir }}"
+
+dg_esde_noload_nonrom_subdirs:
+  - media
+  - images
+  - "@eaDir"
+
+dg_esde_unpacked_title_markers:
+  xbox360:
+    - default.xex
+    - default.XEX
+  ps4:
+    - eboot.bin
+    - EBOOT.BIN
+
 dg_esde_systems:
   - name: switch
     fullname: Nintendo Switch

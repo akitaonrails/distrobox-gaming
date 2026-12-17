@@ -131,6 +131,13 @@
 # ES-DE scraped-media root (media-symlinks task bridges EmuDeck/Skraper
 # art into it; see roles/configure_esde/tasks/media-symlinks.yml).
 # dg_esde_media_dir: "{{ dg_box_home }}/ES-DE/downloaded_media"
+# Extra non-ROM directories inside ES-DE ROM trees to exclude via noload.txt
+# (see group_vars/all/esde.yml and docs/esde-fast-startup.md):
+# dg_esde_noload_dirs:
+#   - "{{ dg_ut_dump_dir }}"
+# Opt into gamelist-cache-only startup (skips filesystem scan completely; run
+# `esde-rescan` after adding new ROMs):
+# dg_esde_parse_gamelist_only: false
 #
 # Steam localconfig.vdf for the lib32-NVIDIA launch-option role.
 # Account-specific — find yours under Steam userdata/<steamid>/config/.

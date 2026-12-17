@@ -1,47 +1,63 @@
-# ES-DE fast startup (gamelist cache only)
+# ES-DE Startup & NAS Scan Optimization
 
-ES-DE rescans every ROM directory on each launch to pick up added or removed
-files. On a large NAS-backed library that scan is the pause you see before the
-menu appears — but it's also what makes freshly-dropped ROMs show up, so it is
-**on by default** here (`dg_esde_parse_gamelist_only: false`).
+ES-DE rescans every configured ROM directory on launch (`ParseGamelistOnly=false`
+by default in `ansible/group_vars/all/main.yml`) so newly dropped ROMs appear
+automatically without manual steps.
 
-Setting `dg_esde_parse_gamelist_only: true` (in `group_vars/all/main.yml` or
-`host_vars/localhost.yml`) opts into fast startup: it flips ES-DE's
-**`ParseGamelistOnly`** setting on, so ES-DE loads the collection only from the
-cached `gamelist.xml` files and skips the filesystem scan — the menu opens
-almost instantly. `configure_esde` writes the one line into
-`ES-DE/settings/es_settings.xml` (a flat, ES-DE-owned file, so it is edited in
-place rather than templated); ES-DE keeps `SaveGamelistsMode=always`, so the
-gamelists stay complete and this is safe once ES-DE has scanned at least once.
+Over an NFSv4-mounted library, recursively walking extracted non-ROM folders can
+turn a few-second startup into a two-minute stall (for example, the 306,916-file
+`UltraTears-TOTK-1.4.3-dump` folder under `switch/`, 59,600+ asset files under
+unpacked Xbox 360 titles, and 37,400+ asset files under unpacked PS4 `CUSA*`
+titles previously added ~123 seconds of NFS `stat()` traffic and indexed
+internal `.lua.bin` / `$SystemUpdate/*.xex` files as fake games).
 
-The trade-off — and why it's off by default: with the scan off, **newly added
-ROMs do not appear** until the gamelists are regenerated (which is easy to
-forget, and looks like "missing games"). Use `esde-rescan` after adding ROMs.
+## 1. Automatic `noload.txt` Directory Pruning (`configure_esde`, default on)
 
-## Rescanning after you add or remove ROMs
+`ansible/roles/configure_esde/tasks/optimize-scan.yml` runs
+`esde-optimize-scan.py` automatically whenever `configure_esde` runs
+(`site.yml --tags esde` or `reset-configs.yml --tags esde`):
 
-Run the helper (inside the box, or via `distrobox enter gaming -- esde-rescan`):
+- **Extracted recomp dumps (`dg_esde_noload_dirs` in `group_vars/all/esde.yml`)**:
+  Places `noload.txt` inside non-emulator recomp dumps stored under an ES-DE ROM
+  tree (such as `{{ dg_ut_dump_dir }}`, also written by `install_ultratears`).
+  ES-DE skips any folder containing `noload.txt` immediately during
+  `SystemData::populateFolder()`.
+- **Unpacked multi-file game directories (`dg_esde_unpacked_title_markers`)**:
+  For `xbox360/<Title>/` folders containing `default.xex` and `ps4/<CUSA>/`
+  folders containing `eboot.bin`, places `noload.txt` in every immediate asset
+  subdirectory (`Media/`, `_post_boot_*/`, `dvdroot_ps4/`, `data/`, `scripts/`,
+  etc.). The top-level `default.xex` / `eboot.bin` stays discoverable and
+  playable while tens of thousands of asset files — and bogus internal
+  `$SystemUpdate/*.xex` or `*.lua.bin` entries — are skipped.
+- **Scraper art & NAS thumbnail folders (`dg_esde_noload_nonrom_subdirs`)**:
+  Places `noload.txt` in `<system>/{media,images,@eaDir}` (and nested
+  `<GameDir>/@eaDir`), while `media-symlinks.yml` continues bridging artwork
+  into `ES-DE/downloaded_media/`.
+- **Hidden-file skipping & orphan gamelist pruning**:
+  When ES-DE is closed, `configure_esde` enforces `ShowHiddenFiles=false`
+  (`dg_esde_show_hidden_files: false`) and prunes missing or newly
+  `noload.txt`-excluded entries from `ES-DE/gamelists/<system>/gamelist.xml`
+  (preserving `<alternativeEmulator>`, play counts, timestamps, favorites, and
+  scraped metadata, with a rolling backup in `ES-DE/gamelists/.backups/`).
 
-```sh
-esde-rescan
-```
+Together, this cuts the live startup scan by ~99% (`~415k -> ~4.3k` entries)
+while keeping `ParseGamelistOnly=false` so newly added ROMs still show up
+automatically.
 
-It launches ES-DE once with the scan re-enabled — the new games are found and
-written into the gamelists — and restores fast startup automatically when you
-quit ES-DE. (Refuses to run if ES-DE is already open; quit it first.)
+## 2. Optional Gamelist-Cache-Only Mode (`dg_esde_parse_gamelist_only: true`)
 
-Equivalent by hand, if you prefer ES-DE's own menu: **Main Menu → Other
-Settings → “Only show ROMs from gamelist.xml files”** — turn it **off**, restart
-ES-DE (it rescans and saves the gamelists), then turn it back **on**.
+If you want ES-DE to skip filesystem scanning completely and load solely from
+cached `gamelist.xml` files:
 
-## Applying / changing the default
+1. Close ES-DE (it rewrites `es_settings.xml` on exit).
+2. Set `dg_esde_parse_gamelist_only: true` in `host_vars/localhost.yml`.
+3. Apply:
+   ```sh
+   cd ansible
+   ansible-playbook reset-configs.yml --tags esde
+   ```
 
-```sh
-cd ansible
-ansible-playbook reset-configs.yml --tags esde       # apply (edit while ES-DE is closed)
-```
-
-Edit while ES-DE is **closed** — ES-DE rewrites `es_settings.xml` on exit and
-would otherwise clobber the change. To opt into fast startup, set
-`dg_esde_parse_gamelist_only: true` in `host_vars/localhost.yml` and re-run the
-same command.
+Trade-off: with `ParseGamelistOnly` enabled, **newly added ROMs will not appear**
+until you run `esde-rescan` inside the `gaming` box (or via
+`distrobox-enter -n gaming -- esde-rescan`), which temporarily enables scanning
+for one session and restores `ParseGamelistOnly=true` when you exit ES-DE.
