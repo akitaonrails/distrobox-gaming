@@ -287,6 +287,12 @@ dg_save_sets:
   # (excludes extracted disc, compiled Rust target/ crates, hd/ texture packs, and texture-dump/).
   - { name: smg2-starship,          src: ["tools/smg2-starship/nand",
                                           "file:.config/sb4-recomp/settings.toml"] }
+  # Super Mario 3D Land (3DNewLand native Linux Vulkan recomp): GameData.bin save, import
+  # backups, save states, and settings.ini (excludes AOT module, Zig kit, 4K textures, logs).
+  - { name: 3dnewland,              src: ["tools/3dnewland/user/native-save",
+                                          "tools/3dnewland/user/nl/save-backups",
+                                          "tools/3dnewland/user/states",
+                                          "file:tools/3dnewland/user/nl/settings.ini"] }
   # Metal Gear Solid: The Twin Snakes Recomp (host AppImage): saves, states, settings, input.
   - { name: mgs-snakes,             src: ["{{ ansible_facts.env.HOME }}/.local/share/Twin Snakes Recomp/saves",
                                           "{{ ansible_facts.env.HOME }}/.local/share/Twin Snakes Recomp/states",

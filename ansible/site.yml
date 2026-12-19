@@ -56,6 +56,7 @@
     - { role: install_azimuth,                 tags: [azimuth, never] }
     - { role: install_nebula,                  tags: [nebula, never] }
     - { role: install_smg2_starship,           tags: [smg2_starship, never] }
+    - { role: install_3dnewland,               tags: [3dnewland, never] }
     - { role: install_dekui,                   tags: [dekui, never] }
     - { role: install_fukami,                  tags: [fukami, never] }
     - { role: install_r4_remix,                tags: [r4_remix, never] }

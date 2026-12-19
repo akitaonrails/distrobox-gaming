@@ -1,0 +1,52 @@
+#!/usr/bin/env sh
+# 3dnewland — Super Mario 3D Land static recompilation (gminustwo/3DNewLand).
+# Managed by distrobox-gaming (install_3dnewland).
+#
+# Usage:
+#   3dnewland              # boot Super Mario 3D Land directly (--direct)
+#   3dnewland launcher     # open the graphical 3DNewLand launcher (--launcher)
+#   3dnewland --version    # print installed version
+set -eu
+
+if [ "${1:-}" = "--version" ]; then
+  echo "3DNewLand {{ dg_3dnewland_version }} (gminustwo/3DNewLand, Super Mario 3D Land)"
+  exit 0
+fi
+
+APP="{{ dg_3dnewland_appimage }}"
+ROOT_DIR="{{ dg_3dnewland_root }}"
+ROM_PATH="{{ dg_3dnewland_rom }}"
+
+if [ ! -x "$APP" ]; then
+  printf '%s\n' '3DNewLand is not installed. Run: cd ansible && ansible-playbook install-3dnewland.yml' >&2
+  exit 1
+fi
+
+# Focus the main 4K gaming monitor on Hyprland (best-effort).
+if [ ! -e /.dockerenv ] && command -v hyprctl >/dev/null 2>&1 && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+  hyprctl dispatch focusmonitor "{{ dg_3dnewland_main_output }}" >/dev/null 2>&1 || true
+fi
+
+if [ -e /.dockerenv ]; then
+  export APPIMAGE_EXTRACT_AND_RUN=1
+fi
+
+export APPIMAGE="$APP"
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
+export __NV_PRIME_RENDER_OFFLOAD="${__NV_PRIME_RENDER_OFFLOAD:-1}"
+export __GLX_VENDOR_LIBRARY_NAME="${__GLX_VENDOR_LIBRARY_NAME:-nvidia}"
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS="${SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS:-1}"
+
+cd "$ROOT_DIR"
+
+case "${1:-}" in
+  launcher|--launcher)
+    shift
+    exec "$APP" --launcher "$@"
+    ;;
+  --prepare|--direct)
+    exec "$APP" "$@"
+    ;;
+esac
+
+exec "$APP" --direct "--game=$ROM_PATH" "$@"

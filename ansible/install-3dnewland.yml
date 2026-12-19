@@ -1,0 +1,15 @@
+---
+# Install (or revert with `-e dg_3dnewland_revert=true`) Super Mario 3D Land —
+# 3DNewLand native Linux Vulkan static recompilation (gminustwo/3DNewLand).
+#
+# Usage:
+#   cd ansible
+#   ansible-playbook install-3dnewland.yml
+#   ansible-playbook install-3dnewland.yml -e dg_3dnewland_revert=true
+
+- name: Install Super Mario 3D Land (3DNewLand static recompilation)
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  roles:
+    - role: install_3dnewland

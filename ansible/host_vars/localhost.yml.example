@@ -253,6 +253,8 @@
 # dg_nebula_compile_jobs: 4
 # dg_dekui_rom: "/path/to/decrypted/Majora's Mask 3D USA Rev 1.cci"
 # dg_dekui_controller_guid: "your-SDL-controller-GUID"
+# dg_3dnewland_rom: "/path/to/decrypted/Super Mario 3D Land (Japan) (Rev 2).cci"  # USA Rev 1, Europe Rev 2, Japan Rev 2, Korea, Taiwan
+# dg_3dnewland_install_henriko_4k: true
 # dg_dekui_resolution_factor: 10
 # dg_fukami_disc_cue: "/path/to/Ridge Racer V (USA).cue"
 # dg_fukami_disc_bin: "/path/to/Ridge Racer V (USA).bin"

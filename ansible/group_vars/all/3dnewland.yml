@@ -1,0 +1,66 @@
+---
+# Super Mario 3D Land — 3DNewLand static recompilation (gminustwo/3DNewLand).
+# Native Linux x86_64 AppImage (Vulkan 1.3 PICA200 renderer + SDL2 + AOT ARM11-to-C++
+# recompilation). Supports decrypted .3ds/.cci/.cxi/.zcci dumps of USA (rev 1),
+# Europe (rev 2), Japan (rev 2), Korea, and Taiwan releases.
+# See docs/3dnewland.md.
+
+dg_3dnewland_repo: "gminustwo/3DNewLand"
+dg_3dnewland_version: "0.2.1"
+dg_3dnewland_release_tag: "v{{ dg_3dnewland_version }}"
+dg_3dnewland_asset_name: "3dnewland-{{ dg_3dnewland_version }}-x86_64.AppImage"
+dg_3dnewland_asset_url: "https://github.com/{{ dg_3dnewland_repo }}/releases/download/{{ dg_3dnewland_release_tag }}/{{ dg_3dnewland_asset_name }}"
+dg_3dnewland_asset_sha256: "ba4609e91ba73a1217ab77081c3383d856fb2b3ee56970055733b18156316d86"
+dg_3dnewland_asset_staging: "{{ dg_roms_final_root }}/PC/releases/{{ dg_3dnewland_asset_name }}"
+
+# Owned decrypted Nintendo 3DS dump of Super Mario 3D Land. Override in
+# host_vars/localhost.yml if using USA Rev 1 (0004000000054000) or Europe Rev 2
+# (0004000000053F00); saves work across all supported regional releases.
+dg_3dnewland_rom: "{{ dg_azahar_game_dir }}/Super Mario 3D Land (Japan) (Rev 2)/Super Mario 3D Land (Japan) (Rev 2).cci"
+
+# Supported Program IDs accepted by 3DNewLand v0.2.1+ (`build_module.py` / `recomplauncher.json`).
+dg_3dnewland_supported_program_ids:
+  - "0004000000054000"  # USA (CTR-P-AREE) Rev 1
+  - "0004000000053F00"  # Europe (CTR-P-AREP) Rev 2
+  - "0004000000054100"  # Japan (CTR-P-AREJ) Rev 2
+  - "0004000000089D00"  # Korea (CTR-P-AREK)
+  - "0004000000089E00"  # Taiwan (CTR-P-AREW)
+
+dg_3dnewland_root: "{{ dg_box_home }}/tools/3dnewland"
+dg_3dnewland_appimage: "{{ dg_3dnewland_root }}/3dnewland.AppImage"
+dg_3dnewland_user_dir: "{{ dg_3dnewland_root }}/user"
+dg_3dnewland_settings_file: "{{ dg_3dnewland_user_dir }}/nl/settings.ini"
+dg_3dnewland_aot_module: "{{ dg_3dnewland_user_dir }}/nl/recomp/libnl_aot.so"
+dg_3dnewland_prepared_stamp: "{{ dg_3dnewland_root }}/.dg-prepared-{{ dg_3dnewland_version }}"
+dg_3dnewland_launcher: "{{ dg_box_home }}/bin/3dnewland"
+dg_3dnewland_host_icon: "{{ ansible_facts.env.HOME }}/.local/share/icons/hicolor/512x512/apps/3dnewland.png"
+dg_3dnewland_main_output: "DP-1"
+dg_3dnewland_revert: false
+
+# Optional Henriko Magnifico Super Mario 3D Land 4K texture pack (`SM3DL 4K 1.2.0b`,
+# already pinned in group_vars/all/hd_textures.yml with `"use_new_hash": true`).
+# Extracted once to local SSD (`user/mods/textures/SM3DL-4K-1.2.0b/`) when the
+# staged archive is present; toggle live in-game with L3 or `T`.
+dg_3dnewland_install_henriko_4k: true
+dg_3dnewland_henriko_version: "1.2.0b"
+dg_3dnewland_henriko_zip: "{{ dg_henriko_mods_dir }}/SM3DL 4K {{ dg_3dnewland_henriko_version }} (4K).zip"
+dg_3dnewland_henriko_pack_dir: "{{ dg_3dnewland_user_dir }}/mods/textures/SM3DL-4K-{{ dg_3dnewland_henriko_version }}"
+
+# Maxed-out RTX 5090 + 4K 240 Hz (DP-1) + 8BitDo Ultimate 2 baseline seeded once
+# into user/nl/settings.ini (`force: false` preserves in-game F1 / Back+Start edits):
+# - resolution=9 (9x = 2160p native 4K internal render), aniso=16 (16x AF)
+# - filter=fsr (AMD FidelityFX FSR 1 EASU + RCAS), fxaa=true, smooth_packs=true
+# - texture_detail=1 (1 = full-resolution 4K custom textures), renderer=vulkan
+# - frame_rate=144 (highest supported frame-interpolated cap; 30 Hz game logic)
+# - fullscreen=true (borderless fullscreen), vsync=true, power_saving=false
+# - widescreen=true, ultrawide=true, fill_16_10=true, wide_culling=true
+# - rumble=true, rumble_strength=1, discord_presence=false
+dg_3dnewland_fullscreen: true
+dg_3dnewland_resolution: 9
+dg_3dnewland_aniso: 16
+dg_3dnewland_filter: "fsr"
+dg_3dnewland_vsync: true
+dg_3dnewland_frame_rate: 144
+dg_3dnewland_fxaa: true
+dg_3dnewland_smooth_packs: true
+dg_3dnewland_rumble: true

@@ -443,6 +443,11 @@ dg_ogm_games:
     category: recomp
     sgdb_query: "Super Mario Galaxy 2"
     github: "{{ dg_smg2_repo }}"
+  - desktop_id: gaming-3dnewland
+    id: 3dnewland
+    category: recomp
+    sgdb_query: "Super Mario 3D Land"
+    github: "{{ dg_3dnewland_repo }}"
   - desktop_id: gaming-dekui-mm3d
     id: dekui-mm3d
     category: port

@@ -1,0 +1,23 @@
+[native]
+fullscreen={{ 'true' if (dg_3dnewland_fullscreen | bool) else 'false' }}
+resolution={{ dg_3dnewland_resolution }}
+vsync={{ 'true' if (dg_3dnewland_vsync | bool) else 'false' }}
+volume=100
+aniso={{ dg_3dnewland_aniso }}
+filter={{ dg_3dnewland_filter }}
+power_saving=false
+texture_detail=1
+renderer=vulkan
+
+[General]
+widescreen=true
+ultrawide=true
+fill_16_10=true
+aspect_4_3=false
+wide_culling=true
+frame_rate={{ dg_3dnewland_frame_rate }}
+fxaa={{ 'true' if (dg_3dnewland_fxaa | bool) else 'false' }}
+smooth_packs={{ 'true' if (dg_3dnewland_smooth_packs | bool) else 'false' }}
+rumble={{ 'true' if (dg_3dnewland_rumble | bool) else 'false' }}
+rumble_strength=1
+discord_presence=false

@@ -89,6 +89,7 @@ PIN_VARS = {
     "gaming-mph-recomp": ("mph_recomp.yml", "dg_mph_version"),
     "gaming-nebula-galaxy": ("nebula.yml", "dg_nebula_version"),
     "gaming-smg2-starship": ("smg2_starship.yml", "dg_smg2_release_tag"),
+    "gaming-3dnewland": ("3dnewland.yml", "dg_3dnewland_release_tag"),
     "gaming-opencmr2": ("opencmr2.yml", "dg_opencmr2_version"),
     "gaming-opensc2k": ("opensc2k.yml", "dg_opensc2k_version"),
     "gaming-outrunners": ("outrunners.yml", "dg_or_version"),

@@ -1,0 +1,12 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Type=Application
+Name=Super Mario 3D Land · 3DNewLand
+GenericName=Super Mario 3D Land (Static Recompilation)
+Comment=Native Vulkan static recompilation of Super Mario 3D Land (Nintendo 3DS)
+Exec={{ dg_3dnewland_launcher }}
+Icon=3dnewland
+Terminal=false
+Categories=Game;ActionGame;AdventureGame;
+StartupWMClass=3dnewland
+{{ ogm_metadata('gaming-3dnewland') }}

@@ -190,8 +190,8 @@ dg_henriko_staged_only_packs:
     sha256: "4f989bd08ec6379a06487d8a6a7432730e9dab305cddcfbdf5ea3496b715f759"
     stage_archive: "{{ dg_henriko_mods_dir }}/SM3DL 4K 1.2.0b (4K).zip"
     link_archive: "{{ dg_hd_azahar_archive_root }}/SM3DL 4K 1.2.0b (4K).zip"
-    target_note: "azahar-disabled (use_new_hash=false)"
-    game_ids: ["0004000000053F00", "0004000000054000"]
+    target_note: "3dnewland-enabled (use_new_hash=true; extracted by install_3dnewland)"
+    game_ids: ["0004000000053F00", "0004000000054000", "0004000000054100"]
 
   - slug: skyward-sword-switch
     portal_name: "Skyward Sword 4K"

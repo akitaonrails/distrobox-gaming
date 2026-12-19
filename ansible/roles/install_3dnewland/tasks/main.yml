@@ -1,0 +1,272 @@
+---
+# Super Mario 3D Land — 3DNewLand native Linux x86_64 AppImage static recompilation
+# (gminustwo/3DNewLand). See group_vars/all/3dnewland.yml and docs/3dnewland.md.
+
+- name: Revert Super Mario 3D Land (3DNewLand) when requested
+  when: dg_3dnewland_revert | bool
+  block:
+    - name: Remove 3DNewLand binary, AOT module, textures, launcher, and desktop entry (saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths:
+          - "{{ dg_3dnewland_launcher }}"
+          - "{{ dg_3dnewland_root }}"
+          - "{{ dg_desktop_render_dir }}/gaming-3dnewland.desktop"
+          - "{{ dg_host_applications_dir }}/gaming-3dnewland.desktop"
+    - name: Refresh host launchers after removing 3DNewLand
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      changed_when: true
+    - name: Report 3DNewLand reverted
+      ansible.builtin.debug:
+        msg: >-
+          Super Mario 3D Land (3DNewLand) removed. Owned 3DS dump is untouched;
+          saves, save states, and settings under {{ dg_3dnewland_user_dir }} are preserved.
+
+- name: Install Super Mario 3D Land (3DNewLand)
+  when: not (dg_3dnewland_revert | bool)
+  block:
+    - name: Check owned decrypted Super Mario 3D Land 3DS dump
+      ansible.builtin.stat:
+        path: "{{ dg_3dnewland_rom }}"
+      register: _nl_rom
+
+    - name: Require owned Super Mario 3D Land 3DS dump
+      ansible.builtin.assert:
+        that: _nl_rom.stat.isreg | default(false)
+        fail_msg: >-
+          Missing decrypted Super Mario 3D Land 3DS dump (.3ds/.cci/.cxi/.zcci) at
+          {{ dg_3dnewland_rom }}. Override dg_3dnewland_rom in host_vars/localhost.yml
+          if your dump lives elsewhere. See docs/3dnewland.md.
+
+    - name: Verify 3DS dump NCSD/NCCH Program ID and decryption status
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import hashlib, json, struct, sys
+            p = sys.argv[1]
+            ext = p.lower().rsplit(".", 1)[-1] if "." in p else ""
+            if ext in ("zcci", "zcxi"):
+                print(json.dumps({"compressed": True, "program_id": "compressed", "decrypted": True}))
+                raise SystemExit(0)
+            with open(p, "rb") as f:
+                hdr = f.read(0x200)
+                at = 0
+                if hdr[0x100:0x104] == b"NCSD":
+                    at = struct.unpack_from("<I", hdr, 0x120)[0] * 0x200
+                    f.seek(at)
+                    hdr = f.read(0x200)
+                if hdr[0x100:0x104] != b"NCCH":
+                    raise SystemExit("Not a valid NCSD/NCCH 3DS image")
+                prog_id = f"{struct.unpack_from('<Q', hdr, 0x118)[0]:016X}"
+                prod_code = hdr[0x150:0x160].rstrip(b"\x00").decode("ascii", "replace")
+                plain = bool(hdr[0x18F] & 0x04)
+                if not plain:
+                    f.seek(at + 0x200)
+                    ex = f.read(0x400)
+                    plain = (hashlib.sha256(ex).digest() == hdr[0x160:0x180])
+            print(json.dumps({
+                "compressed": False,
+                "program_id": prog_id,
+                "product_code": prod_code,
+                "decrypted": plain,
+            }))
+          - "{{ dg_3dnewland_rom }}"
+      register: _nl_probe
+      changed_when: false
+
+    - name: Require supported decrypted Super Mario 3D Land release
+      ansible.builtin.assert:
+        that:
+          - (_nl_probe.stdout | from_json).decrypted | bool
+          - >-
+            ((_nl_probe.stdout | from_json).compressed | bool) or
+            ((_nl_probe.stdout | from_json).program_id in dg_3dnewland_supported_program_ids)
+        fail_msg: >-
+          Unsupported or encrypted Super Mario 3D Land image ({{ _nl_probe.stdout }}).
+          3DNewLand v{{ dg_3dnewland_version }} requires a decrypted dump of USA Rev 1
+          (0004000000054000), Europe Rev 2 (0004000000053F00), Japan Rev 2
+          (0004000000054100), Korea (0004000000089D00), or Taiwan (0004000000089E00).
+
+    - name: Ensure 3DNewLand staging, install, user, icon, and launcher directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_3dnewland_asset_staging | dirname }}"
+        - "{{ dg_3dnewland_root }}"
+        - "{{ dg_3dnewland_user_dir }}/nl"
+        - "{{ dg_3dnewland_user_dir }}/native-save/savedata"
+        - "{{ dg_3dnewland_user_dir }}/states"
+        - "{{ dg_3dnewland_user_dir }}/mods/textures"
+        - "{{ dg_3dnewland_user_dir }}/mods/game"
+        - "{{ dg_3dnewland_launcher | dirname }}"
+        - "{{ dg_desktop_render_dir }}"
+        - "{{ dg_3dnewland_host_icon | dirname }}"
+
+    - name: Stage pinned 3DNewLand AppImage in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_3dnewland_asset_url }}"
+        dest: "{{ dg_3dnewland_asset_staging }}"
+        checksum: "sha256:{{ dg_3dnewland_asset_sha256 }}"
+        mode: "0644"
+
+    - name: Install verified 3DNewLand AppImage
+      ansible.builtin.copy:
+        src: "{{ dg_3dnewland_asset_staging }}"
+        dest: "{{ dg_3dnewland_appimage }}"
+        remote_src: true
+        mode: "0755"
+
+    - name: Check host hicolor icon for gaming-3dnewland.desktop
+      ansible.builtin.stat:
+        path: "{{ dg_3dnewland_host_icon }}"
+      register: _nl_icon_stat
+
+    - name: Extract 3DNewLand 512x512 PNG icon from AppImage when absent
+      when: not (_nl_icon_stat.stat.exists | default(false))
+      ansible.builtin.shell: |
+        set -eu
+        tmp_dir="$(mktemp -d)"
+        trap 'rm -rf "$tmp_dir"' EXIT
+        cd "$tmp_dir"
+        env -u APPIMAGE_EXTRACT_AND_RUN "{{ dg_3dnewland_appimage }}" \
+          --appimage-extract 'usr/share/icons/hicolor/512x512/apps/3dnewland.png' >/dev/null
+        install -m 0644 \
+          "$tmp_dir/squashfs-root/usr/share/icons/hicolor/512x512/apps/3dnewland.png" \
+          "{{ dg_3dnewland_host_icon }}"
+        echo ICON_INSTALLED
+      register: _nl_icon_extract
+      changed_when: "'ICON_INSTALLED' in _nl_icon_extract.stdout"
+
+    - name: Check compiled AOT module and version preparation stamp
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ dg_3dnewland_aot_module }}"
+        - "{{ dg_3dnewland_prepared_stamp }}"
+      register: _nl_aot_state
+
+    - name: Build native AOT recompiled C++ module headlessly from owned 3DS dump (--prepare)
+      when: >-
+        not (_nl_aot_state.results[0].stat.exists | default(false)) or
+        not (_nl_aot_state.results[1].stat.exists | default(false))
+      ansible.builtin.shell:
+        chdir: "{{ dg_3dnewland_root }}"
+        cmd: |
+          set -eu
+          rm -f "{{ dg_3dnewland_prepared_stamp }}"
+          export APPIMAGE="{{ dg_3dnewland_appimage }}"
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          export PATH="/usr/bin:/bin:$PATH"
+          "{{ dg_3dnewland_appimage }}" \
+            --prepare \
+            "--game={{ dg_3dnewland_rom }}" \
+            "--done={{ dg_3dnewland_prepared_stamp }}"
+          test -f "{{ dg_3dnewland_aot_module }}"
+          test -f "{{ dg_3dnewland_prepared_stamp }}"
+      register: _nl_prepare
+      changed_when: true
+
+    - name: Check staged Henriko Magnifico Super Mario 3D Land 4K texture pack archive
+      when: dg_3dnewland_install_henriko_4k | bool
+      ansible.builtin.stat:
+        path: "{{ dg_3dnewland_henriko_zip }}"
+      register: _nl_henriko_zip
+
+    - name: Extract Henriko Magnifico Super Mario 3D Land 4K texture pack (use_new_hash=true)
+      when:
+        - dg_3dnewland_install_henriko_4k | bool
+        - _nl_henriko_zip.stat.isreg | default(false)
+      ansible.builtin.shell: |
+        set -eu
+        tmp_tex="{{ dg_3dnewland_user_dir }}/mods/textures/.sm3dl-4k-tmp"
+        rm -rf "$tmp_tex" "{{ dg_3dnewland_henriko_pack_dir }}"
+        mkdir -p "$tmp_tex"
+        python3 - "{{ dg_3dnewland_henriko_zip }}" "$tmp_tex" <<'PY'
+        import os, shutil, sys, zipfile
+        zp, out_dir = sys.argv[1], sys.argv[2]
+        prefix = "SM3DL4K 1.2.0b (4K)/user/load/textures/0004000000054000/"
+        count = 0
+        with zipfile.ZipFile(zp) as zf:
+            for info in zf.infolist():
+                if info.is_dir() or not info.filename.startswith(prefix):
+                    continue
+                rel = info.filename[len(prefix):]
+                if not rel or ".." in rel.split("/"):
+                    continue
+                dest = os.path.join(out_dir, rel)
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                with zf.open(info) as src, open(dest, "wb") as dst:
+                    shutil.copyfileobj(src, dst)
+                count += 1
+        if count == 0:
+            raise SystemExit(f"No textures found under {prefix!r} in {zp}")
+        PY
+        mv "$tmp_tex" "{{ dg_3dnewland_henriko_pack_dir }}"
+      args:
+        creates: "{{ dg_3dnewland_henriko_pack_dir }}/pack.json"
+
+    - name: Seed maxed 4K 144 FPS Vulkan settings.ini once (preserves in-game F1 / Back+Start edits)
+      ansible.builtin.template:
+        src: settings.ini.j2
+        dest: "{{ dg_3dnewland_settings_file }}"
+        mode: "0644"
+        force: false
+
+    - name: Deploy Super Mario 3D Land (3DNewLand) launcher
+      ansible.builtin.template:
+        src: 3dnewland.sh.j2
+        dest: "{{ dg_3dnewland_launcher }}"
+        mode: "0755"
+
+    - name: Render Super Mario 3D Land (3DNewLand) desktop entry
+      ansible.builtin.template:
+        src: gaming-3dnewland.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-3dnewland.desktop"
+        mode: "0644"
+
+    - name: Publish Super Mario 3D Land (3DNewLand) desktop entry on the host
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _nl_host_launchers
+      changed_when: >-
+        'installed ' in _nl_host_launchers.stdout or
+        'removed stale ' in _nl_host_launchers.stdout
+
+    - name: Find superseded 3DNewLand AppImages in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_3dnewland_asset_staging | dirname }}"
+        patterns:
+          - "3dnewland-*-x86_64.AppImage"
+        file_type: file
+        recurse: false
+      register: _nl_staged_appimages
+
+    - name: Prune superseded 3DNewLand AppImages from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _nl_staged_appimages.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: (item.path | basename) != dg_3dnewland_asset_name
+
+    - name: Report Super Mario 3D Land (3DNewLand) installation
+      ansible.builtin.debug:
+        msg: >-
+          Super Mario 3D Land (3DNewLand v{{ dg_3dnewland_version }}) installed at
+          {{ dg_3dnewland_appimage }} with AOT module {{ dg_3dnewland_aot_module }};
+          launcher {{ dg_3dnewland_launcher }} (`3dnewland` boots directly,
+          `3dnewland launcher` opens the launcher UI). Saves & settings under
+          {{ dg_3dnewland_user_dir }}.
