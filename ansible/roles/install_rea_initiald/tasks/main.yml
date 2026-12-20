@@ -90,13 +90,18 @@
     # launcher normally builds it on the first Play through docker/podman.
     # This box has no container CLI inside the box but does have Docker on the
     # host, so build the same pinned source once here, into components/.
-    - name: Check whether lindbergh-loader is built
+    - name: Check whether lindbergh-loader and its 32-bit runtime libraries are built
       ansible.builtin.stat:
-        path: "{{ dg_initiald_app_dir }}/components/lindbergh/lindbergh.so"
+        path: "{{ dg_initiald_app_dir }}/components/lindbergh/{{ item }}"
+      loop:
+        - lindbergh.so
+        - libssl.so.0.9.7
+        - libcrypto.so.0.9.7
+        - libopenal.so.0
       register: _initiald_lindbergh
 
     - name: Build lindbergh-loader for Initial D 4 and 5
-      when: not _initiald_lindbergh.stat.exists
+      when: (_initiald_lindbergh.results | selectattr('stat.exists', 'equalto', false) | list | length) > 0
       ansible.builtin.command:
         cmd: ./scripts/build-components.sh components lindbergh
         chdir: "{{ dg_initiald_app_dir }}"

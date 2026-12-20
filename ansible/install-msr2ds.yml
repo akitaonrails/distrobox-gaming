@@ -1,0 +1,15 @@
+---
+# Install (or revert with `-e dg_msr2ds_revert=true`) Metroid: Samus Returns —
+# msr2ds native Linux Vulkan static recompilation (gminustwo/msr2ds).
+#
+# Usage:
+#   cd ansible
+#   ansible-playbook install-msr2ds.yml
+#   ansible-playbook install-msr2ds.yml -e dg_msr2ds_revert=true
+
+- name: Install Metroid - Samus Returns (msr2ds static recompilation)
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  roles:
+    - role: install_msr2ds

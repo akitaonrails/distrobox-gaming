@@ -1,0 +1,12 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Type=Application
+Name=Metroid: Samus Returns · msr2ds
+GenericName=Metroid: Samus Returns (Static Recompilation)
+Comment=Native Vulkan static recompilation of Metroid: Samus Returns (Nintendo 3DS)
+Exec={{ dg_msr2ds_launcher }}
+Icon=msr2ds
+Terminal=false
+Categories=Game;ActionGame;AdventureGame;
+StartupWMClass=msr-native
+{{ ogm_metadata('gaming-msr2ds') }}

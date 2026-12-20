@@ -6,10 +6,10 @@
 # runtime copy inside its own prefix. See docs/rea-dirt.md.
 
 dg_dirt_repo: akitaonrails/rea-dirt
-dg_dirt_version: v0.3.8
+dg_dirt_version: v0.3.9
 dg_dirt_asset_name: "DiRTLauncher-{{ dg_dirt_version }}-x86_64.AppImage"
 dg_dirt_asset_url: "https://github.com/{{ dg_dirt_repo }}/releases/download/{{ dg_dirt_version }}/{{ dg_dirt_asset_name }}"
-dg_dirt_asset_sha256: 381f8ffbe06d92da2f44b6f5da7b5ea2459014383619aef86c82fe080a398a7f
+dg_dirt_asset_sha256: 4771bff44009b3a54e9544965e6b54374917690179fef26bdcb9ef1934cb1a8c
 
 # The owned source: official v1.22 (DRM-free — v1.22 removed Starforce). The
 # launcher accepts either v1.22 executable; this copy carries the Large Address

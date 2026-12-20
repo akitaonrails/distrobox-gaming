@@ -255,6 +255,7 @@
 # dg_dekui_controller_guid: "your-SDL-controller-GUID"
 # dg_3dnewland_rom: "/path/to/decrypted/Super Mario 3D Land (Japan) (Rev 2).cci"  # USA Rev 1, Europe Rev 2, Japan Rev 2, Korea, Taiwan
 # dg_3dnewland_install_henriko_4k: true
+# dg_msr2ds_rom: "/path/to/decrypted/Metroid - Samus Returns (USA) (En,Fr,Es).cci"  # USA, Europe, or Japan
 # dg_dekui_resolution_factor: 10
 # dg_fukami_disc_cue: "/path/to/Ridge Racer V (USA).cue"
 # dg_fukami_disc_bin: "/path/to/Ridge Racer V (USA).bin"
@@ -332,3 +333,13 @@
 # Requires USA Wii Super Mario Galaxy 2 (Game ID SB4E01, Revision 0).
 # dg_smg2_disc_image: "{{ dg_rom_heavy_root }}/wii/Super Mario Galaxy 2 [SB4E01]/Super Mario Galaxy 2 [SB4E01].wbfs"
 # dg_smg2_build_hd_pack: false  # true builds the ~50 min 4x AI HD texture pack during install
+#
+# Final Fantasy XIII Trilogy — ArmyOfOne overhaul (opt-in install-ff13-armyofone.yml / --tags ff13_armyofone).
+# Applies NovaFix 1.0.2, 4GB LAA + XIII CEG dinput8 shim, Save Anywhere, XIII-2
+# Audio Fix, Lightning Returns Engine Fixes / Sharper Shadows / Ambient Occlusion,
+# ReShade 6.8 Fabula-Lous Shader presets, and optional Nexus 4K HD Fonts & GUI +
+# LR DLC Restoration across AppIDs 292120 / 292140 / 345350.
+# dg_ff13_aoo_steam_library_root: "{{ dg_steam_iscsi_root }}"
+# dg_ff13_aoo_steam_localconfig: ""  # auto-discovered under dg_ff13_aoo_steam_root/userdata
+# dg_ff13_aoo_nexus_mods_mode: "auto"  # auto | required | off
+# dg_ff13_aoo_nexus_staging_root: "{{ dg_roms_final_root }}/PC/mods/NexusMods/ff13_trilogy"

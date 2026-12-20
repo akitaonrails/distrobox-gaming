@@ -1,0 +1,345 @@
+---
+# Final Fantasy XIII Trilogy community overhaul (KarpTheMagikarp/ArmyOfOne).
+# See group_vars/all/ff13_armyofone.yml and docs/ff13-armyofone.md.
+
+- name: Revert Final Fantasy XIII Trilogy ArmyOfOne patches when requested
+  ansible.builtin.include_tasks: revert.yml
+  when: dg_ff13_aoo_revert | bool
+
+- name: Install Final Fantasy XIII Trilogy ArmyOfOne patches and settings
+  when: not (dg_ff13_aoo_revert | bool)
+  block:
+    - name: Check installed Final Fantasy XIII trilogy executables
+      ansible.builtin.stat:
+        path: "{{ dg_ff13_aoo_steam_common_dir }}/{{ item.folder }}/{{ item.exe_rel }}"
+      loop: "{{ dg_ff13_aoo_games }}"
+      loop_control:
+        label: "{{ item.name }} ({{ item.appid }})"
+      register: _ff13_aoo_exe_stats
+
+    - name: Select installed Final Fantasy XIII trilogy titles
+      ansible.builtin.set_fact:
+        _ff13_aoo_installed_games: >-
+          {{
+            _ff13_aoo_exe_stats.results
+            | selectattr('stat.exists', 'equalto', true)
+            | map(attribute='item')
+            | list
+          }}
+
+    - name: Fail when no Final Fantasy XIII trilogy games are installed
+      ansible.builtin.fail:
+        msg: >-
+          None of the Final Fantasy XIII trilogy executables were found under
+          {{ dg_ff13_aoo_steam_common_dir }} (checked AppIDs 292120, 292140,
+          345350). Install the trilogy in Steam or override
+          dg_ff13_aoo_steam_library_root in host_vars/localhost.yml. See
+          docs/ff13-armyofone.md.
+      when: _ff13_aoo_installed_games | length == 0
+
+    # --- Stage SHA256-pinned ArmyOfOne release & source archives in PC/releases ---
+
+    - name: Ensure PC releases and ArmyOfOne tool directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_ff13_aoo_releases_dir }}"
+        - "{{ dg_ff13_aoo_tool_root }}"
+
+    - name: Stage ArmyOfOne {{ dg_ff13_aoo_version }} Windows bundle (binary mod payloads)
+      ansible.builtin.get_url:
+        url: "{{ dg_ff13_aoo_win_url }}"
+        dest: "{{ dg_ff13_aoo_releases_dir }}/{{ dg_ff13_aoo_win_archive }}"
+        checksum: "sha256:{{ dg_ff13_aoo_win_sha256 }}"
+        mode: "0644"
+
+    - name: Stage ArmyOfOne {{ dg_ff13_aoo_version }} Python patching core source
+      ansible.builtin.get_url:
+        url: "{{ dg_ff13_aoo_src_url }}"
+        dest: "{{ dg_ff13_aoo_releases_dir }}/{{ dg_ff13_aoo_src_archive }}"
+        checksum: "sha256:{{ dg_ff13_aoo_src_sha256 }}"
+        mode: "0644"
+
+    - name: Check ArmyOfOne {{ dg_ff13_aoo_version }} unpacked tool marker
+      ansible.builtin.stat:
+        path: "{{ dg_ff13_aoo_tool_dir }}/.dg-ready-{{ dg_ff13_aoo_version }}"
+      register: _ff13_aoo_tool_ready
+
+    - name: Assemble portable headless ArmyOfOne {{ dg_ff13_aoo_version }} tool directory
+      ansible.builtin.shell: |
+        set -eu
+        tmp="$(mktemp -d)"
+        trap 'rm -rf "$tmp"' EXIT
+        tar -xzf {{ (dg_ff13_aoo_releases_dir + '/' + dg_ff13_aoo_src_archive) | quote }} -C "$tmp"
+        src_root="$tmp/ArmyOfOne-{{ dg_ff13_aoo_version_num }}"
+        mkdir -p {{ dg_ff13_aoo_tool_dir | quote }}
+        rsync -a --delete \
+          --exclude '.state' \
+          --exclude 'portable.txt' \
+          --exclude 'assets' \
+          "$src_root/main.py" "$src_root/patcher" "$src_root/manifests" \
+          {{ dg_ff13_aoo_tool_dir | quote }}/
+        unzip -q -o {{ (dg_ff13_aoo_releases_dir + '/' + dg_ff13_aoo_win_archive) | quote }} \
+          '_internal/assets/mods/*' '_internal/assets/manifest.json' -d "$tmp/win"
+        mkdir -p {{ (dg_ff13_aoo_tool_dir + '/assets') | quote }}
+        rsync -a --delete "$tmp/win/_internal/assets/" {{ (dg_ff13_aoo_tool_dir + '/assets/') | quote }}
+        printf 'portable\n' > {{ (dg_ff13_aoo_tool_dir + '/portable.txt') | quote }}
+        printf '%s\n' "ArmyOfOne {{ dg_ff13_aoo_version }} win={{ dg_ff13_aoo_win_sha256 }} src={{ dg_ff13_aoo_src_sha256 }}" \
+          > {{ (dg_ff13_aoo_tool_dir + '/.dg-ready-' + dg_ff13_aoo_version) | quote }}
+      when: not _ff13_aoo_tool_ready.stat.exists
+
+    # --- Optional / auto-staged 4K HD Fonts & GUI + LR DLC Restoration from NexusMods ---
+
+    - name: Collect recommended NexusMods entries for installed trilogy games
+      ansible.builtin.set_fact:
+        _ff13_aoo_wanted_nexus: >-
+          {%- set out = [] -%}
+          {%- for g in _ff13_aoo_installed_games -%}
+            {%- for m in (g.nexus_mods | default([])) -%}
+              {%- set _ = out.append(m | combine({'game_id': g.game_id})) -%}
+            {%- endfor -%}
+          {%- endfor -%}
+          {{ out }}
+
+    - name: Ensure NexusMods staging directories exist
+      ansible.builtin.file:
+        path: "{{ dg_ff13_aoo_nexus_staging_root }}/{{ item.dir }}"
+        state: directory
+        mode: "0755"
+      loop: "{{ _ff13_aoo_wanted_nexus }}"
+      loop_control:
+        label: "{{ item.key }}"
+      when: dg_ff13_aoo_nexus_mods_mode != 'off'
+
+    - name: Auto-download recommended 4K UI / DLC mods via Nexus API when key is present
+      ansible.builtin.command:
+        cmd: >-
+          {{ dg_project_root }}/scripts/nexus-download.py
+          --game {{ item.game | quote }}
+          --mod {{ item.mod | quote }}
+          --file {{ item.file | quote }}
+          --via auto
+          --dest {{ (dg_ff13_aoo_nexus_staging_root + '/' + item.dir) | quote }}
+      loop: "{{ _ff13_aoo_wanted_nexus }}"
+      loop_control:
+        label: "{{ item.key }} ({{ item.name }})"
+      register: _ff13_aoo_nexus_dl
+      changed_when: "'saved' in (_ff13_aoo_nexus_dl.stdout | default(''))"
+      failed_when: false
+      no_log: true
+      when:
+        - dg_ff13_aoo_nexus_mods_mode != 'off'
+        - lookup('ansible.builtin.env', 'NEXUS_MODS_API_KEY') | length > 0
+
+    - name: Locate staged NexusMods archives for installed trilogy games
+      ansible.builtin.find:
+        paths: "{{ dg_ff13_aoo_nexus_staging_root }}/{{ item.dir }}"
+        patterns: ["*.zip", "*.7z", "*.rar"]
+      loop: "{{ _ff13_aoo_wanted_nexus }}"
+      loop_control:
+        label: "{{ item.key }}"
+      register: _ff13_aoo_nexus_staged
+      when: dg_ff13_aoo_nexus_mods_mode != 'off'
+
+    - name: Fail when required NexusMods archives are missing
+      ansible.builtin.fail:
+        msg: |
+          Missing required Final Fantasy XIII trilogy NexusMods archives under
+          {{ dg_ff13_aoo_nexus_staging_root }}/ (export NEXUS_MODS_API_KEY for
+          automatic download, or stage manually):
+          {% for r in (_ff13_aoo_nexus_staged.results | default([])) %}
+          {% if r.matched | default(0) == 0 %}
+            - {{ r.item.name }} ({{ r.item.url }}, file {{ r.item.file }})
+              -> {{ dg_ff13_aoo_nexus_staging_root }}/{{ r.item.dir }}/
+          {% endif %}
+          {% endfor %}
+      when:
+        - dg_ff13_aoo_nexus_mods_mode == 'required'
+        - (_ff13_aoo_nexus_staged.results | default([]) | selectattr('matched', 'equalto', 0) | list | length) > 0
+
+    - name: Warn when optional NexusMods archives are not staged
+      ansible.builtin.debug:
+        msg: >-
+          Optional Nexus mod not staged (skipping {{ item.item.key }} —
+          {{ item.item.name }}; stage under
+          {{ dg_ff13_aoo_nexus_staging_root }}/{{ item.item.dir }}/ or export
+          NEXUS_MODS_API_KEY): {{ item.item.url }}
+      loop: "{{ (_ff13_aoo_nexus_staged.results | default([])) | selectattr('matched', 'equalto', 0) | list }}"
+      loop_control:
+        label: "{{ item.item.key }}"
+      when: dg_ff13_aoo_nexus_mods_mode == 'auto'
+
+    - name: Inspect staged NexusMods archives for crack / red-flag files
+      ansible.builtin.shell: |
+        set -eu
+        rc=0
+        arch={{ (item.files | sort(attribute='path') | first).path | quote }}
+        case "$arch" in
+          *.rar) listing="$(unrar lb "$arch" 2>/dev/null || 7z l -ba "$arch" 2>/dev/null || true)" ;;
+          *)     listing="$(7z l -ba "$arch" 2>/dev/null || true)" ;;
+        esac
+        for rf in {{ dg_ff13_aoo_archive_red_flags | map('quote') | join(' ') }}; do
+          if printf '%s\n' "$listing" | grep -qiE "(^|[/ ])$rf(\$|[/ ])"; then
+            echo "RED FLAG in {{ item.item.key }}: contains $rf"; rc=3
+          fi
+        done
+        [ "$rc" = 0 ] && echo "ok {{ item.item.key }}"
+        exit "$rc"
+      loop: "{{ (_ff13_aoo_nexus_staged.results | default([])) | selectattr('matched', 'greaterthan', 0) | list }}"
+      loop_control:
+        label: "{{ item.item.key }}"
+      register: _ff13_aoo_nexus_inspect
+      changed_when: false
+      failed_when: _ff13_aoo_nexus_inspect.rc == 3
+      when: dg_ff13_aoo_nexus_mods_mode != 'off'
+
+    # --- Apply ArmyOfOne bundled patches, 4K NovaFix settings, and staged Nexus mods ---
+
+    - name: Build headless ArmyOfOne execution specification
+      ansible.builtin.set_fact:
+        _ff13_aoo_spec:
+          steam_library_root: "{{ dg_ff13_aoo_steam_library_root }}"
+          games: >-
+            {%- set staged_by_key = {} -%}
+            {%- for r in (_ff13_aoo_nexus_staged.results | default([])) -%}
+              {%- if (r.matched | default(0)) > 0 -%}
+                {%- set _ = staged_by_key.update({r.item.key: (r.files | sort(attribute='path') | first).path}) -%}
+              {%- endif -%}
+            {%- endfor -%}
+            {%- set games_out = [] -%}
+            {%- for g in _ff13_aoo_installed_games -%}
+              {%- set nx = [] -%}
+              {%- if dg_ff13_aoo_nexus_mods_mode != 'off' -%}
+                {%- for m in (g.nexus_mods | default([])) -%}
+                  {%- if m.key in staged_by_key -%}
+                    {%- set _ = nx.append({'key': m.key, 'archive': staged_by_key[m.key]}) -%}
+                  {%- endif -%}
+                {%- endfor -%}
+              {%- endif -%}
+              {%- set _ = games_out.append({
+                'game_id': g.game_id,
+                'ui_id': g.ui_id,
+                'appid': g.appid,
+                'game_dir': dg_ff13_aoo_steam_common_dir + '/' + g.folder,
+                'proxy_rel': g.proxy_rel,
+                'enabled_patches': g.enabled_patches,
+                'settings': g.settings | default({}),
+                'nexus_archives': nx
+              }) -%}
+            {%- endfor -%}
+            {{ games_out }}
+
+    - name: Apply ArmyOfOne patches, maxed 4K settings, and staged mods across trilogy
+      ansible.builtin.shell: |
+        set -eu
+        spec_tmp="$(mktemp)"
+        trap 'rm -f "$spec_tmp"' EXIT
+        cat <<'EOF_SPEC' > "$spec_tmp"
+        {{ _ff13_aoo_spec | to_nice_json }}
+        EOF_SPEC
+        python3 {{ (role_path + '/files/apply_armyofone.py') | quote }} \
+          --tool-dir {{ dg_ff13_aoo_tool_dir | quote }} \
+          --mode apply \
+          --spec-json "$spec_tmp"
+      register: _ff13_aoo_apply
+      changed_when: "'changed: true' in _ff13_aoo_apply.stdout"
+
+    # --- Configure Proton WINEDLLOVERRIDES in Steam localconfig.vdf ---
+
+    - name: Auto-discover the in-box Steam localconfig.vdf
+      ansible.builtin.find:
+        paths: "{{ dg_ff13_aoo_steam_root }}/userdata"
+        patterns: localconfig.vdf
+        recurse: true
+      register: _ff13_aoo_localconfigs
+      when: dg_ff13_aoo_steam_localconfig | length == 0
+
+    - name: Resolve the effective Steam localconfig.vdf path
+      ansible.builtin.set_fact:
+        _ff13_aoo_localconfig: >-
+          {{
+            dg_ff13_aoo_steam_localconfig if (dg_ff13_aoo_steam_localconfig | length > 0)
+            else (_ff13_aoo_localconfigs.files | map(attribute='path') | list | first
+                  if (_ff13_aoo_localconfigs.files | default([]) | length == 1) else '')
+          }}
+
+    - name: Check whether localconfig.vdf already has the required FF XIII trilogy launch options
+      ansible.builtin.shell: |
+        set -eu
+        tmp_vdf="$(mktemp)"
+        trap 'rm -f "$tmp_vdf" "$tmp_vdf.bak-dg-metal-gear"' EXIT
+        cp {{ _ff13_aoo_localconfig | quote }} "$tmp_vdf"
+        python3 {{ (dg_project_root + '/scripts/set-steam-launch-options.py') | quote }} \
+          --localconfig "$tmp_vdf" \
+          {% for g in _ff13_aoo_installed_games %}
+          --set {{ g.appid | quote }} {{ dg_ff13_aoo_launch_options | quote }} \
+          {% endfor %}
+      register: _ff13_aoo_vdf_probe
+      changed_when: false
+      when: _ff13_aoo_localconfig | length > 0
+
+    - name: Check if Steam is running before editing localconfig.vdf
+      ansible.builtin.shell: |
+        pgrep -u "$(id -u)" -x steam >/dev/null \
+          || pgrep -u "$(id -u)" -f '[/][S]team/([s]team\.sh|[u]buntu12_|[s]teamrt)|[s]teamwebhelper' >/dev/null
+      register: _ff13_aoo_steam_running
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      when:
+        - _ff13_aoo_localconfig | length > 0
+        - "'changed: true' in (_ff13_aoo_vdf_probe.stdout | default(''))"
+
+    - name: Refuse to edit localconfig.vdf while Steam is running
+      ansible.builtin.fail:
+        msg: >-
+          Steam is currently running and would overwrite localconfig.vdf on exit.
+          Close Steam first or pass `-e dg_ff13_aoo_stop_steam=true` to shut it
+          down cleanly before writing launch options to {{ _ff13_aoo_localconfig }}.
+      when:
+        - _ff13_aoo_localconfig | length > 0
+        - "'changed: true' in (_ff13_aoo_vdf_probe.stdout | default(''))"
+        - not (dg_ff13_aoo_stop_steam | bool)
+        - _ff13_aoo_steam_running.rc == 0
+
+    - name: Gracefully shut down in-box Steam before editing localconfig.vdf
+      ansible.builtin.shell: |
+        docker exec -e HOME={{ dg_box_home | quote }} {{ dg_box_name | quote }} \
+          {{ (dg_ff13_aoo_steam_root + '/steam.sh') | quote }} -shutdown >/dev/null 2>&1 || true
+        for _ in $(seq 1 30); do
+          if ! pgrep -u "$(id -u)" -x steam >/dev/null \
+            && ! pgrep -u "$(id -u)" -f '[/][S]team/([s]team\.sh|[u]buntu12_|[s]teamrt)|[s]teamwebhelper' >/dev/null; then
+            exit 0
+          fi
+          sleep 1
+        done
+        pkill -u "$(id -u)" -f '[/][S]team/([s]team\.sh|[u]buntu12_|[s]teamrt)|[s]teamwebhelper' || true
+        for _ in $(seq 1 10); do
+          if ! pgrep -u "$(id -u)" -x steam >/dev/null \
+            && ! pgrep -u "$(id -u)" -f '[/][S]team/([s]team\.sh|[u]buntu12_|[s]teamrt)|[s]teamwebhelper' >/dev/null; then
+            exit 0
+          fi
+          sleep 1
+        done
+        exit 1
+      changed_when: true
+      when:
+        - _ff13_aoo_localconfig | length > 0
+        - "'changed: true' in (_ff13_aoo_vdf_probe.stdout | default(''))"
+        - dg_ff13_aoo_stop_steam | bool
+        - _ff13_aoo_steam_running.rc == 0
+
+    - name: Write Final Fantasy XIII trilogy Proton DLL overrides into Steam localconfig.vdf
+      ansible.builtin.command: >-
+        python3 {{ dg_project_root }}/scripts/set-steam-launch-options.py
+        --localconfig {{ _ff13_aoo_localconfig | quote }}
+        {% for g in _ff13_aoo_installed_games %}
+        --set {{ g.appid | quote }} {{ dg_ff13_aoo_launch_options | quote }}
+        {% endfor %}
+      register: _ff13_aoo_set_vdf
+      changed_when: "'changed: true' in _ff13_aoo_set_vdf.stdout"
+      when:
+        - _ff13_aoo_localconfig | length > 0
+        - "'changed: true' in (_ff13_aoo_vdf_probe.stdout | default(''))"

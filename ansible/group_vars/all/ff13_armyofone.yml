@@ -1,0 +1,176 @@
+# Final Fantasy XIII Trilogy community overhaul (KarpTheMagikarp/ArmyOfOne).
+# Run with ansible/install-ff13-armyofone.yml or
+# `ansible-playbook site.yml --tags ff13_armyofone`. See docs/ff13-armyofone.md.
+#
+# Patches all installed Steam titles of the FF XIII trilogy headlessly via
+# ArmyOfOne's standard-library Python patching core (patcher/) combined with the
+# SHA256-pinned v1.1.2 binary mod payload (NovaFix 1.0.2, 4GB LAA + XIII CEG
+# dinput8.dll shim, XIII Save Anywhere, XIII-2 Audio Fix, Lightning Returns
+# Engine Fixes / Mouse Support / Sharper Shadows / Ambient Occlusion, and the
+# ReShade 6.8.0 Fabula-Lous Shader presets), plus optional auto-staged 4K HD
+# Fonts & GUI and LR DLC Restoration mods from NexusMods.
+
+dg_ff13_aoo_version: "v1.1.2"
+dg_ff13_aoo_version_num: "1.1.2"
+dg_ff13_aoo_repo: "KarpTheMagikarp/ArmyOfOne"
+
+dg_ff13_aoo_releases_dir: "{{ dg_roms_final_root }}/PC/releases"
+
+dg_ff13_aoo_win_archive: "ArmyOfOne-{{ dg_ff13_aoo_version }}-windows.zip"
+dg_ff13_aoo_win_url: "https://github.com/{{ dg_ff13_aoo_repo }}/releases/download/{{ dg_ff13_aoo_version }}/ArmyOfOne-windows.zip"
+dg_ff13_aoo_win_sha256: "e4614d07c8a756235f5c26f68ce0e0ebc8573c6a7b181d9b084a4c9bca268dba"
+
+dg_ff13_aoo_src_archive: "ArmyOfOne-{{ dg_ff13_aoo_version }}-src.tar.gz"
+dg_ff13_aoo_src_url: "https://github.com/{{ dg_ff13_aoo_repo }}/archive/refs/tags/{{ dg_ff13_aoo_version }}.tar.gz"
+dg_ff13_aoo_src_sha256: "c15683e8b2a6d770e30f384ef2620c137724c325687e223733e11851496d7bb6"
+
+dg_ff13_aoo_tool_root: "{{ dg_box_home }}/tools/army-of-one"
+dg_ff13_aoo_tool_dir: "{{ dg_ff13_aoo_tool_root }}/{{ dg_ff13_aoo_version }}"
+
+# Steam library holding the Final Fantasy XIII trilogy (defaults to the iSCSI
+# Steam library root defined in group_vars/all/main.yml). Override in
+# host_vars/localhost.yml if installed in another Steam library.
+dg_ff13_aoo_steam_library_root: "{{ dg_steam_iscsi_root }}"
+dg_ff13_aoo_steam_common_dir: "{{ dg_ff13_aoo_steam_library_root }}/steamapps/common"
+dg_ff13_aoo_steam_compatdata_dir: "{{ dg_ff13_aoo_steam_library_root }}/steamapps/compatdata"
+
+# In-box Steam root owning userdata/*/config/localconfig.vdf.
+dg_ff13_aoo_steam_root: "{{ dg_box_home }}/.local/share/Steam"
+dg_ff13_aoo_steam_localconfig: ""
+dg_ff13_aoo_stop_steam: false
+
+# Proton must load native proxy DLLs beside each game executable:
+#   - d3d9.dll    : NovaFix 1.0.2 (-> ReShade\d3d9.dll -> Proton system32 DXVK)
+#   - dinput8.dll : FF XIII 4GB CEG compatibility shim (-> builtin dinput8)
+#   - version.dll : 4K HD Fonts and GUI loader (-> builtin version)
+dg_ff13_aoo_launch_options: 'WINEDLLOVERRIDES="d3d9,dinput8,version=n,b" %command%'
+
+# Recommended 4K UI / DLC Restoration mods from NexusMods ("Worth getting" in
+# ArmyOfOne's manifest). Modes:
+#   auto     - fetch via scripts/nexus-download.py when NEXUS_MODS_API_KEY is set,
+#              install any archives already staged, warn/skip if neither exists
+#   required - fail with a download manifest if any Nexus mod archive is missing
+#   off      - install only the bundled GitHub ArmyOfOne patches
+dg_ff13_aoo_nexus_mods_mode: "auto"
+dg_ff13_aoo_nexus_staging_root: "{{ dg_roms_final_root }}/PC/mods/NexusMods/ff13_trilogy"
+
+dg_ff13_aoo_archive_red_flags:
+  - steam_api.dll
+  - steam_api64.dll
+  - steam_appid.txt
+  - 3dmgame.ini
+  - codex
+  - autorun.inf
+
+# Shared maxed-out 4K / RTX 5090 / 240 Hz NovaFix settings for XIII & XIII-2.
+# Seeded once per game so later in-game F8 menu tweaks survive playbook reruns.
+dg_ff13_aoo_xiii_pair_settings: &ff13_aoo_xiii_pair_settings
+  Display:
+    GraphicsSource: "This Patcher"
+    DisplayMode: "Borderless Fullscreen"
+    Resolution: "3840x2160"
+    RefreshRate: "Automatic"
+  Performance:
+    VSync: "On"
+    FrameRateLimit: "120"
+    D3D9Backend: "Automatic"
+    ShowFpsCounter: "Off"
+  Quality:
+    ShadowResolution: "8192"
+    MSAA: "8"
+    AnisotropicFiltering: "16"
+
+dg_ff13_aoo_games:
+  - game_id: ffxiii
+    ui_id: ff13
+    appid: "292120"
+    name: "FINAL FANTASY XIII"
+    folder: "FINAL FANTASY XIII"
+    exe_rel: "white_data/prog/win/bin/ffxiiiimg.exe"
+    proxy_rel: "white_data/prog/win/bin"
+    enabled_patches:
+      - install_novafix
+      - install_dinput8_shim
+      - flip_laa_flag
+      - install_save_anywhere
+      - install_reshade
+    settings: *ff13_aoo_xiii_pair_settings
+    nexus_mods:
+      - key: ff13_hd_fonts_gui
+        game: finalfantasy13
+        mod: "67"
+        file: "1317"
+        dir: "ff13-67-hd-fonts-gui"
+        name: "4K HD Fonts and GUI v4.1 (Standalone Base Mod)"
+        url: "https://www.nexusmods.com/finalfantasy13/mods/67"
+
+  - game_id: ffxiii2
+    ui_id: ff13-2
+    appid: "292140"
+    name: "FINAL FANTASY XIII-2"
+    folder: "FINAL FANTASY XIII-2"
+    exe_rel: "alba_data/prog/win/bin/ffxiii2img.exe"
+    proxy_rel: "alba_data/prog/win/bin"
+    enabled_patches:
+      - flip_laa_flag
+      - install_novafix
+      - install_audio_fix
+      - install_reshade
+    settings: *ff13_aoo_xiii_pair_settings
+    nexus_mods:
+      - key: ff13_2_hd_fonts_gui
+        game: finalfantasyxiii2
+        mod: "40"
+        file: "150"
+        dir: "ff13-2-40-hd-fonts-gui"
+        name: "4K HD Fonts and GUI + Shader Fixes v2.2 (Standalone Base Mod)"
+        url: "https://www.nexusmods.com/finalfantasyxiii2/mods/40"
+
+  - game_id: ffxiii3
+    ui_id: lr
+    appid: "345350"
+    name: "LIGHTNING RETURNS: FINAL FANTASY XIII"
+    folder: "LIGHTNING RETURNS FINAL FANTASY XIII"
+    exe_rel: "LRFF13.exe"
+    proxy_rel: "."
+    enabled_patches:
+      - flip_laa_flag
+      - install_novafix
+      - install_lr_mouse
+      - install_lr_engine_fixes
+      - install_lr_shadows
+      - install_lr_ao
+      - install_reshade
+    settings:
+      Performance:
+        D3D9Backend: "Automatic"
+        ShowFpsCounter: "Off"
+      Quality:
+        MapSize: "4096"
+        AmbientOcclusion: "On"
+    nexus_mods:
+      - key: lr_hd_fonts_gui
+        game: lightningreturnsfinalfantasy13
+        mod: "33"
+        file: "119"
+        dir: "lr-33-hd-fonts-gui"
+        name: "4K HD Fonts and GUI v1.0 (Manual Install)"
+        url: "https://www.nexusmods.com/lightningreturnsfinalfantasy13/mods/33"
+      - key: lr_outerworld_addons
+        game: lightningreturnsfinalfantasy13
+        mod: "23"
+        file: "98"
+        dir: "lr-23a-outerworld-addons"
+        name: "Outerworld Addons v1.1"
+        url: "https://www.nexusmods.com/lightningreturnsfinalfantasy13/mods/23"
+      - key: lr_aerith_garb
+        game: lightningreturnsfinalfantasy13
+        mod: "23"
+        file: "99"
+        dir: "lr-23b-aerith-garb"
+        name: "Aerith Garb Restoration v1.1"
+        url: "https://www.nexusmods.com/lightningreturnsfinalfantasy13/mods/23"
+
+# Set true (e.g. -e dg_ff13_aoo_revert=true) to cleanly revert all ArmyOfOne
+# patches, Nexus drawer mods, and Steam launch options while preserving save data.
+dg_ff13_aoo_revert: false

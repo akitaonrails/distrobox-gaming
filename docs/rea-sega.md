@@ -12,8 +12,8 @@ cd ansible && ansible-playbook install-rea-sega.yml   # or site.yml --tags rea_s
 
 | | |
 |---|---|
-| Release | `v0.9.0` Linux tarball (SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
-| Install | `tools/rea-sega/SegaRacingLauncher-0.9.0-linux-x86_64/` |
+| Release | `v0.10.1` Linux tarball (SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
+| Install | `tools/rea-sega/SegaRacingLauncher-0.10.1-linux-x86_64/` |
 | Data | `~/.local/share/rea-sega/` — `launcher.cfg`, `controls.cfg`, `wheel.ini`, `settings/`, `saves/`, `runtimes/` saves/logs, Wine prefix |
 | Library | `EmuDeck/roms_rare/TeknoParrot` |
 | BIOS | `EmuDeck/Emulation/bios` (F355's `dc/f355bios.zip`, Chihiro files) |
@@ -44,10 +44,15 @@ Linux Wine runner `GE-Proton11-16`, with bounded 64 KiB PCP threads for SEGA
 Racing Classic, `WAL_DRIVES` cabinet drive redirection, and `wal_ringedge`
 `HeapAlloc` zeroing + `WAL_RINGEDGE_MAX_FPS` pacing in v0.7.6–v0.7.7, plus
 bundled `cabextract 1.11` and 128-button / `Source::Aux` `wheel.ini` remapping
-with OutRun 2 SP SDX paddle forwarding in `v0.7.8`, and gamepad remapping
+with OutRun 2 SP SDX paddle forwarding in `v0.7.8`, gamepad remapping
 (`controls.cfg`), automatic `saves/<game>/` snapshots, 5-band audio EQ + reverb
-DSP, multi-device wheel/H-shifter support, and Chihiro via bundled `xbased` in
-`v0.8.0`–`v0.9.0`). The
+DSP, multi-device wheel/H-shifter support, Chihiro via bundled `xbased` in
+`v0.8.0`–`v0.9.0`, and in `v0.9.1`–`v0.10.1` (`rea-launcher-sdk v0.18.0`):
+statically linked SDL 3.4.22 + `libusb-1.0` USB HID pad loading, focus-gated
+keyboard driving, 250 Hz direct-drive wheel FFB velocity damping + 3% centre
+ramp, `WAL_WINDOW_CLOSE=1` clean `Alt+F4` exits, outer `gamescope` detection,
+host HTTP proxy scrubbing, and `bwrap`/`gamescope` `LD_LIBRARY_PATH`
+preservation). The
 launcher offers Look (original / recommended / steam_deck), game render size,
 output size, FSR/NIS/linear/nearest upscaling, sharpness, fullscreen, steering
 lock (270° default), force feedback and stick dead zone. Pads: left stick

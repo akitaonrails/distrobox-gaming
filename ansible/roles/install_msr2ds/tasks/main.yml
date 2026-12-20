@@ -1,0 +1,262 @@
+---
+# Metroid: Samus Returns — msr2ds native Linux x86_64 AppImage static recompilation
+# (gminustwo/msr2ds). See group_vars/all/msr2ds.yml and docs/msr2ds.md.
+
+- name: Revert Metroid - Samus Returns (msr2ds) when requested
+  when: dg_msr2ds_revert | bool
+  block:
+    - name: Remove msr2ds binary, AOT module, launcher, and desktop entry (saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths:
+          - "{{ dg_msr2ds_launcher }}"
+          - "{{ dg_msr2ds_root }}"
+          - "{{ dg_desktop_render_dir }}/gaming-msr2ds.desktop"
+          - "{{ dg_host_applications_dir }}/gaming-msr2ds.desktop"
+    - name: Refresh host launchers after removing msr2ds
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      changed_when: true
+    - name: Report msr2ds reverted
+      ansible.builtin.debug:
+        msg: >-
+          Metroid: Samus Returns (msr2ds) removed. Owned 3DS dump is untouched;
+          saves, save states, and settings under {{ dg_msr2ds_user_dir }} are preserved.
+
+- name: Install Metroid - Samus Returns (msr2ds)
+  when: not (dg_msr2ds_revert | bool)
+  block:
+    - name: Check owned decrypted Metroid - Samus Returns 3DS dump
+      ansible.builtin.stat:
+        path: "{{ dg_msr2ds_rom }}"
+      register: _msr_rom
+
+    - name: Require owned Metroid - Samus Returns 3DS dump
+      ansible.builtin.assert:
+        that: _msr_rom.stat.isreg | default(false)
+        fail_msg: >-
+          Missing decrypted Metroid: Samus Returns 3DS dump (.3ds/.cci/.cxi/.zcci)
+          at {{ dg_msr2ds_rom }}. Override dg_msr2ds_rom in host_vars/localhost.yml
+          if your dump lives elsewhere. See docs/msr2ds.md.
+
+    - name: Verify 3DS dump NCSD/NCCH Program ID and decryption status
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import hashlib, json, struct, sys
+            p = sys.argv[1]
+            ext = p.lower().rsplit(".", 1)[-1] if "." in p else ""
+            if ext in ("zcci", "zcxi"):
+                print(json.dumps({"compressed": True, "program_id": "compressed", "decrypted": True}))
+                raise SystemExit(0)
+            with open(p, "rb") as f:
+                hdr = f.read(0x200)
+                at = 0
+                if hdr[0x100:0x104] == b"NCSD":
+                    at = struct.unpack_from("<I", hdr, 0x120)[0] * 0x200
+                    f.seek(at)
+                    hdr = f.read(0x200)
+                if hdr[0x100:0x104] != b"NCCH":
+                    raise SystemExit("Not a valid NCSD/NCCH 3DS image")
+                prog_id = f"{struct.unpack_from('<Q', hdr, 0x118)[0]:016X}"
+                prod_code = hdr[0x150:0x160].rstrip(b"\x00").decode("ascii", "replace")
+                plain = bool(hdr[0x18F] & 0x04)
+                if not plain:
+                    f.seek(at + 0x200)
+                    ex = f.read(0x400)
+                    plain = (hashlib.sha256(ex).digest() == hdr[0x160:0x180])
+            print(json.dumps({
+                "compressed": False,
+                "program_id": prog_id,
+                "product_code": prod_code,
+                "decrypted": plain,
+            }))
+          - "{{ dg_msr2ds_rom }}"
+      register: _msr_probe
+      changed_when: false
+
+    - name: Require supported decrypted Metroid - Samus Returns release
+      ansible.builtin.assert:
+        that:
+          - (_msr_probe.stdout | from_json).decrypted | bool
+          - >-
+            ((_msr_probe.stdout | from_json).compressed | bool) or
+            ((_msr_probe.stdout | from_json).program_id in dg_msr2ds_supported_program_ids)
+        fail_msg: >-
+          Unsupported or encrypted Metroid: Samus Returns image ({{ _msr_probe.stdout }}).
+          msr2ds v{{ dg_msr2ds_version }} requires a decrypted dump of USA
+          (00040000001BB200), Europe (00040000001BFB00), or Japan (00040000001BFC00).
+
+    - name: Ensure AOT build dependencies and shaderc are installed in the gaming box
+      ansible.builtin.command:
+        argv: "{{ ['distrobox-enter', '-n', dg_box_name, '--', 'sudo', 'pacman', '-S', '--noconfirm', '--needed'] + dg_msr2ds_box_packages }}"
+        chdir: "{{ dg_box_home }}"
+      register: _msr_pkgs
+      changed_when: "'there is nothing to do' not in (_msr_pkgs.stdout ~ _msr_pkgs.stderr)"
+
+    - name: Ensure msr2ds staging, install, user, icon, and launcher directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_msr2ds_asset_staging | dirname }}"
+        - "{{ dg_msr2ds_root }}"
+        - "{{ dg_msr2ds_user_dir }}/msr"
+        - "{{ dg_msr2ds_user_dir }}/native-save/savedata"
+        - "{{ dg_msr2ds_user_dir }}/states"
+        - "{{ dg_msr2ds_user_dir }}/mods/textures"
+        - "{{ dg_msr2ds_user_dir }}/mods/game"
+        - "{{ dg_msr2ds_launcher | dirname }}"
+        - "{{ dg_desktop_render_dir }}"
+        - "{{ dg_msr2ds_host_icon | dirname }}"
+
+    - name: Stage pinned msr2ds AppImage in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_msr2ds_asset_url }}"
+        dest: "{{ dg_msr2ds_asset_staging }}"
+        checksum: "sha256:{{ dg_msr2ds_asset_sha256 }}"
+        mode: "0644"
+
+    - name: Install verified msr2ds AppImage
+      ansible.builtin.copy:
+        src: "{{ dg_msr2ds_asset_staging }}"
+        dest: "{{ dg_msr2ds_appimage }}"
+        remote_src: true
+        mode: "0755"
+
+    - name: Write owned 3DS dump path to user/msr/game-path.txt
+      ansible.builtin.copy:
+        dest: "{{ dg_msr2ds_game_path_file }}"
+        content: "{{ dg_msr2ds_rom }}\n"
+        mode: "0644"
+
+    - name: Check host hicolor icon for gaming-msr2ds.desktop
+      ansible.builtin.stat:
+        path: "{{ dg_msr2ds_host_icon }}"
+      register: _msr_icon_stat
+
+    - name: Extract msr2ds PNG icon from AppImage when absent
+      when: not (_msr_icon_stat.stat.exists | default(false))
+      ansible.builtin.shell: |
+        set -eu
+        tmp_dir="$(mktemp -d)"
+        trap 'rm -rf "$tmp_dir"' EXIT
+        cd "$tmp_dir"
+        env -u APPIMAGE_EXTRACT_AND_RUN "{{ dg_msr2ds_appimage }}" --appimage-extract >/dev/null
+        icon_src="$(find "$tmp_dir/squashfs-root/usr/share/icons" -type f -name '*.png' | sort -r | head -n 1 || true)"
+        if [ -z "$icon_src" ]; then
+          icon_src="$(find "$tmp_dir/squashfs-root" -maxdepth 3 -type f -name '*.png' | head -n 1 || true)"
+        fi
+        if [ -n "$icon_src" ] && [ -f "$icon_src" ]; then
+          install -m 0644 "$icon_src" "{{ dg_msr2ds_host_icon }}"
+          echo ICON_INSTALLED
+        fi
+      register: _msr_icon_extract
+      changed_when: "'ICON_INSTALLED' in _msr_icon_extract.stdout"
+
+    - name: Check compiled msr2ds AOT module and version preparation stamp
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ dg_msr2ds_aot_module }}"
+        - "{{ dg_msr2ds_prepared_stamp }}"
+      register: _msr_aot_state
+
+    - name: Build native AOT recompiled C++ module headlessly from owned 3DS dump
+      when: >-
+        not (_msr_aot_state.results[0].stat.exists | default(false)) or
+        not (_msr_aot_state.results[1].stat.exists | default(false))
+      ansible.builtin.shell:
+        chdir: "{{ dg_msr2ds_root }}"
+        cmd: |
+          set -eu
+          tmp_extract="{{ dg_msr2ds_root }}/.recomp-extract-tmp"
+          rm -rf "$tmp_extract" "{{ dg_msr2ds_prepared_stamp }}"
+          mkdir -p "$tmp_extract"
+          trap 'rm -rf "$tmp_extract"' EXIT
+          (
+            cd "$tmp_extract"
+            env -u APPIMAGE_EXTRACT_AND_RUN "{{ dg_msr2ds_appimage }}" --appimage-extract >/dev/null
+          )
+          recomp_script="$(find "$tmp_extract/squashfs-root" -type f -path '*/tools/msr/recomp/build_module.py' | head -n 1)"
+          if [ -z "$recomp_script" ]; then
+            echo "Could not locate tools/msr/recomp/build_module.py in {{ dg_msr2ds_appimage }}" >&2
+            exit 1
+          fi
+          {{ dg_in_box }} sh -lc '
+            set -eu
+            export PATH="/usr/bin:/bin:$PATH"
+            /usr/bin/python3 "$1" \
+              --dump "$2" \
+              --user "$3" \
+              --cxx /usr/bin/clang++ \
+              --port-version "$4"
+          ' sh "$recomp_script" "{{ dg_msr2ds_rom }}" "{{ dg_msr2ds_user_dir }}" "{{ dg_msr2ds_version }}"
+          test -f "{{ dg_msr2ds_aot_module }}"
+          printf '%s\n' "{{ dg_msr2ds_version }}" > "{{ dg_msr2ds_prepared_stamp }}"
+      register: _msr_prepare
+      changed_when: true
+
+    - name: Seed maxed 4K 120 FPS Vulkan settings.ini once (preserves in-game F1 / Select edits)
+      ansible.builtin.template:
+        src: settings.ini.j2
+        dest: "{{ dg_msr2ds_settings_file }}"
+        mode: "0644"
+        force: false
+
+    - name: Deploy Metroid - Samus Returns (msr2ds) launcher
+      ansible.builtin.template:
+        src: msr2ds.sh.j2
+        dest: "{{ dg_msr2ds_launcher }}"
+        mode: "0755"
+
+    - name: Render Metroid - Samus Returns (msr2ds) desktop entry
+      ansible.builtin.template:
+        src: gaming-msr2ds.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-msr2ds.desktop"
+        mode: "0644"
+
+    - name: Publish Metroid - Samus Returns (msr2ds) desktop entry on the host
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _msr_host_launchers
+      changed_when: >-
+        'installed ' in _msr_host_launchers.stdout or
+        'removed stale ' in _msr_host_launchers.stdout
+
+    - name: Find superseded msr2ds AppImages in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_msr2ds_asset_staging | dirname }}"
+        patterns:
+          - "msr2ds-*-x86_64.AppImage"
+        file_type: file
+        recurse: false
+      register: _msr_staged_appimages
+
+    - name: Prune superseded msr2ds AppImages from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _msr_staged_appimages.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: (item.path | basename) != dg_msr2ds_asset_name
+
+    - name: Report Metroid - Samus Returns (msr2ds) installation
+      ansible.builtin.debug:
+        msg: >-
+          Metroid: Samus Returns (msr2ds v{{ dg_msr2ds_version }}) installed at
+          {{ dg_msr2ds_appimage }} with AOT module {{ dg_msr2ds_aot_module }};
+          launcher {{ dg_msr2ds_launcher }} (`msr2ds` boots directly,
+          `msr2ds launcher` opens the launcher UI). Saves & settings under
+          {{ dg_msr2ds_user_dir }}.

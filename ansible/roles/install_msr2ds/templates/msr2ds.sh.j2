@@ -1,0 +1,52 @@
+#!/usr/bin/env sh
+# msr2ds — Metroid: Samus Returns static recompilation (gminustwo/msr2ds).
+# Managed by distrobox-gaming (install_msr2ds).
+#
+# Usage:
+#   msr2ds              # boot Metroid: Samus Returns directly (--direct)
+#   msr2ds launcher     # open the graphical msr2ds launcher (--launcher)
+#   msr2ds --version    # print installed version
+set -eu
+
+if [ "${1:-}" = "--version" ]; then
+  echo "msr2ds {{ dg_msr2ds_version }} (gminustwo/msr2ds, Metroid: Samus Returns)"
+  exit 0
+fi
+
+APP="{{ dg_msr2ds_appimage }}"
+ROOT_DIR="{{ dg_msr2ds_root }}"
+
+if [ ! -x "$APP" ]; then
+  printf '%s\n' 'msr2ds is not installed. Run: cd ansible && ansible-playbook install-msr2ds.yml' >&2
+  exit 1
+fi
+
+# Focus the main 4K gaming monitor on Hyprland (best-effort).
+if [ ! -e /.dockerenv ] && command -v hyprctl >/dev/null 2>&1 && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+  hyprctl dispatch focusmonitor "{{ dg_msr2ds_main_output }}" >/dev/null 2>&1 || true
+fi
+
+if [ -e /.dockerenv ]; then
+  export APPIMAGE_EXTRACT_AND_RUN=1
+fi
+
+export APPIMAGE="$APP"
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
+export __NV_PRIME_RENDER_OFFLOAD="${__NV_PRIME_RENDER_OFFLOAD:-1}"
+export __GLX_VENDOR_LIBRARY_NAME="${__GLX_VENDOR_LIBRARY_NAME:-nvidia}"
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS="${SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS:-1}"
+
+cd "$ROOT_DIR"
+
+case "${1:-}" in
+  launcher|--launcher)
+    shift
+    exec "$APP" --launcher "$@"
+    ;;
+esac
+
+if [ "$#" -gt 0 ]; then
+  exec "$APP" "$@"
+fi
+
+exec "$APP" --direct

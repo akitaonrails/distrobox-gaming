@@ -1,0 +1,66 @@
+---
+# Metroid: Samus Returns — msr2ds static recompilation (gminustwo/msr2ds).
+# Native Linux x86_64 AppImage (Vulkan 1.3 PICA200 renderer + SDL3 + libshaderc
+# vertex-shader translation + AOT ARM11-to-C++ recompilation). Supports decrypted
+# .3ds/.cci/.cxi/.zcci/.zcxi dumps of USA, Europe, and Japan releases.
+# See docs/msr2ds.md.
+
+dg_msr2ds_repo: "gminustwo/msr2ds"
+dg_msr2ds_version: "2.5.9"
+dg_msr2ds_release_tag: "v{{ dg_msr2ds_version }}"
+dg_msr2ds_asset_name: "msr2ds-{{ dg_msr2ds_version }}-x86_64.AppImage"
+dg_msr2ds_asset_url: "https://github.com/{{ dg_msr2ds_repo }}/releases/download/{{ dg_msr2ds_release_tag }}/{{ dg_msr2ds_asset_name }}"
+dg_msr2ds_asset_sha256: "af30231e599c0c8aaa3a01da241e2d35f50e50d1a75603643918ba87c9ef9c7a"
+dg_msr2ds_asset_staging: "{{ dg_roms_final_root }}/PC/releases/{{ dg_msr2ds_asset_name }}"
+
+# Owned decrypted Nintendo 3DS dump of Metroid: Samus Returns. Override in
+# host_vars/localhost.yml if using Europe (00040000001BFB00) or Japan
+# (00040000001BFC00); saves are cross-region compatible.
+dg_msr2ds_rom: "{{ dg_azahar_game_dir }}/Metroid - Samus Returns (USA) (EnFrEs)/Metroid - Samus Returns (USA) (En,Fr,Es).cci"
+
+dg_msr2ds_supported_program_ids:
+  - "00040000001BB200"  # USA
+  - "00040000001BFB00"  # Europe
+  - "00040000001BFC00"  # Japan
+
+# Box packages used to run bundled `tools/msr/recomp/build_module.py` headlessly
+# without needing interactive GUI prompts, plus `shaderc` for runtime vertex
+# shader translation (`libshaderc_shared.so.1`).
+dg_msr2ds_box_packages:
+  - clang
+  - python
+  - python-capstone
+  - shaderc
+
+dg_msr2ds_root: "{{ dg_box_home }}/tools/msr2ds"
+dg_msr2ds_appimage: "{{ dg_msr2ds_root }}/msr2ds.AppImage"
+dg_msr2ds_user_dir: "{{ dg_msr2ds_root }}/user"
+dg_msr2ds_settings_file: "{{ dg_msr2ds_user_dir }}/msr/settings.ini"
+dg_msr2ds_game_path_file: "{{ dg_msr2ds_user_dir }}/msr/game-path.txt"
+dg_msr2ds_aot_module: "{{ dg_msr2ds_user_dir }}/msr/recomp/libmsr_aot.so"
+dg_msr2ds_prepared_stamp: "{{ dg_msr2ds_root }}/.dg-prepared-{{ dg_msr2ds_version }}"
+dg_msr2ds_launcher: "{{ dg_box_home }}/bin/msr2ds"
+dg_msr2ds_host_icon: "{{ ansible_facts.env.HOME }}/.local/share/icons/hicolor/512x512/apps/msr2ds.png"
+dg_msr2ds_main_output: "DP-1"
+dg_msr2ds_revert: false
+
+# Maxed-out RTX 5090 + 4K 240 Hz (DP-1) + 8BitDo Ultimate 2 baseline seeded once
+# into user/msr/settings.ini (`force: false` preserves in-game F1 / Select edits):
+# - resolution=9 (9x = 2160p native 4K internal render), aniso=16 (16x AF)
+# - filter=fsr (AMD FidelityFX FSR 1 EASU + RCAS), fxaa=true, smooth_packs=true,
+#   sharp_ui=true (crisp HUD/menus/text at 4K), texture_detail=1 (full size)
+# - frame_rate=120 (exact 2:1 even frame cadence on a 240 Hz display; upstream
+#   #108 explicitly warns that 144 FPS cannot divide 240 Hz evenly)
+# - fullscreen=true (borderless fullscreen), vsync=true, renderer=vulkan,
+#   power_saving=false
+# - widescreen=true, ultrawide=true, fill_16_10=true, wide_culling=true
+# - unlock_galleries=true, unlock_fusion_mode=true, unlock_hard_mode=true
+dg_msr2ds_fullscreen: true
+dg_msr2ds_resolution: 9
+dg_msr2ds_aniso: 16
+dg_msr2ds_filter: "fsr"
+dg_msr2ds_vsync: true
+dg_msr2ds_frame_rate: 120
+dg_msr2ds_fxaa: true
+dg_msr2ds_smooth_packs: true
+dg_msr2ds_sharp_ui: true

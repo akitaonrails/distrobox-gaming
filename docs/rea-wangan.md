@@ -14,8 +14,8 @@ cd ansible && ansible-playbook install-rea-wangan.yml   # or site.yml --tags rea
 
 | | |
 |---|---|
-| Release | `v0.8.1` Linux tarball (SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
-| Install | `tools/rea-wangan/WanganLauncher-0.8.1-linux-x86_64/` |
+| Release | `v0.10.1` Linux tarball (SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
+| Install | `tools/rea-wangan/WanganLauncher-0.10.1-linux-x86_64/` |
 | Data | `~/.local/share/rea-wangan/` — `launcher.cfg`, `controls.cfg`, `wheel.ini`, `settings/`, `saves/`, `runtimes/` saves, Wine prefix |
 | Library | `EmuDeck/roms_rare/TeknoParrot` |
 | Launcher | `bin/wangan`; entry **Wangan Midnight · Arcade Series** |
@@ -57,9 +57,15 @@ the launcher keeps Play off.
 ## Settings and controls
 
 Per-game settings live in `~/.local/share/rea-wangan/settings/<game>.cfg`, with
-4K output, gamescope FSR/NIS defaults, 5-band audio EQ + reverb DSP, direct
-gamepad remapping (`controls.cfg`), automatic `saves/<game>/` snapshots, and
-multi-device wheel/H-shifter bindings (`rea-launcher-sdk v0.17.1` in `v0.8.1`). Pad: left stick steers, RT/LT
+4K output, gamescope FSR/NIS defaults, 60 Hz cabinet frame pacing on high-refresh
+monitors (`DXVK_FRAME_RATE=60` on WMMT 5–6RR and monotonic 60 Hz
+`adm_swap_buffers` pacing on WMMT 3/3DX+), 5-band audio EQ + reverb DSP, direct
+gamepad remapping (`controls.cfg`), focus-gated keyboard driving, 6-speed
+H-pattern shifter + 250 Hz DD wheel FFB damping, automatic `saves/<game>/`
+snapshots (including `OpenParrot_Cars/`, `mileage.dat`, and WMMT 6RR backup
+files), host HTTP proxy scrubbing for local ALL.Net/Mucha emulation, and
+statically linked SDL 3.4.22 + `libusb-1.0` USB HID pad loading
+(`rea-launcher-sdk v0.18.0` in `v0.10.1`). Pad: left stick steers, RT/LT
 accelerate/brake, RB/LB shift, Y view, X intrude, Back insert card, Start coin,
 A test menu. The first start of an MT5/MT6 game builds the Wine prefix and
 takes a minute.

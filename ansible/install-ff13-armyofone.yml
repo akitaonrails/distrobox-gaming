@@ -1,0 +1,11 @@
+---
+# Focused playbook: Final Fantasy XIII Trilogy overhaul (ArmyOfOne + NovaFix + 4K UI).
+# Usage:
+#   cd ansible && ansible-playbook install-ff13-armyofone.yml
+#   cd ansible && ansible-playbook install-ff13-armyofone.yml -e dg_ff13_aoo_stop_steam=true
+#   cd ansible && ansible-playbook install-ff13-armyofone.yml -e dg_ff13_aoo_revert=true
+- name: Install Final Fantasy XIII Trilogy overhaul (ArmyOfOne)
+  hosts: localhost
+  connection: local
+  roles:
+    - install_ff13_armyofone

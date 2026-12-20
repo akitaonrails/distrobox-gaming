@@ -15,19 +15,24 @@ cd ansible && ansible-playbook install-rea-sega-rally-revo.yml
 
 | | |
 |---|---|
-| Release | `v0.8.0`, `SRRLauncher-v0.8.0-x86_64.AppImage` (SHA256 pinned; archived in `ROMS_FINAL/PC/releases/`) |
+| Release | `v0.8.2`, `SRRLauncher-v0.8.2-x86_64.AppImage` (SHA256 pinned; archived in `ROMS_FINAL/PC/releases/`) |
 | Owned source | `ROMS_FINAL/PC/games/SEGA-Rally-Revo_Win_EN-FR-DE-ES-IT-PL_Full-Rip/Sega Rally` (the pristine NAS Full-Rip, `SEGA Rally_SSE1.exe` sha256 `22655a54…` + `SEGA Rally.exe` sha256 `ad84ecea…`, the recognised v4.0.6.0 release) |
 | AppImage | `tools/rea-sega-rally-revo/` |
 | Prefix + private runtime | `~/.local/share/srr-launcher/` (launcher's own default; `SRR_PREFIX` can override) |
 | Launcher | `bin/rea-sega-rally-revo` → AppImage (`srr-play`): settings window, then play |
 | Entry | Walker **Sega Rally Revo (REA)** |
 
-v0.7.0–v0.8.0 (`rea-launcher-sdk v0.15.0`) upgrade bundled Linux DXVK
+v0.7.0–v0.8.2 (`rea-launcher-sdk v0.17.1`) upgrade bundled Linux DXVK
 (`x32/d3d9.dll`) to `v3.2.1`, add an `auto_exposure` (`on`/`off`) Picture-tab
 toggle (patching `SEGA Rally_SSE1.exe` when `off` so bright Tropical skies do
-not darken the track/cockpit), and add `rea_dinput.dll` steering-wheel + FFB
-support (`wheel = auto` default, 270° lock, split-USB pedals, preserving
-`config.ini.srr-backup` when switching back to a gamepad).
+not darken the track/cockpit), add `rea_dinput.dll` steering-wheel + FFB
+support (`wheel = auto` default, 270° lock, split-USB pedals, Logitech RS50
+`046d:c276` support, wheel D-pad/face/paddle menu navigation, `E_HANDLE`
+null-HWND static-initializer probe handling, zero-duration `INFINITE` FFB
+effects, `×1000` microsecond Sine vibration period scaling, and bypassing the
+hidden `0.0` save-profile FFB multiplier), guard the `Press Any Button` crash
+(`0x0066EB44`) when an unconfigured DirectInput pad is connected, and detect
+unpatched retail v1.0 DVD folders.
 
 ## What the launcher handles
 

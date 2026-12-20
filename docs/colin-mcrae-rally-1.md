@@ -5,7 +5,7 @@ replaces our older Wine setup. The role uses the original PC game in
 `{{ dg_cmr1_source_dir }}` without modifying it. This machine has the supported
 European v1.5 fan-pack `Rally.exe` (SHA256
 `46500c8e22ce3e943b6855eca63ae9288261162347ca76fa36cad77cbb19c0bb`).
-The REA launcher v0.13.0 ZIP is pinned by SHA256 and staged in
+The REA launcher v0.13.1 ZIP is pinned by SHA256 and staged in
 `ROMS_FINAL/PC/releases/`. Future updates come from this GitHub repository.
 v0.5.1 fixes a post-stage crash with this exact community-patched executable
 and applies fixes F20–F27 to it, including the depth-buffer and HD-art fixes.
@@ -62,6 +62,11 @@ and `[DirectXExt] ExtraEnumeratedResolutions` for dual-monitor and non-60 Hz
 desktops, add DirectInput wheel pedal support via `rea_dinput.dll` (`wheel = auto|on|off`
 with `wheel.ini` fallback), add an optional `units = mph|kmh` Picture-tab HUD speed
 unit override, and log the full SHA-256 of unrecognized `Rally.exe` builds.
+v0.13.1 (`rea-launcher-sdk v0.16.0`) fixes a `0xC0000005` crash at `0x00499840`
+after the Championship end-of-rally `"Congratulations"` screen when HD front-end
+artwork (`FE_TWINS`) reloaded a released 2D surface slot, bypasses 3D
+texture-staging calls (`flags & 0x10`) in `cmr_hd_load_2d`, and resolves default
+`Saved Games` via `FOLDERID_SavedGames`.
 
 Run `ansible-playbook install-rea-colin-mcrae.yml` from `ansible/`. The role
 checks the game hash, installs the launcher in its own directory and Wine

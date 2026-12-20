@@ -1,0 +1,84 @@
+---
+# Cleanly revert ArmyOfOne bundled patches, Nexus drawer mods, and Steam launch
+# options across all installed Final Fantasy XIII trilogy games while preserving
+# all save data (including Save Anywhere's save-locations/*.where files).
+
+- name: Check ArmyOfOne tool directory for journaled revert
+  ansible.builtin.stat:
+    path: "{{ dg_ff13_aoo_tool_dir }}/main.py"
+  register: _ff13_aoo_rv_tool
+
+- name: Revert ArmyOfOne patches and drawer mods via recorded journals
+  ansible.builtin.shell: |
+    set -eu
+    spec_tmp="$(mktemp)"
+    trap 'rm -f "$spec_tmp"' EXIT
+    cat <<'EOF_SPEC' > "$spec_tmp"
+    {{
+      {
+        'steam_library_root': dg_ff13_aoo_steam_library_root,
+        'games': (
+          dg_ff13_aoo_games
+          | map('combine', {})
+          | list
+        )
+      } | to_json
+    }}
+    EOF_SPEC
+    python3 - <<'PY' "$spec_tmp" {{ dg_ff13_aoo_steam_common_dir | quote }}
+    import json, sys
+    p, common = sys.argv[1], sys.argv[2]
+    data = json.load(open(p))
+    for g in data["games"]:
+        g["game_dir"] = f"{common}/{g['folder']}"
+    json.dump(data, open(p, "w"))
+    PY
+    python3 {{ (role_path + '/files/apply_armyofone.py') | quote }} \
+      --tool-dir {{ dg_ff13_aoo_tool_dir | quote }} \
+      --mode revert \
+      --spec-json "$spec_tmp"
+  register: _ff13_aoo_rv_run
+  changed_when: "'changed: true' in _ff13_aoo_rv_run.stdout"
+  when: _ff13_aoo_rv_tool.stat.exists
+
+- name: Remove ArmyOfOne tool directory via revert_guard (preserving registered saves)
+  ansible.builtin.include_role:
+    name: revert_guard
+  vars:
+    revert_paths:
+      - "{{ dg_ff13_aoo_tool_root }}"
+
+- name: Auto-discover the in-box Steam localconfig.vdf (revert)
+  ansible.builtin.find:
+    paths: "{{ dg_ff13_aoo_steam_root }}/userdata"
+    patterns: localconfig.vdf
+    recurse: true
+  register: _ff13_aoo_rv_localconfigs
+  when: dg_ff13_aoo_steam_localconfig | length == 0
+
+- name: Resolve the Steam localconfig.vdf path for revert
+  ansible.builtin.set_fact:
+    _ff13_aoo_rv_localconfig: >-
+      {{
+        dg_ff13_aoo_steam_localconfig if (dg_ff13_aoo_steam_localconfig | length > 0)
+        else (_ff13_aoo_rv_localconfigs.files | map(attribute='path') | list | first
+              if (_ff13_aoo_rv_localconfigs.files | default([]) | length == 1) else '')
+      }}
+
+- name: Clear Final Fantasy XIII trilogy Steam launch options (close Steam first)
+  ansible.builtin.command: >-
+    python3 {{ dg_project_root }}/scripts/set-steam-launch-options.py
+    --localconfig {{ _ff13_aoo_rv_localconfig | quote }}
+    {% for g in dg_ff13_aoo_games %}
+    --set {{ g.appid | quote }} ""
+    {% endfor %}
+  register: _ff13_aoo_rv_vdf
+  changed_when: "'changed: true' in _ff13_aoo_rv_vdf.stdout"
+  failed_when: false
+  when: _ff13_aoo_rv_localconfig | length > 0
+
+- name: Report revert completion
+  ansible.builtin.debug:
+    msg:
+      - "Final Fantasy XIII Trilogy ArmyOfOne patches and drawer mods reverted."
+      - "Save data (including Save Anywhere save-locations/*.where) and NAS-staged archives were preserved."

@@ -13,8 +13,8 @@ cd ansible && ansible-playbook install-rea-initiald.yml   # or site.yml --tags r
 
 | | |
 |---|---|
-| Release | `v0.9.0` Linux tarball (SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
-| Install | `tools/rea-initiald/InitialDLauncher-0.9.0-linux-x86_64/` (hub, components, patches, scripts) |
+| Release | `v0.10.1` Linux tarball (SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
+| Install | `tools/rea-initiald/InitialDLauncher-0.10.1-linux-x86_64/` (hub, components, patches, scripts) |
 | Data | `~/.local/share/rea-initiald/` — `launcher.cfg`, `controls.cfg`, `wheel.ini`, `settings/<game>.cfg`, `saves/<game>/`, `runtimes/<game>` saves, WAL prefix |
 | Launcher | `bin/initiald`; entry **Initial D · Arcade Series** |
 
@@ -49,18 +49,22 @@ threads, a 60 FPS cabinet frame limiter (`WAL_RINGEDGE_MAX_FPS=60`) for Stage
 `wal-*.log` / `amdaemon.log` session log capture, the *Initial D THE ARCADE
 Season 5* `IndRun.dll` anti-tamper turn-rate fix, bundled `cabextract 1.11`, and
 interactive 128-button + `Source::Aux` pedal/button-box remapping in
-`wheel.ini`. v0.7.0–v0.9.0 add direct Xbox/PlayStation/8BitDo controller
-remapping (`controls.cfg`), automatic save snapshots in
+`wheel.ini`. v0.7.0–v0.10.1 (`rea-launcher-sdk v0.18.0`) add direct Xbox/PlayStation/8BitDo controller
+remapping (`controls.cfg`), statically linked SDL 3.4.22 + `libusb-1.0` USB HID
+pad loading, focus-gated keyboard driving, automatic save snapshots in
 `~/.local/share/rea-initiald/saves/<game>/`, a 5-band bass/mid/treble EQ + reverb
-DSP across NAOMI 2, Lindbergh and Windows cabinets, and multi-channel H-shifter +
-split wheel/pedal gear setups (`rea-launcher-sdk v0.17.1`). Lindbergh-loader cannot be shipped (CC BY-NC-SA), so the role
+DSP across NAOMI 2, Lindbergh and Windows cabinets, multi-channel H-shifter +
+split wheel/pedal gear setups + 250 Hz DD FFB damping, `WAL_WINDOW_CLOSE=1`
+`Alt+F4` clean exits, outer `gamescope` detection, host HTTP proxy isolation so
+THE ARCADE Season 3/5 connect directly to the local `idac` Aime card server, and
+`bwrap`/`gamescope` `LD_LIBRARY_PATH` preservation for ID4/ID5. Lindbergh-loader cannot be shipped (CC BY-NC-SA), so the role
 builds the pinned source once on the host with Docker and installs it into
 `components/lindbergh/`. That avoids needing Docker inside the gaming box; a
 first Play on a machine without that prebuild would try to build it through
 `docker`/`podman` itself.
 
 Required in the box: `gamescope`, `bubblewrap`, `flycast-git`, `cabextract`,
-a Vulkan driver and 32-bit OpenGL. The role installs the first four.
+`libusb`, a Vulkan driver and 32-bit OpenGL. The role installs the non-driver packages.
 
 ## Settings and controls
 

@@ -150,7 +150,8 @@ dg_save_sets:
   - { name: rea-screamer,         src: [".local/share/screamer-launcher/saves",
                                        "file:.config/screamer-launcher/launcher.cfg"] }
   - { name: rea-outrun-2006,      src: [".local/share/or-launcher/prefix/drive_c/users/{{ ansible_facts.user_id }}/Saved Games/OutRun 2006",
-                                       "file:.local/share/or-launcher/prefix/drive_c/users/{{ ansible_facts.user_id }}/AppData/Local/OutRunLauncher/launcher.cfg"] }
+                                       "file:.local/share/or-launcher/prefix/drive_c/users/{{ ansible_facts.user_id }}/AppData/Local/OutRunLauncher/launcher.cfg",
+                                       "file:.local/share/or-launcher/prefix/drive_c/users/{{ ansible_facts.user_id }}/AppData/Local/OutRunLauncher/rea_wheel.ini"] }
   - { name: rea-sega-rally-revo,  src: [".local/share/srr-launcher/prefix/drive_c/users/{{ ansible_facts.user_id }}/Documents/SEGA Rally/Saved Games",
                                        "file:.local/share/srr-launcher/prefix/drive_c/users/{{ ansible_facts.user_id }}/AppData/Local/SRRLauncher/launcher.cfg"] }
   # CMR04 writes loose save/settings files inside the launcher's private runtime
@@ -293,6 +294,20 @@ dg_save_sets:
                                           "tools/3dnewland/user/nl/save-backups",
                                           "tools/3dnewland/user/states",
                                           "file:tools/3dnewland/user/nl/settings.ini"] }
+  # Metroid: Samus Returns (msr2ds native Linux Vulkan recomp): profile0-2 .bmssv saves,
+  # pre-import save-backups, quick-save state, and settings.ini (excludes AOT module, textures, logs).
+  - { name: msr2ds,                 src: ["tools/msr2ds/user/native-save",
+                                          "tools/msr2ds/user/msr/save-backups",
+                                          "tools/msr2ds/user/states",
+                                          "file:tools/msr2ds/user/msr/settings.ini"] }
+  # Final Fantasy XIII Trilogy (ArmyOfOne + NovaFix under Proton): Save Anywhere's
+  # save-locations/*.where field coordinates + story-area state (never synced by
+  # Steam Cloud) and local Proton prefix SquareEnix save folders across XIII,
+  # XIII-2, and Lightning Returns.
+  - { name: ff13-trilogy,           src: ["{{ dg_ff13_aoo_steam_common_dir }}/FINAL FANTASY XIII/white_data/prog/win/bin/addons/xiii-save-anywhere/save-locations",
+                                          "{{ dg_ff13_aoo_steam_compatdata_dir }}/292120/pfx/drive_c/users/steamuser/AppData/Local/SquareEnix/FinalFantasyXIII/save",
+                                          "{{ dg_ff13_aoo_steam_compatdata_dir }}/292140/pfx/drive_c/users/steamuser/AppData/Local/SquareEnix/FinalFantasyXIII-2/save",
+                                          "{{ dg_ff13_aoo_steam_compatdata_dir }}/345350/pfx/drive_c/users/steamuser/AppData/Local/SquareEnix/LightningReturnsFinalFantasyXIII"] }
   # Metal Gear Solid: The Twin Snakes Recomp (host AppImage): saves, states, settings, input.
   - { name: mgs-snakes,             src: ["{{ ansible_facts.env.HOME }}/.local/share/Twin Snakes Recomp/saves",
                                           "{{ ansible_facts.env.HOME }}/.local/share/Twin Snakes Recomp/states",
