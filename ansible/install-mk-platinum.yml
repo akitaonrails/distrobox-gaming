@@ -1,0 +1,18 @@
+---
+# Install Mortal Kombat Platinum (VistaLargaGames/Mortal-Kombat-Platinum) —
+# native Linux x86_64 Godot 4.7.2 + Midway T-Unit HD remake with rebuilt arenas
+# and online matchmaking.
+#
+#   cd ansible && ansible-playbook install-mk-platinum.yml
+#   cd ansible && ansible-playbook install-mk-platinum.yml -e dg_mk_platinum_revert=true
+#
+# Requires owned MAME Mortal Kombat T-Unit revision 5.0 17-chip mk.zip; see
+# group_vars/all/mk_platinum.yml and docs/mk-platinum.md.
+
+- name: Install Mortal Kombat Platinum
+  hosts: localhost
+  connection: local
+  gather_facts: true
+
+  roles:
+    - role: install_mk_platinum

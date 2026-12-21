@@ -1,0 +1,24 @@
+#!/bin/sh
+# Mortal Kombat Platinum — native Linux x86_64 Godot 4.7.2 launcher.
+# Runs directly on the host (RTX 5090 OpenGL 3.3, native 8BitDo/XInput evdev
+# hot-plug & rumble, direct EOS P2P online VS) with isolated XDG_DATA_HOME so
+# saves live cleanly under tools/mk-platinum/userdata.
+# Managed by Ansible (install_mk_platinum). See docs/mk-platinum.md.
+set -eu
+
+APP_DIR="{{ dg_mk_platinum_app_dir }}"
+DATA_HOME="{{ dg_mk_platinum_data_home }}"
+BIN="${APP_DIR}/Platinum.x86_64"
+
+if [ ! -x "$BIN" ]; then
+  echo "Mortal Kombat Platinum binary not found at ${BIN}. Run: ansible-playbook install-mk-platinum.yml" >&2
+  exit 1
+fi
+
+mkdir -p "$DATA_HOME"
+export XDG_DATA_HOME="$DATA_HOME"
+export LD_LIBRARY_PATH="${APP_DIR}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+export __GL_THREADED_OPTIMIZATIONS=1
+
+cd "$APP_DIR"
+exec "$BIN" "$@"

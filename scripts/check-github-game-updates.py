@@ -92,6 +92,7 @@ PIN_VARS = {
     "gaming-3dnewland": ("3dnewland.yml", "dg_3dnewland_release_tag"),
     "gaming-msr2ds": ("msr2ds.yml", "dg_msr2ds_release_tag"),
     "gaming-ki-ultimate": ("ki_ultimate.yml", "dg_ki_ultimate_release_tag"),
+    "gaming-mk-platinum": ("mk_platinum.yml", "dg_mk_platinum_release_tag"),
     "gaming-opencmr2": ("opencmr2.yml", "dg_opencmr2_version"),
     "gaming-opensc2k": ("opensc2k.yml", "dg_opensc2k_version"),
     "gaming-outrunners": ("outrunners.yml", "dg_or_version"),

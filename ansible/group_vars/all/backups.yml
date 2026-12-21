@@ -305,6 +305,9 @@ dg_save_sets:
   # IndexedDB (saved replays, custom themes), excluding browser caches and rebuilt ki-arcade/.
   - { name: ki-ultimate,            src: ["tools/ki-ultimate/browser-profile/Default/Local Storage",
                                           "tools/ki-ultimate/browser-profile/Default/IndexedDB"] }
+  # Mortal Kombat Platinum (native Linux Godot 4.7.2 + T-Unit HD remake): user options & music
+  # config in isolated XDG_DATA_HOME (excludes logs, eosg-cache, and symlinked mk.zip).
+  - { name: mk-platinum,            src: "file:tools/mk-platinum/userdata/godot/app_userdata/Mortal Kombat Platinum/lazarus.cfg" }
   # Final Fantasy XIII Trilogy (ArmyOfOne + NovaFix under Proton): Save Anywhere's
   # save-locations/*.where field coordinates + story-area state (never synced by
   # Steam Cloud) and local Proton prefix SquareEnix save folders across XIII,

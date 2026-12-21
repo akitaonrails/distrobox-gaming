@@ -458,6 +458,11 @@ dg_ogm_games:
     category: recomp
     sgdb_query: "Killer Instinct"
     github: "{{ dg_ki_ultimate_repo }}"
+  - desktop_id: gaming-mk-platinum
+    id: mk-platinum
+    category: fangame
+    sgdb_query: "Mortal Kombat"
+    github: "{{ dg_mk_platinum_repo }}"
   - desktop_id: gaming-dekui-mm3d
     id: dekui-mm3d
     category: port

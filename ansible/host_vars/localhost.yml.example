@@ -260,6 +260,7 @@
 # dg_ki_ultimate_kinst2_zip: "/path/to/mame/roms/kinst2.zip"    # Killer Instinct 2 v1.4
 # dg_ki_ultimate_kinst_chd: "/path/to/mame/roms/kinst/kinst.chd"
 # dg_ki_ultimate_kinst2_chd: "/path/to/mame/roms/kinst2/kinst2.chd"
+# dg_mk_platinum_rom: "/path/to/mame/roms/mk.zip"               # Mortal Kombat T-Unit rev 5.0 (all 17 chips)
 # dg_dekui_resolution_factor: 10
 # dg_fukami_disc_cue: "/path/to/Ridge Racer V (USA).cue"
 # dg_fukami_disc_bin: "/path/to/Ridge Racer V (USA).bin"

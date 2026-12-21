@@ -1,0 +1,63 @@
+---
+# Mortal Kombat Platinum — native Linux x86_64 Godot 4.7.2 + Midway T-Unit
+# (`libdiamond_linux.so`) HD remake with rebuilt ultrawide arenas, Reptile, and
+# Epic Online Services cross-platform online VS (VistaLargaGames/Mortal-Kombat-Platinum).
+# See docs/mk-platinum.md.
+
+dg_mk_platinum_repo: "VistaLargaGames/Mortal-Kombat-Platinum"
+dg_mk_platinum_version: "2026.12.20.4"
+dg_mk_platinum_release_tag: "v{{ dg_mk_platinum_version }}"
+dg_mk_platinum_upstream_asset_name: "Platinum-Linux-x86_64.tar.gz"
+dg_mk_platinum_asset_name: "Mortal-Kombat-Platinum-{{ dg_mk_platinum_release_tag }}-Linux-x86_64.tar.gz"
+dg_mk_platinum_asset_url: "https://github.com/{{ dg_mk_platinum_repo }}/releases/download/{{ dg_mk_platinum_release_tag }}/{{ dg_mk_platinum_upstream_asset_name }}"
+dg_mk_platinum_asset_sha256: "34b9592422f99a40a216ed0074c64215788d336ec277cdc17c6e17b213356ab5"
+dg_mk_platinum_asset_staging: "{{ dg_roms_final_root }}/PC/releases/{{ dg_mk_platinum_asset_name }}"
+
+# Owned MAME Mortal Kombat T-Unit revision 5.0 ROM set (all 17 chips:
+# mks-u3.rom, mks-u12.rom, mks-u13.rom, mkt-ug12..22.bin, mkt-uj12..22.bin).
+# Override in host_vars/localhost.yml if stored elsewhere. Note that split/layout
+# archives such as arcade/mame/mk.zip (containing only mk.lay/mk.png) are NOT
+# the 17-chip T-Unit ROM set; the role verifies all 17 chips before staging.
+dg_mk_platinum_rom: "{{ dg_roms_final_root }}/mame-2003-plus-reference-set/roms/mk.zip"
+
+dg_mk_platinum_required_chips:
+  - { name: "mks-u3.rom", size: 262144 }
+  - { name: "mks-u12.rom", size: 262144 }
+  - { name: "mks-u13.rom", size: 262144 }
+  - { name: "mkt-ug12.bin", size: 524288 }
+  - { name: "mkt-ug14.bin", size: 524288 }
+  - { name: "mkt-ug16.bin", size: 524288 }
+  - { name: "mkt-ug17.bin", size: 524288 }
+  - { name: "mkt-ug19.bin", size: 524288 }
+  - { name: "mkt-ug20.bin", size: 524288 }
+  - { name: "mkt-ug22.bin", size: 524288 }
+  - { name: "mkt-uj12.bin", size: 524288 }
+  - { name: "mkt-uj14.bin", size: 524288 }
+  - { name: "mkt-uj16.bin", size: 524288 }
+  - { name: "mkt-uj17.bin", size: 524288 }
+  - { name: "mkt-uj19.bin", size: 524288 }
+  - { name: "mkt-uj20.bin", size: 524288 }
+  - { name: "mkt-uj22.bin", size: 524288 }
+
+dg_mk_platinum_root: "{{ dg_box_home }}/tools/mk-platinum"
+dg_mk_platinum_app_dir: "{{ dg_mk_platinum_root }}/app"
+dg_mk_platinum_data_home: "{{ dg_mk_platinum_root }}/userdata"
+dg_mk_platinum_userdata_dir: "{{ dg_mk_platinum_data_home }}/godot/app_userdata/Mortal Kombat Platinum"
+dg_mk_platinum_binary: "{{ dg_mk_platinum_app_dir }}/Platinum.x86_64"
+dg_mk_platinum_pck: "{{ dg_mk_platinum_app_dir }}/Platinum.pck"
+dg_mk_platinum_override_cfg: "{{ dg_mk_platinum_app_dir }}/override.cfg"
+dg_mk_platinum_lazarus_cfg: "{{ dg_mk_platinum_userdata_dir }}/lazarus.cfg"
+dg_mk_platinum_installed_stamp: "{{ dg_mk_platinum_root }}/.dg-installed-{{ dg_mk_platinum_version }}"
+dg_mk_platinum_launcher: "{{ dg_box_home }}/bin/mk-platinum"
+dg_mk_platinum_host_icon: "{{ ansible_facts.env.HOME }}/.local/share/icons/hicolor/512x512/apps/mk-platinum.png"
+dg_mk_platinum_revert: false
+
+# Maxed-out RTX 5090 + 4K 240 Hz Godot 4 override.cfg baseline:
+# - window_mode=3 (WINDOW_MODE_FULLSCREEN; native 3840x2160 4K + 16:9/21:9/32:9 arenas)
+# - vsync_mode=1 (VSYNC_ENABLED; tear-free pacing with authentic 60 FPS T-Unit board clock)
+# - msaa_2d=3, msaa_3d=3 (8x MSAA), anisotropy_level=4 (16x Anisotropic Filtering)
+dg_mk_platinum_window_mode: 3
+dg_mk_platinum_vsync_mode: 1
+dg_mk_platinum_msaa_2d: 3
+dg_mk_platinum_msaa_3d: 3
+dg_mk_platinum_anisotropy_level: 4

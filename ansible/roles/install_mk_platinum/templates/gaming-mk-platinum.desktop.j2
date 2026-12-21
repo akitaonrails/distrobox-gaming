@@ -1,0 +1,12 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Type=Application
+Name=Mortal Kombat · Platinum
+GenericName=Mortal Kombat HD Remake
+Comment=Mortal Kombat (1992 T-Unit) HD fighters, rebuilt 4K/ultrawide arenas, Reptile, and online VS
+Exec={{ dg_mk_platinum_launcher }}
+Icon=mk-platinum
+Terminal=false
+Categories=Game;ActionGame;ArcadeGame;
+StartupWMClass=Mortal Kombat Platinum
+{{ ogm_metadata('gaming-mk-platinum') }}

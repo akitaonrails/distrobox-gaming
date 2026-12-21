@@ -1,0 +1,230 @@
+---
+# Mortal Kombat Platinum — native Linux x86_64 Godot 4.7.2 + Midway T-Unit
+# (`libdiamond_linux.so`) HD remake (VistaLargaGames/Mortal-Kombat-Platinum).
+# See group_vars/all/mk_platinum.yml and docs/mk-platinum.md.
+
+- name: Revert Mortal Kombat Platinum when requested
+  when: dg_mk_platinum_revert | bool
+  block:
+    - name: Remove Mortal Kombat Platinum install, launcher, and desktop entry (saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths:
+          - "{{ dg_mk_platinum_launcher }}"
+          - "{{ dg_mk_platinum_root }}"
+          - "{{ dg_desktop_render_dir }}/gaming-mk-platinum.desktop"
+          - "{{ dg_host_applications_dir }}/gaming-mk-platinum.desktop"
+    - name: Refresh host launchers after removing Mortal Kombat Platinum
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      changed_when: true
+    - name: Report Mortal Kombat Platinum reverted
+      ansible.builtin.debug:
+        msg: >-
+          Mortal Kombat Platinum removed. Owned MAME mk.zip is untouched;
+          settings in {{ dg_mk_platinum_lazarus_cfg }} are preserved.
+
+- name: Install Mortal Kombat Platinum
+  when: not (dg_mk_platinum_revert | bool)
+  block:
+    - name: Check owned MAME Mortal Kombat T-Unit rev 5.0 ROM set (mk.zip)
+      ansible.builtin.stat:
+        path: "{{ dg_mk_platinum_rom }}"
+      register: _mkp_rom_stat
+
+    - name: Require owned Mortal Kombat T-Unit rev 5.0 mk.zip
+      ansible.builtin.assert:
+        that: _mkp_rom_stat.stat.isreg | default(false)
+        fail_msg: >-
+          Missing owned MAME Mortal Kombat T-Unit rev 5.0 ROM set (all 17 chips)
+          at {{ dg_mk_platinum_rom }}. Override dg_mk_platinum_rom in
+          host_vars/localhost.yml. See docs/mk-platinum.md.
+
+    - name: Verify all 17 Midway T-Unit rev 5.0 chips inside owned mk.zip
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import json, os, sys, zipfile
+            rom_zip = sys.argv[1]
+            req = json.loads(sys.argv[2])
+            with zipfile.ZipFile(rom_zip) as zf:
+                by_base = {os.path.basename(i.filename).lower(): i.file_size for i in zf.infolist() if not i.is_dir()}
+            missing = [
+                f"{c['name']} (want {c['size']} B, got {by_base.get(c['name'].lower())})"
+                for c in req
+                if by_base.get(c['name'].lower()) != c['size']
+            ]
+            if missing:
+                raise SystemExit(
+                    f"{rom_zip} is missing required Mortal Kombat T-Unit rev 5.0 chips: {', '.join(missing)}"
+                )
+            print(json.dumps({"ok": True, "chips": len(req)}))
+          - "{{ dg_mk_platinum_rom }}"
+          - "{{ dg_mk_platinum_required_chips | to_json }}"
+      changed_when: false
+
+    - name: Ensure Mortal Kombat Platinum staging, install, userdata, icon, and launcher directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_mk_platinum_asset_staging | dirname }}"
+        - "{{ dg_mk_platinum_root }}"
+        - "{{ dg_mk_platinum_app_dir }}/roms"
+        - "{{ dg_mk_platinum_userdata_dir }}"
+        - "{{ dg_mk_platinum_launcher | dirname }}"
+        - "{{ dg_desktop_render_dir }}"
+        - "{{ dg_mk_platinum_host_icon | dirname }}"
+
+    - name: Stage pinned Mortal Kombat Platinum Linux tarball in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_mk_platinum_asset_url }}"
+        dest: "{{ dg_mk_platinum_asset_staging }}"
+        checksum: "sha256:{{ dg_mk_platinum_asset_sha256 }}"
+        mode: "0644"
+
+    - name: Check unpacked Mortal Kombat Platinum binary, PCK, and version stamp
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ dg_mk_platinum_binary }}"
+        - "{{ dg_mk_platinum_pck }}"
+        - "{{ dg_mk_platinum_installed_stamp }}"
+      register: _mkp_app_state
+
+    - name: Unpack verified Mortal Kombat Platinum Linux release into tools/mk-platinum/app
+      when: _mkp_app_state.results | map(attribute='stat.exists') | select('equalto', false) | list | length > 0
+      ansible.builtin.shell:
+        chdir: "{{ dg_mk_platinum_root }}"
+        cmd: |
+          set -eu
+          tmp_unpack="$(mktemp -d "{{ dg_mk_platinum_root }}/.unpack.XXXXXXXX")"
+          trap 'rm -rf "$tmp_unpack"' EXIT
+          tar --warning=no-unknown-keyword -xzf "{{ dg_mk_platinum_asset_staging }}" -C "$tmp_unpack"
+          sub="$tmp_unpack/Platinum-Linux-x86_64"
+          test -f "$sub/Platinum.x86_64"
+          test -f "$sub/Platinum.pck"
+          chmod 0755 "$sub/Platinum.x86_64"
+          mkdir -p "$sub/roms"
+          rm -rf "{{ dg_mk_platinum_app_dir }}"
+          mv "$sub" "{{ dg_mk_platinum_app_dir }}"
+          rm -f "{{ dg_mk_platinum_root }}"/.dg-installed-*
+          printf '%s\n' "{{ dg_mk_platinum_version }}" > "{{ dg_mk_platinum_installed_stamp }}"
+      changed_when: true
+
+    - name: Link owned 17-chip mk.zip into app/roms/mk.zip and user://mk.zip
+      ansible.builtin.file:
+        src: "{{ dg_mk_platinum_rom }}"
+        dest: "{{ item }}"
+        state: link
+        force: true
+      loop:
+        - "{{ dg_mk_platinum_app_dir }}/roms/mk.zip"
+        - "{{ dg_mk_platinum_userdata_dir }}/mk.zip"
+
+    - name: Check host hicolor icon for gaming-mk-platinum.desktop
+      ansible.builtin.stat:
+        path: "{{ dg_mk_platinum_host_icon }}"
+      register: _mkp_icon_stat
+
+    - name: Extract 1024x1024 PNG icon from Platinum.pck when absent
+      when: not (_mkp_icon_stat.stat.exists | default(false))
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import os, struct, sys
+            pck_path, out_icon = sys.argv[1], sys.argv[2]
+            with open(pck_path, 'rb') as f:
+                if f.read(4) != b'GDPC':
+                    raise SystemExit('Unexpected PCK header')
+                ver, major, minor, patch, flags, file_base, dir_base = struct.unpack('<IIIIIQQ', f.read(36))
+                f.seek(dir_base if ver >= 3 else 4 + 20 + 8 + 64)
+                count = struct.unpack('<I', f.read(4))[0]
+                found = None
+                for _ in range(count):
+                    plen = struct.unpack('<I', f.read(4))[0]
+                    pname = f.read(plen).rstrip(b'\x00').decode('utf-8', 'replace')
+                    ofs, sz = struct.unpack('<QQ', f.read(16))
+                    f.read(16)
+                    if ver >= 2:
+                        f.read(4)
+                    if pname == 'assets/ios_icon.png':
+                        found = (ofs, sz)
+                        break
+                if not found:
+                    raise SystemExit('assets/ios_icon.png not found in Platinum.pck')
+                f.seek((file_base if (flags & 0x2) else 0) + found[0])
+                data = f.read(found[1])
+            os.makedirs(os.path.dirname(out_icon), exist_ok=True)
+            with open(out_icon, 'wb') as out:
+                out.write(data)
+            print('ICON_INSTALLED')
+          - "{{ dg_mk_platinum_pck }}"
+          - "{{ dg_mk_platinum_host_icon }}"
+      register: _mkp_icon_extract
+      changed_when: "'ICON_INSTALLED' in _mkp_icon_extract.stdout"
+
+    - name: Deploy Godot 4 maxed 4K / 8x MSAA / 16x AF override.cfg
+      ansible.builtin.template:
+        src: override.cfg.j2
+        dest: "{{ dg_mk_platinum_override_cfg }}"
+        mode: "0644"
+
+    - name: Deploy Mortal Kombat Platinum launcher
+      ansible.builtin.template:
+        src: mk-platinum.sh.j2
+        dest: "{{ dg_mk_platinum_launcher }}"
+        mode: "0755"
+
+    - name: Render Mortal Kombat Platinum desktop entry
+      ansible.builtin.template:
+        src: gaming-mk-platinum.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-mk-platinum.desktop"
+        mode: "0644"
+
+    - name: Publish Mortal Kombat Platinum desktop entry on the host
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _mkp_host_launchers
+      changed_when: >-
+        'installed ' in _mkp_host_launchers.stdout or
+        'removed stale ' in _mkp_host_launchers.stdout
+
+    - name: Find superseded Mortal Kombat Platinum Linux archives in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_mk_platinum_asset_staging | dirname }}"
+        patterns:
+          - "Mortal-Kombat-Platinum-v*-Linux-x86_64.tar.gz"
+          - "Platinum-Linux-x86_64.tar.gz"
+        file_type: file
+        recurse: false
+      register: _mkp_staged_archives
+
+    - name: Prune superseded Mortal Kombat Platinum Linux archives from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _mkp_staged_archives.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: (item.path | basename) != dg_mk_platinum_asset_name
+
+    - name: Report Mortal Kombat Platinum installation
+      ansible.builtin.debug:
+        msg: >-
+          Mortal Kombat Platinum v{{ dg_mk_platinum_version }} installed at
+          {{ dg_mk_platinum_app_dir }} with 17-chip mk.zip linked and 4K 8x MSAA
+          16x AF override.cfg deployed; launcher {{ dg_mk_platinum_launcher }}.
+          User settings under {{ dg_mk_platinum_userdata_dir }}.
