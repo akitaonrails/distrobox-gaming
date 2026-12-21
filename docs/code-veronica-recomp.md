@@ -1,7 +1,7 @@
 # Resident Evil Code: Veronica X HD Recomp
 
 The optional `install_code_veronica` role installs
-[kastieloficial's v2.4.31 Windows release](https://github.com/kastieloficial/RE-Code-Veronica-PS3-HD-Recomp-PC/releases/tag/v2.4.31)
+[kastieloficial's v2.9.0 Windows release](https://github.com/kastieloficial/RE-Code-Veronica-PS3-HD-Recomp-PC/releases/tag/v2.9.0)
 through GE-Proton. Run `ansible-playbook install-code-veronica.yml` from
 `ansible/`. The pinned ZIP is downloaded into `ROMS_FINAL/PC/releases/` and
 installed under `dg_cv_root`; `current` points at the selected version.
@@ -52,8 +52,9 @@ the extracted game, shaders and EBOOT cache are reproducible. Re-render the
 backup manifest with `ansible-playbook site.yml --tags backup_saves`, then
 check `~/.local/bin/backup-saves --dry-run` on the host.
 
-> **2026-12-15 release check:** the port updated to `v2.4.31` (`CodeVeronica-PC-v2.4.31.zip`),
-> adding multi-threaded D3D12 command submission, improved 60 FPS pose
-> interpolation, and audio/FMV fixes, while keeping the role's final gate on the
-> owner-provided NPUB30467 `.rap` license (still absent from the library). Supply
-> it at `dg_cv_rap_file` and rerun to finish.
+> **2026-12-21 release check:** the port updated to `v2.9.0` (`CodeVeronica-PC-v2.9.0.zip`),
+> adding 60–240/Unlimited FPS output (`fps_hz=120` seeded for fresh installs), a
+> 7,982-pipeline shader seed, VRAM texture pools, `Select` cutscene skip, and 3D
+> speedrun ghosts, while keeping the role's final gate on the owner-provided
+> NPUB30467 `.rap` license (still absent from the library). Supply it at
+> `dg_cv_rap_file` and rerun to finish.

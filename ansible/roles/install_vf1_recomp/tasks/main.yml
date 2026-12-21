@@ -56,23 +56,26 @@
         checksum: "sha256:{{ dg_vf1_asset_sha256 }}"
         mode: "0644"
 
-    - name: Extract the release (version-gated; extracts over the top so data/ saves survive upgrades)
+    - name: Extract the release (version+digest gated; extracts over the top so portable saves survive upgrades)
       ansible.builtin.shell: |
         set -eu
         root="{{ dg_vf1_root }}"
-        if [ -x "{{ dg_vf1_bin }}" ] && grep -qx "{{ dg_vf1_release_tag }}" "$root/.dg-installed-ref" 2>/dev/null; then
+        ref="{{ dg_vf1_release_tag }}-{{ dg_vf1_asset_sha256[:12] }}"
+        if [ -x "{{ dg_vf1_bin }}" ] && grep -qx "$ref" "$root/.dg-installed-ref" 2>/dev/null; then
           exit 0
         fi
         tar xzf "{{ dg_vf1_archive }}" -C "$root"
         chmod 0755 "{{ dg_vf1_bin }}"
-        printf '%s\n' "{{ dg_vf1_release_tag }}" > "$root/.dg-installed-ref"
+        printf '%s\n' "$ref" > "$root/.dg-installed-ref"
         printf '%s\n' "installed-vf1"
       register: _vf1_extract
       changed_when: "'installed-vf1' in _vf1_extract.stdout"
 
     - name: Assert the binary links inside the box
       ansible.builtin.shell: >-
-        {{ dg_in_box }} sh -c 'ldd "{{ dg_vf1_bin }}" | grep -c "not found" || true'
+        distrobox-enter -T -n {{ dg_box_name }} -- sh -c 'ldd "{{ dg_vf1_bin }}" | grep -c "not found" || true'
+      args:
+        chdir: "{{ dg_box_home }}"
       register: _vf1_ldd
       changed_when: false
       failed_when: (_vf1_ldd.stdout | trim) != "0"
@@ -114,6 +117,24 @@
       changed_when: >-
         'installed ' in _vf1_host_launchers.stdout or
         'removed stale ' in _vf1_host_launchers.stdout
+
+    - name: Find superseded VF1 release archives in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_vf1_archive | dirname }}"
+        patterns:
+          - "VirtuaFighterRecomp-deck-*.tar.gz"
+        file_type: file
+        recurse: false
+      register: _vf1_old_archives
+
+    - name: Prune superseded VF1 release archives from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _vf1_old_archives.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_vf1_archive
 
     - name: Report
       ansible.builtin.debug:

@@ -8,10 +8,10 @@
 # See docs/mvc2-naomi-dc.md.
 
 dg_mvc2_repo: gibletto/mvc2-naomi-dc
-dg_mvc2_version: 0.9.8
+dg_mvc2_version: 0.9.12
 dg_mvc2_asset_name: "mvc2-windows-{{ dg_mvc2_version }}.zip"
 dg_mvc2_asset_url: "https://github.com/{{ dg_mvc2_repo }}/releases/download/{{ dg_mvc2_version }}/{{ dg_mvc2_asset_name }}"
-dg_mvc2_asset_sha256: 5e4183318d7c3e9f3df45fccf7a80e4261f6435bfc0af66db6df0bb5ebeed545
+dg_mvc2_asset_sha256: 583dc201f72f0610ab3b76e22305e1cab093ce8130d3a0ec525789ac80caebca
 dg_mvc2_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_mvc2_asset_name }}"
 
 dg_mvc2_root: "{{ dg_box_home }}/tools/mvc2"
@@ -28,7 +28,7 @@ dg_mvc2_arcade_rom: "{{ dg_roms_final_root }}/arcade/mame-naomi/mvsc2.zip"
 dg_mvc2_arcade_sha256: 4ae500bbc8ca578f600100f9ad9edd967e4b22c71f04a59302517170dccdc14c
 
 # The Dreamcast USA disc (CHD), for the DC version (F9 switches).
-dg_mvc2_dc_disc: "{{ dg_roms_final_root }}/dreamcast/Marvel vs. Capcom 2 (USA)_dup1.chd"
+dg_mvc2_dc_disc: "{{ dg_roms_final_root }}/dreamcast/Marvel vs. Capcom 2 (USA).chd"
 dg_mvc2_dc_sha256: 9d7d3f0c193143addc48f52a0e50981a175a32a067ac3060b70015603dac7969
 
 # Seeded once; the in-game settings/F1 menu rewrites the file.
@@ -45,3 +45,4 @@ dg_mvc2_config: |
   aa = 4
   sprites = sharp
   unlock = all
+  update_check = off

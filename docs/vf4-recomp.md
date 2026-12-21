@@ -12,8 +12,8 @@ It is the same family as our VF1 and VF3 recomps (prebuilt Steam Runtime "deck"
 tarball, bundled SDL3, Vulkan 3D on the RTX, no source build, no Wine). It
 **replaces** the retired `install_vf4ft_recomp`, which built only Final Tuned
 from source on-box (djanice1980). The release is pinned by SHA-256 in
-`group_vars/all/vf4_recomp.yml` (`v1.0.0-rc6`); bump `dg_vf4_release_tag` + `dg_vf4_asset_sha256`
-together to upgrade (saves in `data/` survive, the release extracts over the top).
+`group_vars/all/vf4_recomp.yml` (`v1.0.0-rc10`); bump `dg_vf4_release_tag` + `dg_vf4_asset_sha256`
+together to upgrade (portable saves and settings inside `VirtuaFighter4/` survive, the release extracts over the top).
 
 ## ROMs (bring your own)
 
@@ -59,20 +59,16 @@ once, and renders the launcher + desktop entry.
 The launcher (`~/bin/vf4` in the box, `gaming-vf4.desktop` on the host) focuses
 DP-1, pins the NVIDIA ICD so the Vulkan 3D runs on the RTX (not the iGPU), and
 runs the game from its folder. A maxed baseline is seeded once into
-`settings.ini` (scale 6, 16:9, fullscreen, Auto/Vulkan renderer, antialiasing,
-smooth motion up to 120 fps); the game owns the file after the first launch, so
+`settings.ini` (`scale = 6`, `shape = 16:9`, `fullscreen = 1`, `renderer3d = 2` Auto/Vulkan, `antialiasing = 3`,
+`smooth_motion_on = 1` up to 120 fps); the game owns the file after the first launch, so
 later in-game **Display** changes stick. Gamepads work natively through the
 bundled SDL3 (8BitDo); remap in the in-game menu (Esc, or View/Back on a pad).
 
-> **First-run verification (rc1):** the seeded `settings.ini` keys mirror the VF3
-> Recomp schema and the save path is assumed portable (`data/` in the folder).
-> On the first real launch, confirm the display settings applied and that saves
-> land in `tools/vf4-recomp/VirtuaFighter4/data` (registered for backup as
-> `vf4-recomp` in `dg_save_sets`); adjust if this rc differs.
-
 ## Saves
 
-VF4 Recomp keeps settings, saves, looks (Customize cards) and progress in its own
-folder in portable mode. `tools/vf4-recomp/VirtuaFighter4/data` is registered for
-backup as `vf4-recomp` in `dg_save_sets`. The MAME sets are NAS symlinks and are
-not backed up. `revert_guard` preserves the registered save path on revert.
+VF4 Recomp keeps `settings.ini`, `looks.ini`, `unlocks.ini`, and per-version
+`eeprom.bin` / `sram.bin` directories (`vf4/`, `vf4cart/`, `vf4evo/`,
+`vf4evoct/`, `vf4tuned/`) directly inside `tools/vf4-recomp/VirtuaFighter4/` in
+portable mode, all registered for backup as `vf4-recomp` in `dg_save_sets`. The
+MAME sets in `roms/` are NAS symlinks and are not backed up. `revert_guard`
+preserves the registered save paths on revert.

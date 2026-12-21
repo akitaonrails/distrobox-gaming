@@ -1,7 +1,9 @@
 # Gran Turismo 2 — Native Linux PC Port (`UGT2R`)
 
 [CurtisSlone/GT2-PC-Port-Mod-Kit](https://github.com/CurtisSlone/GT2-PC-Port-Mod-Kit)
-(`0.5.1`) runs **Gran Turismo 2 natively on Linux** via `UGT2R-x86_64.AppImage`
+(`0.5.1`; upstream repository removed/404 as of 2026-12-21, with the SHA256-verified
+`GT2-PC-Port-Mod-Kit-0.5.1.zip` release bundle preserved in `ROMS_FINAL/PC/releases/`)
+runs **Gran Turismo 2 natively on Linux** via `UGT2R-x86_64.AppImage`
 and `gt2-tools` — a byte-matched decompilation on the PSX Runtime (not an
 emulator) using Vulkan (`wgpu`). No Wine, GE-Proton, or AntiMicroX bridge is
 used. Managed by `install_gt2_pc` / `install-gt2-pc-port.yml`.
@@ -16,9 +18,11 @@ ansible-playbook install-gt2-pc-port.yml
 
 The installer fingerprints the disc and accepts **only** *Gran Turismo 2 (USA),
 Simulation Mode, v1.0* (`SCUS-94488`, Redump `disc/85`, `680,497,104` bytes, MD5
-`7f3e9b9555556da8638d475fd6e46e01`) as `.cue` + `.bin` at `dg_gt2_cue`. Rev 1
-(`disc/2643`), Rev 2 / Greatest Hits (`disc/2818`), and patched v1.2 dumps are
-refused by design.
+`7f3e9b9555556da8638d475fd6e46e01`) either as the library CHD at `dg_gt2_chd`
+(`ROMS_FINAL/psx/Gran Turismo 2 (Simulation Mode) (v1.0).chd`, unpacked
+transiently via `chdman extractcd` during first install) or as `.cue` + `.bin`
+at `dg_gt2_cue`. Rev 1 (`disc/2643`), Rev 2 / Greatest Hits (`disc/2818`), and
+patched v1.2 dumps are refused by design.
 
 During `install-gt2-pc-port.yml`:
 

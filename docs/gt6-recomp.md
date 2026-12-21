@@ -14,7 +14,7 @@ cd ansible && ansible-playbook install-gt6-recomp.yml
 
 | Item | Path / Value |
 | --- | --- |
-| Release | `v20261216-0126` (`GT6_PC_20261216-0126.zip`, Patches `0121`–`0157`, SHA256-pinned in `ansible/group_vars/all/gt6_recomp.yml`, staged in `ROMS_FINAL/PC/releases/`) |
+| Release | `v20261218-1537` (`GT6_PC_20261218-1537.zip`, SHA256-pinned in `ansible/group_vars/all/gt6_recomp.yml`, staged in `ROMS_FINAL/PC/releases/`; adds 12× fewer HLSL shader variants via `LD_FP_DYN_B6`, startup shader warmup, real `Esc` quit confirmation preserving borderless fullscreen focus, 16-car 60 FPS RSX/SPU optimizations, and live `F2` display/input/physics menus) |
 | Shader compiler | Microsoft's native `d3dcompiler_47.dll` (fxc2 build, SHA256-pinned) installed next to `GT6Recomp.exe` and loaded via `WINEDLLOVERRIDES` — **required**, see *Render backend* below |
 | Owned disc | `ROMS_FINAL/ps3/Gran.Turismo.6.PS3-DUPLEX` (EU `BCES01893`, `GT.VOL` 15.4 GB verified, symlinked read-only as `game/dev_bdvd`) |
 | Updates | Official PKGs `01.02`–`01.22` from `EmuDeck/roms_heavy/ps3-DLC/BCES01893/` plus `01.01` staged in `ROMS_FINAL/PC/releases/gt6-updates/`, extracted into `game/dev_hdd0/game/BCES01893` |

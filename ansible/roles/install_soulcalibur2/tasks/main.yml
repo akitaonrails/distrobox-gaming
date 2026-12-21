@@ -43,35 +43,43 @@
         state: directory
         mode: "0755"
       loop:
-        - "{{ dg_sc2_cache_dir }}"
+        - "{{ dg_sc2_tarball | dirname }}"
         - "{{ dg_sc2_root }}"
         - "{{ dg_sc2_storage_dir }}"
         - "{{ dg_box_home }}/bin"
 
-    - name: Download the pinned Soulcalibur II Linux release
+    - name: Remove legacy unversioned Soulcalibur II cache directory
+      ansible.builtin.file:
+        path: "{{ dg_sc2_cache_dir }}"
+        state: absent
+
+    - name: Stage the pinned Soulcalibur II Linux release in PC/releases
       ansible.builtin.get_url:
         url: "{{ dg_sc2_asset_url }}"
         dest: "{{ dg_sc2_tarball }}"
         checksum: "sha256:{{ dg_sc2_asset_sha256 }}"
         mode: "0644"
 
-    - name: Extract the release (strips the Soulcalibur2Recomp/ wrapper; version-gated)
+    - name: Extract the release (strips the Soulcalibur2Recomp/ wrapper; version+digest gated)
       ansible.builtin.shell: |
         set -eu
+        ref="{{ dg_sc2_version }}-{{ dg_sc2_asset_sha256[:12] }}"
         if [ -x "{{ dg_sc2_game_bin }}" ] \
-           && grep -qx "{{ dg_sc2_version }}" "{{ dg_sc2_installed_ref }}" 2>/dev/null; then
+           && grep -qx "$ref" "{{ dg_sc2_installed_ref }}" 2>/dev/null; then
           exit 0
         fi
         tar xzf "{{ dg_sc2_tarball }}" -C "{{ dg_sc2_root }}" --strip-components=1
         chmod 0755 "{{ dg_sc2_game_bin }}"
-        printf '%s\n' "{{ dg_sc2_version }}" > "{{ dg_sc2_installed_ref }}"
+        printf '%s\n' "$ref" > "{{ dg_sc2_installed_ref }}"
         echo sc2-extracted
       register: _sc2_extract
       changed_when: "'sc2-extracted' in _sc2_extract.stdout"
 
     - name: Assert the game binary links inside the box
       ansible.builtin.shell: >-
-        {{ dg_in_box }} sh -c 'ldd "{{ dg_sc2_game_bin }}" | grep -c "not found" || true'
+        distrobox-enter -T -n {{ dg_box_name }} -- sh -c 'ldd "{{ dg_sc2_game_bin }}" | grep -c "not found" || true'
+      args:
+        chdir: "{{ dg_box_home }}"
       register: _sc2_ldd
       changed_when: false
       failed_when: (_sc2_ldd.stdout | trim) != "0"
@@ -111,6 +119,24 @@
         path: "{{ dg_sc2_game_bin }}"
       register: _sc2_game_final
       failed_when: not _sc2_game_final.stat.exists
+
+    - name: Find superseded Soulcalibur II archives in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_sc2_tarball | dirname }}"
+        patterns:
+          - "Soulcalibur2Recomp-linux-x86_64-*.tar.gz"
+        file_type: file
+        recurse: false
+      register: _sc2_old_archives
+
+    - name: Prune superseded Soulcalibur II archives from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _sc2_old_archives.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_sc2_tarball
 
     - name: Report
       ansible.builtin.debug:

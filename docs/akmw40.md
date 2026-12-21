@@ -38,7 +38,7 @@ cd ansible
 ansible-playbook install-akmw40.yml
 ```
 
-- **Staging**: `AlexKidd-linux-x86_64-{{ dg_akmw40_version }}.tar.gz` (`v1.2.1`) is
+- **Staging**: `AlexKidd-linux-x86_64-{{ dg_akmw40_version }}.tar.gz` (`v1.3.0`, adding 2.2×–9× faster art-native shading, Miracle Run fixes, and a Linux minimized-window memory-leak hotfix) is
   SHA256-verified and staged in `{{ dg_roms_final_root }}/PC/releases/`.
 - **Install layout**: `{{ dg_akmw40_gamedir }}` (`portable.txt` keeps
   `settings.ini`, `quicksave.state`, and `alexkidd16.pack` inside the game

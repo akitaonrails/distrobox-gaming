@@ -1,17 +1,19 @@
 ---
-# Super Mario Galaxy 2 — Starship static recompilation (tangerineturtle1/Starship).
-# Native Linux x86-64 Rust static recompilation of USA Wii Super Mario Galaxy 2
-# (Game ID SB4E01, Revision 0) with a native Vulkan 1.3 renderer and SDL3 input.
-# Note: distinct from the retired HarbourMasters Star Fox 64 port also named
-# Starship and from the zsh prompt binary `/usr/bin/starship`.
+# Super Mario Galaxy 2 — FaceShip (formerly Starship) static recompilation
+# (tangerineturtle1/Faceship).
+# Native Linux x86-64 Rust static recompilation of Wii Super Mario Galaxy 2
+# (SB4E01 / SB4P01 / SB4J01 / SB4W01) with a native Vulkan 1.3 renderer and SDL3 input.
+# Note: upstream renamed `tangerineturtle1/Starship` -> `tangerineturtle1/Faceship`
+# to avoid colliding with the Star Fox 64 port also named Starship; internal role
+# & binary paths keep `smg2-starship` / `dg_smg2_*` for save & launcher stability.
 # See docs/smg2-starship.md.
 
-dg_smg2_repo: "tangerineturtle1/Starship"
-dg_smg2_version: "1.0.0"
+dg_smg2_repo: "tangerineturtle1/Faceship"
+dg_smg2_version: "1.1.2"
 dg_smg2_release_tag: "v{{ dg_smg2_version }}"
-dg_smg2_asset_name: "Starship-Setup-v{{ dg_smg2_version }}-linux-x86_64"
+dg_smg2_asset_name: "FaceShip-Setup-v{{ dg_smg2_version }}-linux-x86_64"
 dg_smg2_asset_url: "https://github.com/{{ dg_smg2_repo }}/releases/download/{{ dg_smg2_release_tag }}/{{ dg_smg2_asset_name }}"
-dg_smg2_asset_sha256: "e024be42df8ee5be0c9d4bb6f695af5566b1b51fd33e1d2357acd9535bb5ca20"
+dg_smg2_asset_sha256: "b4b3c4a5a9dd61faa5ea8049db0aa1ef5cd0bb9f3a58d409a331661e752c5407"
 dg_smg2_asset_staging: "{{ dg_roms_final_root }}/PC/releases/{{ dg_smg2_asset_name }}"
 
 # Owned USA Wii disc dump (SB4E01, Revision 0). Extracted once inside the box

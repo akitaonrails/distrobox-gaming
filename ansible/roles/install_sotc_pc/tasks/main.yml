@@ -32,6 +32,7 @@
   ansible.builtin.command:
     argv:
       - distrobox-enter
+      - -T
       - -n
       - "{{ dg_box_name }}"
       - --
@@ -40,6 +41,7 @@
       - -y
       - "-o{{ dg_sotc_release_dir }}"
       - "{{ dg_sotc_zip }}"
+    chdir: "{{ dg_box_home }}"
     creates: "{{ dg_sotc_app_dir }}/SotC.exe"
 
 - name: Keep SOTC user data outside versioned releases
@@ -62,7 +64,7 @@
     mode: "0644"
   loop:
     - { key: SOTC_GAME_DIR, value: 'Z:{{ dg_sotc_game_dir | replace("/", "\\") }}' }
-    - { key: SOTC_MODES, value: fps60 }
+    - { key: SOTC_MODES, value: "af16,fps60" }
 
 # Sound needs two decrypted firmware modules. The box already has a full PS4
 # firmware module set (the shadPS4 tree it uses for GT Sport/DriveClub), so
@@ -86,7 +88,7 @@
 - name: Point the port at its own module folder
   ansible.builtin.lineinfile:
     path: "{{ dg_sotc_app_dir }}/sotc.ini"
-    regexp: "^# ?SOTC_SYS_MODULES="
+    regexp: "^#? ?SOTC_SYS_MODULES="
     line: 'SOTC_SYS_MODULES=Z:{{ dg_sotc_app_dir }}/data/sys_modules'
     mode: "0644"
 
@@ -112,3 +114,37 @@
   changed_when: >-
     'installed ' in _sotc_host.stdout or
     'removed stale ' in _sotc_host.stdout
+
+- name: Find superseded SOTC PC release directories
+  ansible.builtin.find:
+    paths: "{{ dg_sotc_install_dir }}/releases"
+    file_type: directory
+    recurse: false
+  register: _sotc_old_releases
+
+- name: Prune superseded SOTC PC release directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _sotc_old_releases.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path != dg_sotc_release_dir
+
+- name: Find superseded SOTC PC archives in PC/releases
+  ansible.builtin.find:
+    paths: "{{ dg_sotc_zip | dirname }}"
+    patterns:
+      - "SotC-PC-v*.zip"
+    file_type: file
+    recurse: false
+  register: _sotc_old_archives
+
+- name: Prune superseded SOTC PC archives from PC/releases
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _sotc_old_archives.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path != dg_sotc_zip

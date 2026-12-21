@@ -2,16 +2,17 @@
 
 [mr-finster/vf3-recomp](https://github.com/mr-finster/vf3-recomp) recompiles the
 1996 Model 3 arcade game for native Linux. The opt-in install uses upstream's
-`v0.1.21-alpha` x86-64 Steam Deck package, pinned by SHA-256. It does not use
+`v1.0.0` stable x86-64 Steam Deck package, pinned by SHA-256. It does not use
 Wine or copy the ROM into the install.
 
 ## Updates
 
-The pin tracks upstream's alpha stream (`v0.1.21-alpha` at the 2026-11-11
-update): free camera (F4 / pad View + R3), the sky-top fix, the three-page
-Display menu and the frame limit starting at the screen's refresh. Settings
-already chosen in `settings.ini` (6x, 16:9, AA, GPU Auto, smooth motion) are
-kept; the role only seeds the file when absent.
+The pin tracks upstream's `v1.0.0` stable release (2026-12-21): Practice mode
+(for both Revision D and Team Battle, with arcade damage-modifier breakdown),
+~75% fewer 3D draw calls, free camera (F4 / pad View + R3), the sky-top fix,
+and the three-page Display menu. Settings already chosen in `settings.ini` (6x,
+16:9, AA, GPU Auto, smooth motion) are kept; fresh installs seed 6x scale + 3x
+antialiasing.
 
 ## Install and assets
 
@@ -24,8 +25,9 @@ ansible-playbook install-vf3-recomp.yml
 The role requires the MAME **`vf3` Revision D** set at
 `dg_vf3_rom_zip` (`dg_roms_final_root/arcade/model3/vf3.zip` by default). The
 known archive SHA-256 is pinned in `group_vars/all/vf3_recomp.yml`; all 39
-component CRCs match the port's upstream ROM list. `vf3a`, `vf3c`, and `vf3tb`
-are different sets; the port does not support Team Battle. The launcher passes
+component CRCs match the port's upstream ROM list. `vf3tb.zip` (Team Battle) is
+now also supported by `v1.0.0` when placed alongside `vf3.zip` in the `--roms`
+directory (`vf3a` and `vf3c` are older revisions). The launcher passes
 `--roms` to read the NAS set in place. It checks that the file is present on
 each launch.
 

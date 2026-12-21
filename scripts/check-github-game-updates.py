@@ -47,6 +47,7 @@ GONE_REPOS = {
     "gaming-rygt-gt-sport": "mlgprorektm8/RyGT is gone (HTTP 404); installed release kept",
     "gaming-doa2u-re": "Moonalesca/doa2u-re is gone (HTTP 404); installed release kept",
     "gaming-fukami-rrv": "danisandoval/fukami is gone (HTTP 404); installed release kept",
+    "gaming-gt2-pc-port": "CurtisSlone/GT2-PC-Port-Mod-Kit is gone (HTTP 404); installed 0.5.1 release kept from NAS",
 }
 REQUIRED_ASSET_PATTERNS = {
     # native Linux role where upstream occasionally publishes Windows-only point releases
@@ -92,7 +93,7 @@ PIN_VARS = {
     "gaming-3dnewland": ("3dnewland.yml", "dg_3dnewland_release_tag"),
     "gaming-msr2ds": ("msr2ds.yml", "dg_msr2ds_release_tag"),
     "gaming-ki-ultimate": ("ki_ultimate.yml", "dg_ki_ultimate_release_tag"),
-    "gaming-mk-platinum": ("mk_platinum.yml", "dg_mk_platinum_release_tag"),
+    "gaming-mk-recomp": ("mk_recomp.yml", "dg_mk_recomp_release_tag"),
     "gaming-opencmr2": ("opencmr2.yml", "dg_opencmr2_version"),
     "gaming-opensc2k": ("opensc2k.yml", "dg_opensc2k_version"),
     "gaming-outrunners": ("outrunners.yml", "dg_or_version"),
@@ -126,7 +127,9 @@ PIN_VARS = {
     "sega-rally-hd": ("sega_rally.yml", "dg_sega_rally_version"),
     "midv-cruisn-usa": ("midv_recomp.yml", "dg_midv_version"),
     "midv-cruisn-world": ("midv_recomp.yml", "dg_midv_version"),
+    "midv-cruisn-exotica": ("midv_recomp.yml", "dg_midv_version"),
     "midv-offroad-challenge": ("midv_recomp.yml", "dg_midv_version"),
+    "midv-california-speed": ("midv_recomp.yml", "dg_midv_version"),
     "country-box-dkc-returns-hd": ("country_box.yml", "dg_country_box_version"),
     "country-box-dkc-tropical-freeze": ("country_box.yml", "dg_country_box_version"),
     "sega-rally-2": ("sega_rally_2.yml", "dg_sr2_version"),

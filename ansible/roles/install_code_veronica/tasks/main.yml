@@ -32,8 +32,9 @@
 - name: Extract the PSN base package when RPCS3 has not installed it
   ansible.builtin.command:
     argv:
-      - distrobox
-      - enter
+      - distrobox-enter
+      - -T
+      - -n
       - "{{ dg_box_name }}"
       - --
       - python3
@@ -41,6 +42,7 @@
       - "{{ dg_cv_pkg }}"
       - --dest
       - "{{ dg_cv_extract_root }}"
+    chdir: "{{ dg_box_home }}"
   register: _cv_extract
   changed_when: true
   failed_when: _cv_extract.rc != 0 or '0 failed' not in _cv_extract.stdout
@@ -131,6 +133,41 @@
     src: "{{ dg_cv_release_dir }}"
     dest: "{{ dg_cv_current }}"
     state: link
+    force: true
+
+- name: Find superseded Code Veronica release directories
+  ansible.builtin.find:
+    paths: "{{ dg_cv_root }}/releases"
+    file_type: directory
+    recurse: false
+  register: _cv_old_releases
+
+- name: Prune superseded Code Veronica release directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _cv_old_releases.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path != dg_cv_release_dir
+
+- name: Find superseded Code Veronica archives in PC/releases
+  ansible.builtin.find:
+    paths: "{{ dg_cv_archive | dirname }}"
+    patterns:
+      - "CodeVeronica-PC-*.zip"
+    file_type: file
+    recurse: false
+  register: _cv_old_archives
+
+- name: Prune superseded Code Veronica archives from PC/releases
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _cv_old_archives.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path != dg_cv_archive
 
 - name: Install the host launcher and desktop entry
   ansible.builtin.template:

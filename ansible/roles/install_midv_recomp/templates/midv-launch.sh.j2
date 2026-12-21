@@ -1,8 +1,13 @@
 #!/usr/bin/env sh
 set -eu
 
-# MidV Recomp launcher — Cruis'n USA / Cruis'n World / Off Road Challenge,
-# Endprodukt's V-Unit static recompilation, run under Wine (OpenGL/GLX, no DXVK).
+if [ ! -e /.dockerenv ]; then
+  exec distrobox-enter -n {{ dg_box_name }} -- sh "$0" "$@"
+fi
+
+# MidV Recomp launcher — Cruis'n USA / Cruis'n World / Cruis'n Exotica / Off Road
+# Challenge / California Speed, Endprodukt's V-Unit/Zeus/Seattle static
+# recompilation, run under Wine (OpenGL/GLX, no DXVK).
 # Managed by install_midv_recomp.
 #
 # Usage:

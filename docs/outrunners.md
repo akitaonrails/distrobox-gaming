@@ -1,12 +1,12 @@
 # OutRunners PC port
 
-[cheviman/outrunners-port](https://github.com/cheviman/outrunners-port/releases/tag/v1.1.0)
-v1.1.0 is installed as a native Linux game. Run `ansible-playbook
+[cheviman/outrunners-port](https://github.com/cheviman/outrunners-port/releases/tag/v2.0.2)
+v2.0.2 is installed as a native Linux game (statically linked SDL3 + GPU OpenGL 3 renderer). Run `ansible-playbook
 install-outrunners.yml` from `ansible/`; the role stages the SHA256-pinned Linux
 tarball in `ROMS_FINAL/PC/releases/`, extracts it to the box home and adds
 **OutRunners · PC Port** and **OutRunners Arcade · PC Port** launchers.
 
-The owned `ROMS_FINAL/arcade/mame/orunners_dup1.zip` is the World MAME set.
+The owned `ROMS_FINAL/arcade/mame/orunners.zip` is the World MAME set.
 Upstream `tools/verify_rom.py` verified all 17 required files; the role also
 checks its whole-file SHA256 before linking it beside both binaries as
 `orunners.zip`. Neither the ROM nor the generated assets are copied into Git.

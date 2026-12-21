@@ -33,15 +33,16 @@ ROM is only read — never modified.
 The release ships **nothing of the game**: its assets are made from your ROM.
 The role:
 
-1. Downloads the pinned `SuperMetroid-Rebirth-linux-x86_64.tar.gz`
-   (SHA256-pinned) and extracts it flat into
+1. Stages the pinned `SuperMetroid-Rebirth-v2.1.0-linux-x86_64.tar.gz` in
+   `ROMS_FINAL/PC/releases/` (SHA256-pinned in
+   `ansible/group_vars/all/supermetroid_rebirth.yml`) and extracts it flat into
    `{{ dg_box_home }}/tools/super-metroid-rebirth/game/`
    (`SuperMetroidRebirth.x86_64`, the `SuperMetroidRebirthAssets` extractor, and
    the `data_Engine_linuxbsd_x86_64/` runtime).
-2. Seeds `userdata/options.json` with **4K fullscreen** (`full_screen=true`,
-   `resolution=2160`). Widescreen (`16X9`), dynamic lights and the in-depth 3D
-   effects are already the game's defaults; `force: false` keeps any later
-   in-game changes.
+2. Seeds `userdata/options.json` with **4K fullscreen**
+   (`DisplaySettings:FullScreen="true"`, `DisplaySettings:Resolution="2160"`).
+   Widescreen (`16X9`), dynamic lights and the in-depth 3D effects are already
+   the game's defaults; `force: false` keeps any later in-game changes.
 3. **Builds the assets from your ROM on-box** by running the bundled
    `SuperMetroidRebirthAssets <rom> <assets folder>` CLI directly, keeping the
    ROM as `assets.source` and stamping `assets.made` with the extractor's exact

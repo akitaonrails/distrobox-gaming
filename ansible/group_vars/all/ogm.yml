@@ -458,11 +458,12 @@ dg_ogm_games:
     category: recomp
     sgdb_query: "Killer Instinct"
     github: "{{ dg_ki_ultimate_repo }}"
-  - desktop_id: gaming-mk-platinum
-    id: mk-platinum
-    category: fangame
+  - desktop_id: gaming-mk-recomp
+    id: mk-recomp
+    name: "Mortal Kombat Recomp"
+    category: recomp
     sgdb_query: "Mortal Kombat"
-    github: "{{ dg_mk_platinum_repo }}"
+    github: "{{ dg_mk_recomp_repo }}"
   - desktop_id: gaming-dekui-mm3d
     id: dekui-mm3d
     category: port
@@ -989,12 +990,26 @@ dg_ogm_games:
     recomp: true
     sgdb_query: "Cruis'n World"
     github: "{{ dg_midv_repo }}"
+  - desktop_id: midv-cruisn-exotica
+    id: midv-cruisn-exotica
+    name: "Cruis'n Exotica"
+    category: wine
+    recomp: true
+    sgdb_query: "Cruis'n Exotica"
+    github: "{{ dg_midv_repo }}"
   - desktop_id: midv-offroad-challenge
     id: midv-offroad-challenge
     name: "Off Road Challenge"
     category: wine
     recomp: true
     sgdb_query: "Off Road Challenge"
+    github: "{{ dg_midv_repo }}"
+  - desktop_id: midv-california-speed
+    id: midv-california-speed
+    name: "California Speed"
+    category: wine
+    recomp: true
+    sgdb_query: "California Speed"
     github: "{{ dg_midv_repo }}"
   - desktop_id: country-box-dkc-returns-hd
     id: country-box-dkc-returns-hd

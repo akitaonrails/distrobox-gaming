@@ -1,7 +1,7 @@
 # Gran Turismo 5 (Recomp) — Native Linux Vulkan Static Recompilation
 
 [MormonFTP-hub/gt5-recomp](https://github.com/MormonFTP-hub/gt5-recomp)
-(`v0.1.242`) runs **Gran Turismo 5** natively on Linux as an x86-64 AVX2
+(`v0.1.268`) runs **Gran Turismo 5** natively on Linux as an x86-64 AVX2
 statically recompiled binary (`ps3recomp` + Vulkan + SDL2) inside the restricted
 `gaming` container — no RPCS3 PPU/SPU interpreter or Wine/Proton layer required.
 Managed by `install_gt5_recomp` / `install-gt5-recomp.yml`.
@@ -16,7 +16,7 @@ ansible-playbook install-gt5-recomp.yml
 
 | Item | Variable / Location |
 | --- | --- |
-| Release archive | `gt5-recomp-v0.1.242.tar.gz` (`sha256: b379cb9e320b930268567ba6953314c17a78d56ef3c7785c4e664b60b443cc0c`), staged in `{{ dg_roms_final_root }}/PC/releases/` |
+| Release archive | `gt5-recomp-v0.1.268.tar.gz` (`sha256: 5fe5fd8e9d3cb7d45e0648ae4bcd174261cccd2624693d5e8598f213d9bb33dd`), staged in `{{ dg_roms_final_root }}/PC/releases/` (includes fixes for 456 clamped pixel shaders / dark walls, foliage sky-corner artifacts, shadow flicker, and SPU scheduling) |
 | `ps3recomp` base | `sp00nznet/ps3recomp` commit `4e8f3ca87a3e1d87bb83b8b7e9348fe2685cd514` + `GT5/patches/ps3recomp.patch` |
 | Owned retail disc | `dg_gt5_recomp_disc_dir` (North America `BCUS98114` v02.00 `PS3_GAME`, linked read-only at `GT5/vfs/PS3_GAME`) |
 | Isolated `hdd0` seed | `dg_gt5_recomp_hdd0_seed` (`{{ dg_rpcs3_dev_hdd0_game }}/BCUS98114` — update `02.11` + **GT5 Master Mod 1.9.2**, Btrfs-reflink-copied once into `GT5/hdd0/game/BCUS98114` and automatically reflink-migrated across versioned `gt5-recomp-<ver>` upgrades along with `gamedata`, `save_backups`, `shadercache`, `input`, and `settings.bat`) |

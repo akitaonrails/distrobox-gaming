@@ -15,9 +15,9 @@ cd ansible && ansible-playbook install-r4-remix.yml
 
 | Item | Path / Value |
 | --- | --- |
-| Release | `0.1.0` (`r4r-cadc145.zip`, SHA256-pinned in `ansible/group_vars/all/r4_remix.yml`, staged in `ROMS_FINAL/PC/releases/`) |
-| Owned disc | `ROMS_FINAL/psx-usa/R4 Ridge Racer Type 4 (US)/R4 Ridge Racer Type 4 (US).img` (Redump MD5 `bf1d92037b1b2be83b459c11f0b89eb6`, symlinked as `.bin` with a generated `.cue` next to `r4r.exe`) |
-| Install root | `{{ dg_box_home }}/tools/r4-remix/` (`releases/0.1.0-cadc145/`, `current/`) |
+| Release | `0.1.2` (`r4r-3ccc67d.zip`, SHA256-pinned in `ansible/group_vars/all/r4_remix.yml`, staged in `ROMS_FINAL/PC/releases/`) |
+| Owned disc | `ROMS_FINAL/psx/R4 Ridge Racer Type 4 (US).chd` (extracted once via `chdman` into `tools/r4-remix/disc/`, Redump MD5 `bf1d92037b1b2be83b459c11f0b89eb6`, symlinked as `.bin` with a `.cue` next to `r4r.exe`) |
+| Install root | `{{ dg_box_home }}/tools/r4-remix/` (`releases/0.1.2-3ccc67d/`, `current/`) |
 | Saves & settings | `compatdata/r4-remix/pfx/drive_c/users/steamuser/Documents/R4R/` (`save.bin`, `settings.ini`) — backed up by `backup-saves` under `r4-remix` |
 | Launcher | `{{ dg_box_home }}/bin/r4-remix` (host-side GE-Proton11-1; pass `--settings` to open `settings.exe`) |
 | Desktop entry | **R4: Ridge Racer Type 4 (Remix)** (`r4-remix.desktop`) |
@@ -32,8 +32,9 @@ cd ansible && ansible-playbook install-r4-remix.yml
   `PROTON_HIDE_NVIDIA_GPU=0`, `VKD3D_CONFIG=dxr,dxr11`, and
   `VKD3D_FEATURE_LEVEL=12_2` with the NVIDIA Vulkan ICD pinned.
 - Press **`~`** in-game to cycle between Original, Clean, and Remaster modes,
-  and **F11** to toggle fullscreen. (Per upstream, Remaster path tracing
-  currently covers Helter Skelter, Wonderhill, Out of Blue, and ~10 cars.)
+  and **F11** to toggle fullscreen. (As of `0.1.2`, Remaster path tracing covers
+  Helter Skelter, Wonderhill, Out of Blue, Edge of the Earth, Brightest Nite, HD
+  menus, 3D trees, and ~10 cars.)
 
 ## Gamepad Policy
 

@@ -1,10 +1,11 @@
 ---
 # DekUI is a self-contained Azahar fork for Majora's Mask 3D USA v1.1.
 dg_dekui_repo: tgacquin/mm3d-dekui
-dg_dekui_version: 2.0.0
+dg_dekui_version: "2.0.1"
 dg_dekui_asset_name: "Dekui-{{ dg_dekui_version }}-Linux-x86_64.AppImage"
 dg_dekui_asset_url: "https://github.com/{{ dg_dekui_repo }}/releases/download/v{{ dg_dekui_version }}/{{ dg_dekui_asset_name }}"
-dg_dekui_asset_sha256: 1908dc060bbf807dae6be5f37aa4f7032b2c839b4f71993d09035d44089b0c7f
+dg_dekui_asset_sha256: d1d11b4e57841f4c95c27dbce4fd7b204c14f59ae4ce2ade6dbc0aeb9782b3ce
+dg_dekui_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_dekui_asset_name }}"
 dg_dekui_rom: "{{ dg_rom_heavy_root }}/n3ds/Legend of Zelda The - Majoras Mask 3D (USA) (EnFrEs) (Rev 1)/Legend of Zelda, The - Majora's Mask 3D (USA) (En,Fr,Es) (Rev 1).cci"
 dg_dekui_rom_partition_sha256: 9c756279e3ec00bb9009f92ca2e7b9ec8b1fcdfcd9de057658b209caa24323da
 dg_dekui_cache_dir: "{{ dg_box_home }}/cache/dekui"

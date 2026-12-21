@@ -95,7 +95,7 @@
 
     - name: Ensure AOT build dependencies and shaderc are installed in the gaming box
       ansible.builtin.command:
-        argv: "{{ ['distrobox-enter', '-n', dg_box_name, '--', 'sudo', 'pacman', '-S', '--noconfirm', '--needed'] + dg_msr2ds_box_packages }}"
+        argv: "{{ ['distrobox-enter', '-T', '-n', dg_box_name, '--', 'sudo', 'pacman', '-S', '--noconfirm', '--needed'] + dg_msr2ds_box_packages }}"
         chdir: "{{ dg_box_home }}"
       register: _msr_pkgs
       changed_when: "'there is nothing to do' not in (_msr_pkgs.stdout ~ _msr_pkgs.stderr)"
@@ -190,7 +190,7 @@
             echo "Could not locate tools/msr/recomp/build_module.py in {{ dg_msr2ds_appimage }}" >&2
             exit 1
           fi
-          {{ dg_in_box }} sh -lc '
+          distrobox-enter -T -n {{ dg_box_name }} -- sh -lc '
             set -eu
             export PATH="/usr/bin:/bin:$PATH"
             /usr/bin/python3 "$1" \

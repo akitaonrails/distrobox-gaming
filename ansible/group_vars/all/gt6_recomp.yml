@@ -5,11 +5,11 @@
 # See docs/gt6-recomp.md.
 
 dg_gt6_recomp_repo: PrimeTimerer/Project-Grand-Tourer-Advanced
-dg_gt6_recomp_version: v20261216-0126
-dg_gt6_recomp_asset_name: GT6_PC_20261216-0126.zip
+dg_gt6_recomp_version: v20261218-1537
+dg_gt6_recomp_asset_name: GT6_PC_20261218-1537.zip
 dg_gt6_recomp_asset_url: >-
   https://github.com/{{ dg_gt6_recomp_repo }}/releases/download/{{ dg_gt6_recomp_version }}/{{ dg_gt6_recomp_asset_name }}
-dg_gt6_recomp_asset_sha256: 9cc8fe0a280f3d5f4d4b1a8e2a4968957f39a48df1f14d4d4b462e7afadbd9a2
+dg_gt6_recomp_asset_sha256: 59897863acf1b4f5dd0f1546c3b93cc8297770bc7c8639d6ed001cc70ee8367a
 dg_gt6_recomp_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_gt6_recomp_asset_name }}"
 
 # GT6Recomp.exe compiles its D3D12 shaders from HLSL at runtime. GE-Proton's

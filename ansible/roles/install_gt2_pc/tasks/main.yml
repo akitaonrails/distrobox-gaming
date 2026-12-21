@@ -1,21 +1,36 @@
 ---
-- name: Require the exact GT2 v1.0 disc image
+- name: Check the exact GT2 v1.0 disc image (.chd or .cue)
   ansible.builtin.stat:
-    path: "{{ dg_gt2_cue }}"
-  register: _gt2_cue
-- ansible.builtin.assert:
-    that: _gt2_cue.stat.isreg is defined and _gt2_cue.stat.isreg
+    path: "{{ item }}"
+  loop:
+    - "{{ dg_gt2_chd }}"
+    - "{{ dg_gt2_cue }}"
+  register: _gt2_disc_sources
+
+- name: Require the exact GT2 v1.0 disc image
+  ansible.builtin.assert:
+    that: >-
+      (_gt2_disc_sources.results[0].stat.isreg | default(false)) or
+      (_gt2_disc_sources.results[1].stat.isreg | default(false))
     fail_msg: >-
       GT2 PC Port needs Gran Turismo 2 (USA) Simulation Mode v1.0 (SCUS-94488,
-      redump disc/85, 680497104 bytes, md5 7f3e9b95...) at dg_gt2_cue. Rev 1,
-      Rev 2 (Greatest Hits) and patched v1.2 dumps are refused by design.
+      redump disc/85, 680497104 bytes, md5 7f3e9b95...) at dg_gt2_chd (.chd) or
+      dg_gt2_cue (.cue/.bin). Rev 1, Rev 2 (Greatest Hits) and patched v1.2
+      dumps are refused by design.
 
-- name: Stage the pinned GT2 PC Port kit ZIP in PC/releases
+- name: Check preserved GT2 PC Port kit ZIP on NAS (upstream GitHub repo went HTTP 404 in Dec 2026)
+  ansible.builtin.stat:
+    path: "{{ dg_gt2_zip }}"
+    checksum_algorithm: sha256
+  register: _gt2_zip_stat
+
+- name: Stage the pinned GT2 PC Port kit ZIP in PC/releases when not already preserved on NAS
   ansible.builtin.get_url:
     url: "{{ dg_gt2_zip_url }}"
     dest: "{{ dg_gt2_zip }}"
     checksum: "sha256:{{ dg_gt2_zip_sha256 }}"
     mode: "0644"
+  when: (_gt2_zip_stat.stat.checksum | default('')) != dg_gt2_zip_sha256
 
 - name: Create the GT2 PC Port directories
   ansible.builtin.file:
@@ -71,14 +86,26 @@
     - { name: cards, src: cards }
     - { name: shots, src: shots }
 
-- name: Install the game natively from the v1.0 disc
-  ansible.builtin.command:
-    argv:
-      - "{{ dg_gt2_appimage }}"
-      - "{{ dg_gt2_cue }}"
-      - --install-only
+- name: Install and verify the game natively from the v1.0 disc (.cue or transient chdman extract)
+  ansible.builtin.shell:
     chdir: "{{ dg_gt2_release_dir }}"
     creates: "{{ dg_gt2_release_dir }}/data/manifest.json"
+    cmd: |
+      set -eu
+      if [ -f '{{ dg_gt2_cue }}' ]; then
+        '{{ dg_gt2_appimage }}' '{{ dg_gt2_cue }}' --install-only --verify-data
+      else
+        got_sha="$(sha256sum '{{ dg_gt2_chd }}' | awk '{print $1}')"
+        if [ "$got_sha" != '{{ dg_gt2_chd_sha256 }}' ]; then
+          echo "Unexpected SHA256 for {{ dg_gt2_chd }}: $got_sha" >&2
+          exit 1
+        fi
+        tmp_disc="$(mktemp -d '{{ dg_gt2_install_dir }}/.chd-extract.XXXXXX')"
+        trap 'rm -rf "$tmp_disc"' EXIT
+        (cd '{{ dg_box_home }}' && distrobox-enter -T -n '{{ dg_box_name }}' -- \
+          chdman extractcd -i '{{ dg_gt2_chd }}' -o "$tmp_disc/gt2.cue" -ob "$tmp_disc/gt2.bin")
+        '{{ dg_gt2_appimage }}' "$tmp_disc/gt2.cue" --install-only --verify-data
+      fi
   environment:
     VK_ICD_FILENAMES: "{{ dg_nvidia_icd }}"
     APPIMAGE_EXTRACT_AND_RUN: "1"
@@ -239,13 +266,14 @@
     APPIMAGE_EXTRACT_AND_RUN: "1"
   when: dg_gt2_warmup | bool
 
-- name: Verify the install matches the disc
+- name: Verify the installed GT2 data folder is intact
   ansible.builtin.command:
-    argv:
-      - "{{ dg_gt2_appimage }}"
-      - "{{ dg_gt2_cue }}"
-      - --install-only
-      - --verify-data
+    argv: >-
+      {{
+        [dg_gt2_appimage, dg_gt2_cue, '--install-only', '--verify-data']
+        if (_gt2_disc_sources.results[1].stat.isreg | default(false))
+        else [dg_gt2_appimage, '--install-only']
+      }}
     chdir: "{{ dg_gt2_release_dir }}"
   environment:
     APPIMAGE_EXTRACT_AND_RUN: "1"
@@ -253,7 +281,7 @@
   changed_when: false
 - ansible.builtin.assert:
     that: _gt2_verify.rc == 0
-    fail_msg: "UGT2R verify-data failed: {{ _gt2_verify.stdout[-400:] }}"
+    fail_msg: "UGT2R install check failed: {{ _gt2_verify.stdout[-400:] }}"
 
 - name: Install the GT2 PC Port launcher
   ansible.builtin.template:

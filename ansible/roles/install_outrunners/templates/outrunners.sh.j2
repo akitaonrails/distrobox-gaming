@@ -1,4 +1,7 @@
 #!/bin/sh
 export XDG_DATA_HOME="{{ dg_box_home }}/.local/share"
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
 cd "{{ dg_or_game_dir }}" || exit 1
 exec "./{{ item.binary }}" "$@"

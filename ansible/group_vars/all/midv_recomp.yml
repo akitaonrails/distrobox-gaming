@@ -15,30 +15,30 @@
 dg_midv_root: "{{ dg_box_home }}/tools/midv-recomp"
 dg_midv_cache_dir: "{{ dg_midv_root }}/cache"
 
-dg_midv_version: "0.4.0"
+dg_midv_version: "0.5.0"
 dg_midv_repo: Endprodukt/midv-recomp
-dg_midv_asset_name: "MidV-Recomp-0.4-Windows-x64.zip"
+dg_midv_asset_name: "MidV-Recomp-0.5-Windows-x64.zip"
 dg_midv_url: "https://github.com/{{ dg_midv_repo }}/releases/download/v{{ dg_midv_version }}/{{ dg_midv_asset_name }}"
-dg_midv_archive: "{{ dg_midv_cache_dir }}/{{ dg_midv_asset_name }}"
-dg_midv_checksum: "sha256:2f9076cca5e1cd8c3bd66bc0a12a9abece790a2ae4fa354bfbcc5a6323ae36f3"
+dg_midv_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_midv_asset_name }}"
+dg_midv_checksum: "sha256:a376b47213964afcd8ea7e9a6ed48c33f739f39103d56e3405e43c846ee65814"
 dg_midv_release_dir: "{{ dg_midv_root }}/releases/midv-{{ dg_midv_version }}"
-# The archive's single top-level folder.
-dg_midv_release_subdir: "MidV Recomp"
+# v0.5.0 unpacks flat at the archive root (no top-level subfolder).
+dg_midv_release_subdir: ""
 dg_midv_work_dir: "{{ dg_midv_root }}/game"
 dg_midv_launcher_exe: "MidV Recomp Launcher.exe"
 dg_midv_prefix: "{{ dg_box_home }}/wineprefixes/midv-recomp"
 dg_midv_winearch: win64
 
-# Owned MAME V-Unit sets. The recomp is REVISION-STRICT: its modules are built
-# from specific revisions — Cruis'n USA 4.5, Cruis'n World 2.4/2.5, Off Road
-# Challenge 1.63 — so the ROM set must be that exact revision (the old MAME
-# 2003-Plus reference set ships USA 4.1 / World 2.3 and is rejected at load).
-# The current-MAME sets here carry the right revisions. Override dg_midv_rom_dir
-# in host_vars if yours are elsewhere.
+# Owned MAME V-Unit / Seattle / Zeus sets. Searched in order: dg_midv_rom_dir
+# ({{ dg_roms_final_root }}/mame — holds rev-matched crusnusa.zip 4.5 & offroadc.zip 1.63)
+# then {{ dg_roms_final_root }}/arcade/mame (holds crusnwld.zip 2.5 & crusnexo.zip 2.4).
 dg_midv_rom_dir: "{{ dg_roms_final_root }}/mame"
+dg_midv_rom_search_dirs:
+  - "{{ dg_midv_rom_dir }}"
+  - "{{ dg_roms_final_root }}/arcade/mame"
 
-# The games this box can install. Each is wired only when {{ dg_midv_rom_dir }}/<rom>
-# exists; a game whose set is absent is skipped (launcher + desktop not created).
+# The games this box can install. Each is wired only when its MAME set (and
+# optional extra_file CHD) exists in dg_midv_rom_search_dirs.
 dg_midv_games:
   - key: usa
     play: usa
@@ -50,11 +50,22 @@ dg_midv_games:
     rom: crusnwld.zip
     name: "Cruis'n World"
     launcher_stem: midv-cruisn-world
+  - key: exotica
+    play: exotica
+    rom: crusnexo.zip
+    name: "Cruis'n Exotica"
+    launcher_stem: midv-cruisn-exotica
   - key: offroad
     play: offroad
     rom: offroadc.zip
     name: "Off Road Challenge"
     launcher_stem: midv-offroad-challenge
+  - key: calspeed
+    play: calspeed
+    rom: calspeed.zip
+    extra_file: "calspeed/calspeed.chd"
+    name: "California Speed"
+    launcher_stem: midv-california-speed
 
 # Same WineBus policy as the pc-racing / Model 1 / Sega Rally prefixes: a single
 # clean SDL-backed XInput pad (the 8BitDo), no duplicate hidraw/evdev enumeration.

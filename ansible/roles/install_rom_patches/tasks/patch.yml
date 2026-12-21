@@ -132,8 +132,49 @@
          ~ (_msu_file.path | basename
             | replace(item.msu_prefix, item.out | basename | splitext | first)) }}
     state: hard
+    force: true
   loop: "{{ _rp_msu.files }}"
   loop_control:
     loop_var: _msu_file
     label: "{{ _msu_file.path | basename }}"
   when: item.msu_src is defined
+
+# When ES-DE is configured with LoadGamelistOnly (cache-only startup), a new
+# patched ROM file will not appear until registered in ES-DE/gamelists/<sys>/gamelist.xml.
+- name: "{{ item.name }} — check whether ES-DE is running before updating gamelist"
+  ansible.builtin.command:
+    argv: [pgrep, -x, es-de]
+  register: _rp_esde_running
+  failed_when: false
+  changed_when: false
+  when: item.esde_system is defined
+
+- name: "{{ item.name }} — register patched ROM in cached ES-DE gamelist"
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import os, sys, xml.etree.ElementTree as ET
+        gl_path, rel_rom, disp_name = sys.argv[1], "./" + os.path.basename(sys.argv[2]), sys.argv[3]
+        if not os.path.isfile(gl_path):
+            raise SystemExit(0)
+        tree = ET.parse(gl_path)
+        root = tree.getroot()
+        for g in root.findall("game"):
+            if (g.findtext("path") or "") == rel_rom:
+                raise SystemExit(0)
+        game = ET.SubElement(root, "game")
+        ET.SubElement(game, "path").text = rel_rom
+        ET.SubElement(game, "name").text = disp_name
+        ET.indent(tree, space="\t")
+        tree.write(gl_path, encoding="utf-8", xml_declaration=True)
+        print("ADDED")
+      - "{{ dg_box_home }}/ES-DE/gamelists/{{ item.esde_system }}/gamelist.xml"
+      - "{{ item.out }}"
+      - "{{ item.esde_name | default(item.name) }}"
+  when:
+    - item.esde_system is defined
+    - _rp_esde_running.rc != 0
+  register: _rp_esde_add
+  changed_when: "'ADDED' in _rp_esde_add.stdout"

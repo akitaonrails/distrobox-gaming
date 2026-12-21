@@ -89,6 +89,40 @@
         state: link
         force: true
 
+    - name: Find superseded FM3 ReGPU release directories
+      ansible.builtin.find:
+        paths: "{{ dg_fm3_root }}/releases"
+        file_type: directory
+        recurse: false
+      register: _fm3_old_releases
+
+    - name: Prune superseded FM3 ReGPU release directories
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _fm3_old_releases.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_fm3_release_dir
+
+    - name: Find superseded FM3 ReGPU archives in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_fm3_archive | dirname }}"
+        patterns:
+          - "FM3-ReGPU-*-portable.zip"
+        file_type: file
+        recurse: false
+      register: _fm3_old_archives
+
+    - name: Prune superseded FM3 ReGPU archives from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _fm3_old_archives.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_fm3_archive
+
     - name: Check whether Disc 1 is already extracted and verified
       ansible.builtin.stat:
         path: "{{ dg_fm3_game_dir }}/default.xex"

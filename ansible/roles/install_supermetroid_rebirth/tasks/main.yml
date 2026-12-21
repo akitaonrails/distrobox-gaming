@@ -6,15 +6,25 @@
 - name: Revert Super Metroid Rebirth when requested
   when: dg_smr_revert | bool
   block:
-    - name: Remove the Super Metroid Rebirth launcher + tools dir
-      ansible.builtin.shell: "{{ dg_in_box }} rm -rf {{ item | quote }}"
-      loop:
-        - "{{ dg_smr_bin }}"
-        - "{{ dg_smr_tools_dir }}"
+    - name: Remove the Super Metroid Rebirth launcher, desktop entry, and tools dir (registered saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths:
+          - "{{ dg_smr_bin }}"
+          - "{{ dg_smr_tools_dir }}"
+          - "{{ dg_desktop_render_dir }}/gaming-super-metroid-rebirth.desktop"
+          - "{{ dg_host_applications_dir }}/gaming-super-metroid-rebirth.desktop"
+    - name: Refresh host launchers after removing Super Metroid Rebirth
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
       changed_when: true
     - name: Report Super Metroid Rebirth reverted
       ansible.builtin.debug:
-        msg: "Super Metroid Rebirth removed. Your Super Metroid SNES ROM on the NAS is untouched."
+        msg: "Super Metroid Rebirth removed. Your Super Metroid SNES ROM on the NAS and saves in {{ dg_smr_userdata_dir }} are untouched."
 
 - name: Install Super Metroid Rebirth
   when: not (dg_smr_revert | bool)
@@ -40,35 +50,36 @@
         state: directory
         mode: "0755"
       loop:
-        - "{{ dg_smr_cache_dir }}"
+        - "{{ dg_smr_archive | dirname }}"
         - "{{ dg_smr_game_dir }}"
         - "{{ dg_smr_userdata_dir }}"
         - "{{ dg_box_home }}/bin"
 
-    - name: Download the pinned Super Metroid Rebirth Linux release
+    - name: Remove legacy Super Metroid Rebirth local cache directory
+      ansible.builtin.file:
+        path: "{{ dg_smr_cache_dir }}"
+        state: absent
+
+    - name: Stage the pinned Super Metroid Rebirth Linux release in PC/releases
       ansible.builtin.get_url:
         url: "{{ dg_smr_asset_url }}"
-        dest: "{{ dg_smr_cache_dir }}/{{ dg_smr_asset_name }}"
+        dest: "{{ dg_smr_archive }}"
         checksum: "sha256:{{ dg_smr_asset_sha256 }}"
         mode: "0644"
 
-    - name: Extract the Super Metroid Rebirth release (version-gated; keeps made assets + saves)
-      # The tarball unpacks flat (SuperMetroidRebirth.x86_64, the extractor, the
-      # data_ dir). It carries none of the made assets or player files, so a
-      # version bump refreshes the binaries without touching assets/ or userdata/.
+    - name: Extract the Super Metroid Rebirth release (version+digest gated; keeps made assets + saves)
       ansible.builtin.shell: |
-        {{ dg_in_box }} sh -lc '
-          set -eu
-          game="{{ dg_smr_game_dir }}"
-          if [ -x "$game/{{ dg_smr_exe }}" ] &&
-             grep -qx "{{ dg_smr_version }}" "$game/.dg-installed-ref" 2>/dev/null; then
-            exit 0
-          fi
-          tar -xzf "{{ dg_smr_cache_dir }}/{{ dg_smr_asset_name }}" -C "$game"
-          chmod +x "$game/{{ dg_smr_exe }}" "$game/SuperMetroidRebirthAssets"
-          printf "%s\n" "{{ dg_smr_version }}" > "$game/.dg-installed-ref"
-          printf "%s\n" "installed-smr"
-        '
+        set -eu
+        game="{{ dg_smr_game_dir }}"
+        ref="{{ dg_smr_version }}-{{ dg_smr_asset_sha256[:12] }}"
+        if [ -x "$game/{{ dg_smr_exe }}" ] &&
+           grep -qx "$ref" "$game/.dg-installed-ref" 2>/dev/null; then
+          exit 0
+        fi
+        tar -xzf "{{ dg_smr_archive }}" -C "$game"
+        chmod +x "$game/{{ dg_smr_exe }}" "$game/SuperMetroidRebirthAssets"
+        printf "%s\n" "$ref" > "$game/.dg-installed-ref"
+        printf "%s\n" "installed-smr"
       register: _smr_extract
       changed_when: "'installed-smr' in _smr_extract.stdout"
 
@@ -99,7 +110,7 @@
       # keeps that pipe open and silent; we do the same with a backgrounded
       # sleep writing into a fifo on fd 3, killed once the build returns.
       ansible.builtin.shell: |
-        {{ dg_in_box }} sh -lc '
+        distrobox-enter -T -n {{ dg_box_name }} -- sh -lc '
           set -eu
           game="{{ dg_smr_game_dir }}"
           marker="$game/.dg-prepared-{{ dg_smr_version }}"
@@ -114,9 +125,12 @@
           ver="$(./SuperMetroidRebirthAssets --version <&3)"
           exec 3<&-; kill "$hp" 2>/dev/null || true
           printf "%s" "$ver" > "$game/assets.made"
+          rm -f "$game"/.dg-prepared-*
           touch "$marker"
           printf "%s\n" "prepared-smr"
         '
+      args:
+        chdir: "{{ dg_box_home }}"
       register: _smr_prepare
       changed_when: "'prepared-smr' in _smr_prepare.stdout"
 
@@ -142,6 +156,24 @@
       changed_when: >-
         'installed ' in _smr_host_launchers.stdout or
         'removed stale ' in _smr_host_launchers.stdout
+
+    - name: Find superseded Super Metroid Rebirth archives in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_smr_archive | dirname }}"
+        patterns:
+          - "SuperMetroid-Rebirth-*-linux-x86_64.tar.gz"
+        file_type: file
+        recurse: false
+      register: _smr_old_archives
+
+    - name: Prune superseded Super Metroid Rebirth archives from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _smr_old_archives.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_smr_archive
 
     - name: Report Super Metroid Rebirth setup
       ansible.builtin.debug:

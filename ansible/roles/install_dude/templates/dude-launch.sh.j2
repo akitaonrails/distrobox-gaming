@@ -33,15 +33,9 @@ if [ -z "$basepath" ] || [ ! -f "$basepath/base/pak000.pk4" ]; then
 fi
 
 # Focus the main landscape 4K monitor (DP-1).
-python3 - <<'PY' 2>/dev/null || true
-import socket, os, glob
-sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
-xdg = os.environ.get("XDG_RUNTIME_DIR", "/run/user/1026")
-paths = [f"{xdg}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{xdg}/hypr/*/.socket.sock")
-if paths:
-    s = socket.socket(socket.AF_UNIX); s.connect(paths[0])
-    s.sendall(b"/dispatch focusmonitor DP-1"); s.recv(64); s.close()
-PY
+if command -v hyprctl >/dev/null 2>&1; then
+  hyprctl dispatch focusmonitor DP-1 >/dev/null 2>&1 || true
+fi
 
 # Native on the RTX: pin nvidia for Vulkan + GLX.
 export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/nvidia_icd.json}"

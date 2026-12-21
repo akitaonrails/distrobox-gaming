@@ -159,3 +159,21 @@
       changed_when: >-
         'installed ' in _akmw40_host_launchers.stdout or
         'removed stale ' in _akmw40_host_launchers.stdout
+
+    - name: Find superseded Alex Kidd 40 Year Edition archives in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_akmw40_archive | dirname }}"
+        patterns:
+          - "AlexKidd-linux-x86_64-*.tar.gz"
+        file_type: file
+        recurse: false
+      register: _akmw40_old_archives
+
+    - name: Prune superseded Alex Kidd 40 Year Edition archives from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _akmw40_old_archives.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_akmw40_archive

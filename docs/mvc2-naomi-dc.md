@@ -12,10 +12,10 @@ cd ansible && ansible-playbook install-mvc2-naomi-dc.yml   # or site.yml --tags 
 
 | | |
 |---|---|
-| Release | `0.9.8` Windows zip (SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
+| Release | `0.9.12` Windows zip (SHA256-pinned), staged in `ROMS_FINAL/PC/releases/` |
 | Install | `tools/mvc2/` — `mvc2.exe`, `mvc2dc.exe`, SDL3, `roms/`, `disc/`, saves |
 | Arcade ROM | `ROMS_FINAL/arcade/mame-naomi/mvsc2.zip` (MAME `mvsc2`, export), linked read-only |
-| Dreamcast | `ROMS_FINAL/dreamcast/Marvel vs. Capcom 2 (USA)_dup1.chd`, linked read-only |
+| Dreamcast | `ROMS_FINAL/dreamcast/Marvel vs. Capcom 2 (USA).chd`, linked read-only |
 | Launcher | `bin/mvc2`; entry **Marvel vs. Capcom 2 · NAOMI/Dreamcast** |
 
 ## How it runs
@@ -33,8 +33,10 @@ Wine's D3D12 path is not needed). The Wine prefix is `wineprefixes/mvc2`.
 ## Baseline
 
 `mvc2.cfg` is seeded once with **arcade mode**, fullscreen, GPU rendering at
-the window's resolution (4K), **4× AA**, sharp sprites and **all characters,
-colours and stages unlocked**. The in-game F1 settings and test menu rewrite
+the window's resolution (4K), **4× AA**, sharp sprites, `update_check = off`,
+and **all characters, colours and stages unlocked** (`0.9.12` also adds a live
+`DISPLAY` tab in the redesigned `F1` menu, high-res sprite seam fixes, and
+netplay freeze elimination). The in-game F1 settings and test menu rewrite
 the file; later changes survive role reruns.
 
 Controls: arrows/S-A-D-Z-X-C for player 1 (I-J-K-L/R-T-Y-F-G-H for player 2),

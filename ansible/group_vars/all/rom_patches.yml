@@ -151,3 +151,21 @@ dg_rom_patches:
     patch_src: "{{ dg_roms_final_root }}/nes/romhack-patches/Castlevania_The_Holy_Relics.ips"
     out: "{{ dg_rom_root }}/nes/Castlevania (USA) (Rev 1) - The Holy Relics.nes"
     out_sha1: "7ac40468f02bb4571b4f13d1cb40eb49181ac22e"
+
+  # Fantasia Gameplay Hack v0.1 (tryphon, romhacking.net/hacks/8579, 2024) —
+  # overhauls controls/physics on Genesis Fantasia: removes turnaround, jump-prep
+  # and landing lag animations so Mickey keeps momentum, lightens swimming
+  # physics, shrinks Mickey's hurtbox when attacking, and adds built-in cheats
+  # (A+B+C+Start on title = invulnerability; while paused: A+B+C+Right = next
+  # scene, A+B+C+Up = next stage). Targets the World Rev 00 dump (GM MK-1021 -00,
+  # CRC32 34e04627, 512 KiB) and expands to 640 KiB with 68000 trampolines at
+  # 0x080238+. User zip: ROMS_FINAL/PC/mods/romhacks/fantasia-0.1.zip; also
+  # archived in ROMS_FINAL/genesis/romhack-patches/ and committed in role files/.
+  - name: "Fantasia Gameplay Hack v0.1 (Genesis)"
+    base: "{{ dg_roms_final_root }}/genesis/Fantasia.gen"
+    base_sha1: "e1d84357eb8dfb972f22e80b8d26a0b66167f69e"
+    ips: "fantasia_gameplay_hack_v0.1.ips"
+    out: "{{ dg_rom_root }}/genesis/Fantasia (World) (Gameplay Hack v0.1).md"
+    out_sha1: "2316aba85d0d1920d16f1936dd5d9540e765e694"
+    esde_system: "genesis"
+    esde_name: "Fantasia (Gameplay Hack v0.1)"

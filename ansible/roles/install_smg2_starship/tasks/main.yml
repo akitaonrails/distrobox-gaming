@@ -53,7 +53,7 @@
 
     - name: Ensure Starship build and runtime packages are installed in the gaming box
       ansible.builtin.command:
-        argv: "{{ ['distrobox-enter', '-n', dg_box_name, '--', 'sudo', 'pacman', '-S', '--noconfirm', '--needed'] + dg_smg2_box_packages }}"
+        argv: "{{ ['distrobox-enter', '-T', '-n', dg_box_name, '--', 'sudo', 'pacman', '-S', '--noconfirm', '--needed'] + dg_smg2_box_packages }}"
         chdir: "{{ dg_box_home }}"
       register: _smg2_pkgs
       changed_when: "'there is nothing to do' not in (_smg2_pkgs.stdout ~ _smg2_pkgs.stderr)"
@@ -62,7 +62,7 @@
       ansible.builtin.shell:
         chdir: "{{ dg_box_home }}"
         cmd: >-
-          {{ dg_in_box }} sh -lc
+          distrobox-enter -T -n {{ dg_box_name }} -- sh -lc
           'command -v nodtool >/dev/null 2>&1 || { yay -S --noconfirm --needed nodtool-bin && echo INSTALLED; }'
       register: _smg2_nodtool
       changed_when: "'INSTALLED' in _smg2_nodtool.stdout"
@@ -95,6 +95,7 @@
       ansible.builtin.command:
         argv:
           - distrobox-enter
+          - -T
           - -n
           - "{{ dg_box_name }}"
           - --
@@ -126,7 +127,7 @@
           tmp_ext="{{ dg_smg2_install_dir }}/.extract-tmp"
           rm -rf "$tmp_ext" "{{ dg_smg2_extracted_dir }}"
           mkdir -p "$tmp_ext"
-          {{ dg_in_box }} nodtool extract -q -p data "{{ dg_smg2_disc_image }}" "$tmp_ext"
+          distrobox-enter -T -n {{ dg_box_name }} -- nodtool extract -q -p data "{{ dg_smg2_disc_image }}" "$tmp_ext"
           if [ -f "$tmp_ext/sys/main.dol" ]; then
             mv "$tmp_ext" "{{ dg_smg2_extracted_dir }}"
           elif [ -f "$tmp_ext/DATA/sys/main.dol" ]; then
@@ -176,7 +177,7 @@
           cp "{{ dg_smg2_asset_staging }}" "$tmp_setup"
           chmod 0755 "$tmp_setup"
           trap 'rm -f "$tmp_setup"' EXIT
-          {{ dg_in_box }} sh -lc '
+          distrobox-enter -T -n {{ dg_box_name }} -- sh -lc '
             set -eu
             export CARGO_HOME="$HOME/.cargo"
             export RUSTUP_HOME="$HOME/.rustup"
@@ -184,9 +185,11 @@
             "$1" setup "$2" \
               --out "$3" \
               --no-shortcuts \
+              --no-steam \
               --no-start \
               --no-desktop \
               --no-kits \
+              --yes \
               {{ "--hd" if (dg_smg2_build_hd_pack | bool) else "--no-hd" }} \
               </dev/null
           ' sh "$tmp_setup" "{{ dg_smg2_extracted_dir }}" "{{ dg_smg2_app_dir }}"
@@ -214,8 +217,11 @@
 
     - name: Remove any unmanaged desktop file written by sb4 build inside box applications dir
       ansible.builtin.file:
-        path: "{{ dg_box_home }}/.local/share/applications/starship-launcher.desktop"
+        path: "{{ item }}"
         state: absent
+      loop:
+        - "{{ dg_box_home }}/.local/share/applications/starship-launcher.desktop"
+        - "{{ dg_box_home }}/.local/share/applications/faceship-launcher.desktop"
 
     - name: Check for game-extracted Starship PNG icon
       ansible.builtin.stat:
@@ -269,6 +275,7 @@
         paths: "{{ dg_smg2_asset_staging | dirname }}"
         patterns:
           - "Starship-Setup-v*-linux-x86_64"
+          - "FaceShip-Setup-v*-linux-x86_64"
         file_type: file
         recurse: false
       register: _smg2_staged_bins

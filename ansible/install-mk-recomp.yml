@@ -1,0 +1,18 @@
+---
+# Install Mortal Kombat Recomp (PocketLucho/MORTALKOMBAT-RECOMP) — native Linux
+# x86_64 static recompilation of Midway's arcade Mortal Kombat saga (MK, MK II,
+# MK3, and Ultimate MK3; T-Unit & Wolf Unit + Williams ADPCM / DCS 2K / DCS 8K).
+# Cleanly retires the replaced VistaLargaGames/Mortal-Kombat-Platinum install.
+#
+#   cd ansible && ansible-playbook install-mk-recomp.yml
+#   cd ansible && ansible-playbook install-mk-recomp.yml -e dg_mk_recomp_revert=true
+#
+# See group_vars/all/mk_recomp.yml and docs/mk-recomp.md.
+
+- name: Install Mortal Kombat Recomp
+  hosts: localhost
+  connection: local
+  gather_facts: true
+
+  roles:
+    - role: install_mk_recomp

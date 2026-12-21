@@ -9,21 +9,26 @@
     that: _dekui_rom.stat.isreg | default(false)
     fail_msg: Set dg_dekui_rom to a decrypted Majora's Mask 3D USA v1.1 .cci or .3ds game-card image.
 
-- name: Create DekUI cache, install and launcher directories
+- name: Create DekUI staging, install and launcher directories
   ansible.builtin.file:
     path: "{{ item }}"
     state: directory
     mode: "0755"
   loop:
-    - "{{ dg_dekui_cache_dir }}"
+    - "{{ dg_dekui_archive | dirname }}"
     - "{{ dg_dekui_root }}"
     - "{{ dg_dekui_app_dir }}"
     - "{{ dg_box_home }}/bin"
 
-- name: Download the pinned DekUI Linux release
+- name: Remove legacy DekUI local cache directory
+  ansible.builtin.file:
+    path: "{{ dg_dekui_cache_dir }}"
+    state: absent
+
+- name: Stage the pinned DekUI Linux release in PC/releases
   ansible.builtin.get_url:
     url: "{{ dg_dekui_asset_url }}"
-    dest: "{{ dg_dekui_cache_dir }}/{{ dg_dekui_asset_name }}"
+    dest: "{{ dg_dekui_archive }}"
     checksum: "sha256:{{ dg_dekui_asset_sha256 }}"
     mode: "0644"
 
@@ -34,7 +39,7 @@
 
 - name: Install DekUI AppImage without touching persistent user data
   ansible.builtin.copy:
-    src: "{{ dg_dekui_cache_dir }}/{{ dg_dekui_asset_name }}"
+    src: "{{ dg_dekui_archive }}"
     dest: "{{ dg_dekui_app_dir }}/Dekui.AppImage"
     remote_src: true
     mode: "0755"
@@ -172,3 +177,22 @@
   changed_when: >-
     'installed ' in _dekui_host_launchers.stdout or
     'removed stale ' in _dekui_host_launchers.stdout
+
+- name: Find superseded DekUI AppImages in PC/releases
+  ansible.builtin.find:
+    paths: "{{ dg_dekui_archive | dirname }}"
+    patterns:
+      - "Dekui-*-Linux-x86_64.AppImage"
+      - "Dekui-*-linux-x86_64.AppImage"
+    file_type: file
+    recurse: false
+  register: _dekui_old_archives
+
+- name: Prune superseded DekUI AppImages from PC/releases
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _dekui_old_archives.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path != dg_dekui_archive

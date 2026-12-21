@@ -1,7 +1,6 @@
 # Virtua Fighter Recompiled (`install_vf1_recomp`)
 
-Release v1.5.0 adds online play and arcade-stick discovery/remapping. The role
-keeps its portable data directory, including existing controls and rankings.
+Release v1.10.0 adds Practice mode (dummy recordings, hitbox viewer, frame holds), Smooth camera (default On), online VSync auto-disable and direct P2P upgrade, and arcade-stick discovery/remapping. The role keeps its portable directory (`eeprom.sav`, `nvram.sav`, `ranking_names.txt`, `settings.ini`, `looks.ini`).
 
 [mr-finster/vf1-recomp](https://github.com/mr-finster/vf1-recomp) is an
 unofficial native PC port of the 1993 SEGA arcade **Virtua Fighter** (Model 1
@@ -32,8 +31,8 @@ on the NAS is untouched.
 
 ## How it works
 
-- Downloads the pinned `VirtuaFighterRecomp-deck.tar.gz` (sha256 in
-  `group_vars/all/vf1_recomp.yml`) to `cache/vf1-recomp/` and unpacks the
+- Downloads the pinned `VirtuaFighterRecomp-deck.tar.gz` (`v1.10.0`, sha256 in
+  `group_vars/all/vf1_recomp.yml`) to `ROMS_FINAL/PC/releases/` and unpacks the
   `VirtuaFighter/` folder into `tools/vf1-recomp/`. The binary is an x86-64 PIE
   with RUNPATH `$ORIGIN/lib` (bundled SDL3); the only system deps are zlib + the
   Vulkan loader, both already in the box (the role asserts `ldd` is clean).

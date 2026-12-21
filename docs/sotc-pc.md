@@ -1,7 +1,7 @@
 # Shadow of the Colossus — native PC port (SOTC-PC)
 
 [AjncSystem/ShadowOfTheColossus-PC](https://github.com/AjncSystem/ShadowOfTheColossus-PC)
-`v0.80.1` is a native Windows port of the **PS4 Bluepoint remake** of
+`v0.80.2` is a native Windows port of the **PS4 Bluepoint remake** of
 Shadow of the Colossus: the game's own x86-64 code runs on the CPU, the PS4
 GPU is translated to Vulkan (bloodborne_pc-style loader + shadPS4 video
 core). Windows x64 exe → GE-Proton. Managed by `install_sotc_pc` /
@@ -42,8 +42,8 @@ game has audio without any manual step. Re-running the playbook re-copies them.
 
 Walker entry: **Shadow of the Colossus · PC Port**; launcher
 `bin/sotc-pc` → `SotC.exe` via GE-Proton (Vulkan, nvidia ICD). `sotc.ini`
-points at the game folder and sets **`SOTC_MODES=fps60`** (the PS4 Pro
-Performance mode; 60 FPS through the game's own timing). In-game menu on
+points at the game folder and sets **`SOTC_MODES=af16,fps60`** (16× anisotropic
+filtering + the PS4 Pro Performance mode at 60 FPS through the game's own timing). In-game menu on
 **F1** (FPS/upscaler/textures/sharpening/volume, apply at once); **F7**
 30↔60↔unlimited, **F8** frame generation, **F11** fullscreen. First launch
 builds shaders (~2 min load, pop-in on new areas). Textures: High is the
@@ -52,7 +52,7 @@ stable default (Maximum can crash in wide views).
 Not yet launched on this box — first boot is the verification step (plus the
 sound-module copy above).
 
-## 2026-11-01 & 2026-12-15 release updates
+## 2026-11-01, 2026-12-15 & 2026-12-20 release updates
 
-0.70 improved area-transition performance; **0.80.1** adds full PS4 Trophy tracking (`user/trophies`, with toast overlays), photo-mode & HDR fixes, and faster Vulkan shader pipeline caching. Upstream recommends an SSD for both the dump and port because transitions stream hundreds of MB; the NAS-hosted dump may still cause stalls. The 60 FPS mode remains configured.
+0.70 improved area-transition performance; **0.80.1** added full PS4 Trophy tracking (`user/trophies`, with toast overlays), photo-mode & HDR fixes, and faster Vulkan shader pipeline caching; **0.80.2** fixes terrain/fur shadow regressions and adds the `af16` mode flag (`SOTC_MODES=af16,fps60`). Upstream recommends an SSD for both the dump and port because transitions stream hundreds of MB; the NAS-hosted dump may still cause stalls. The 60 FPS + 16× AF baseline remains configured.
 The role links each release's `user/` directory to a persistent folder under `tools/sotc-pc/user/`; both `user/savedata` and `user/trophies` are in the save backup manifest. Shader caches stay outside that backup.

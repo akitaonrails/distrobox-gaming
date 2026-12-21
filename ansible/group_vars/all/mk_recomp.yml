@@ -1,0 +1,173 @@
+---
+# Mortal Kombat Recomp — native Linux x86_64 static recompilation of Midway's
+# arcade Mortal Kombat saga (MK, MK II, MK3, and Ultimate MK3) by PocketLucho
+# (PocketLucho/MORTALKOMBAT-RECOMP). Statically recompiles each game's TMS34010
+# program from the user's owned MAME ROM sets into native recomp/<game>.so
+# modules via bundled tools/recomp/mkrecomp + system g++.
+# Replaces VistaLargaGames/Mortal-Kombat-Platinum. See docs/mk-recomp.md.
+
+dg_mk_recomp_repo: "PocketLucho/MORTALKOMBAT-RECOMP"
+dg_mk_recomp_version: "2026.12.04"
+dg_mk_recomp_release_tag: "v{{ dg_mk_recomp_version }}"
+dg_mk_recomp_upstream_asset_name: "MKRecomp-linux-x64.tar.gz"
+dg_mk_recomp_asset_name: "MKRecomp-{{ dg_mk_recomp_release_tag }}-linux-x64.tar.gz"
+dg_mk_recomp_asset_url: "https://github.com/{{ dg_mk_recomp_repo }}/releases/download/{{ dg_mk_recomp_release_tag }}/{{ dg_mk_recomp_upstream_asset_name }}"
+dg_mk_recomp_asset_sha256: "9b81450740920b4fdab8d0113809ab9d73b815f9ae87578a84899fa83f819687"
+dg_mk_recomp_asset_staging: "{{ dg_roms_final_root }}/PC/releases/{{ dg_mk_recomp_asset_name }}"
+
+# Owned MAME ROM sets for all four arcade titles (matched by chip CRC32 in
+# src/app/games.cpp; symlinked read-only into MKRecomp/roms/). Note that MK3
+# requires the modern MAME DCS u2 dump (CRC32 0x5273436f), present in
+# arcade/mame-neogeo/mk3.zip (MAME 2003-Plus mk3.zip bundles umk3-u2.bin instead).
+dg_mk_recomp_roms:
+  - id: mk
+    name: "Mortal Kombat (1992, T-Unit rev 5.0)"
+    link_name: "mk.zip"
+    src: "{{ dg_roms_final_root }}/mame-2003-plus-reference-set/roms/mk.zip"
+    required_crcs:
+      - "f4990bf2"
+      - "b06aeac1"
+      - "c615844c"
+      - "258bd7f9"
+      - "7b7ec3b6"
+      - "9e00834e"
+      - "f4b0aaa7"
+      - "2d8c7ba1"
+      - "33b9b7a4"
+      - "52c9d1e5"
+      - "c94c58cf"
+      - "2f7e55d3"
+      - "eae96df0"
+      - "e34fe253"
+      - "a56e12f5"
+      - "b537bb4e"
+      - "5e12523b"
+  - id: mk2
+    name: "Mortal Kombat II (1993, T-Unit rev L3.1)"
+    link_name: "mk2.zip"
+    src: "{{ dg_roms_final_root }}/mame-2003-plus-reference-set/roms/mk2.zip"
+    required_crcs:
+      - "cf100a75"
+      - "582c7dfd"
+      - "5f23d71d"
+      - "d6d92bf9"
+      - "eebc8e0f"
+      - "2b0b7961"
+      - "f694b27f"
+      - "20387e0a"
+      - "01e73af6"
+      - "d4985cbb"
+      - "fec137be"
+      - "2d763156"
+      - "8ba6ae18"
+      - "39d885b4"
+      - "809118c1"
+      - "b96824f0"
+      - "937d8620"
+      - "218de160"
+      - "154d53b1"
+      - "8891d785"
+  - id: mk3
+    name: "Mortal Kombat 3 (1995, Wolf Unit rev 2.1)"
+    link_name: "mk3.zip"
+    src: "{{ dg_roms_final_root }}/arcade/mame-neogeo/mk3.zip"
+    required_crcs:
+      - "9e344401"
+      - "64d34776"
+      - "5273436f"
+      - "856fe411"
+      - "428a406f"
+      - "3b98a09f"
+      - "79b94667"
+      - "13e95228"
+      - "41001e30"
+      - "49379dd7"
+      - "a8b41803"
+      - "b410d72f"
+      - "bd985be7"
+      - "e7c32cf4"
+      - "9a52227e"
+      - "5c750ebc"
+      - "f0ab88a8"
+      - "9b87cdac"
+      - "b6c6296a"
+      - "8d1ccc3b"
+      - "63215b59"
+      - "8b681e34"
+      - "1ab20377"
+      - "ba246ad0"
+      - "3ee8b124"
+      - "a8d99922"
+  - id: umk3
+    name: "Ultimate Mortal Kombat 3 (1995, Wolf Unit rev 1.2)"
+    link_name: "umk3.zip"
+    src: "{{ dg_roms_final_root }}/mame-2003-plus-reference-set/roms/umk3.zip"
+    required_crcs:
+      - "712b4db6"
+      - "6d301faf"
+      - "3838cfe5"
+      - "856fe411"
+      - "428a406f"
+      - "3b98a09f"
+      - "79b94667"
+      - "13e95228"
+      - "41001e30"
+      - "49379dd7"
+      - "a8b41803"
+      - "b410d72f"
+      - "bd985be7"
+      - "e7c32cf4"
+      - "9a52227e"
+      - "5c750ebc"
+      - "f0ab88a8"
+      - "9b87cdac"
+      - "cc4b95db"
+      - "1c8144cd"
+      - "5f10c543"
+      - "de0c4488"
+      - "99d74a1e"
+      - "b5a46488"
+      - "a87523c8"
+      - "0038f205"
+
+dg_mk_recomp_root: "{{ dg_box_home }}/tools/mk-recomp"
+dg_mk_recomp_app_dir: "{{ dg_mk_recomp_root }}/MKRecomp"
+dg_mk_recomp_binary: "{{ dg_mk_recomp_app_dir }}/MKRecomp"
+dg_mk_recomp_ini: "{{ dg_mk_recomp_app_dir }}/mk_recomp.ini"
+dg_mk_recomp_launcher: "{{ dg_box_home }}/bin/mk-recomp"
+dg_mk_recomp_main_output: "DP-1"
+dg_mk_recomp_revert: false
+
+# Retired VistaLargaGames/Mortal-Kombat-Platinum paths cleaned automatically.
+dg_mk_recomp_retired_platinum_paths:
+  - "{{ dg_box_home }}/bin/mk-platinum"
+  - "{{ dg_box_home }}/tools/mk-platinum"
+  - "{{ dg_desktop_render_dir }}/gaming-mk-platinum.desktop"
+  - "{{ dg_host_applications_dir }}/gaming-mk-platinum.desktop"
+  - "{{ ansible_facts.env.HOME }}/.local/share/icons/hicolor/512x512/apps/mk-platinum.png"
+
+# Maxed-out RTX 5090 + 4K 240 Hz (DP-1) OpenGL baseline seeded once into
+# mk_recomp.ini (force: false preserves later Esc / Back+Start menu changes):
+# - fullscreen=1 (SDL_WINDOW_FULLSCREEN_DESKTOP + ALLOW_HIGHDPI -> 3840x2160)
+# - opengl=1, scale=8 (maximum 8x window scale), shader=0 (subpixel-sharp 4K
+#   pixel shader; R3 or F4 cycles Smooth / Scanlines / CRT / Curved CRT live)
+# - aspect=0 (authentic 4:3 arcade proportions at full 2880x2160 4K height;
+#   F7 cycles 16:9 / 16:10 / Fill live), integer_scale=0 (full 2160p height)
+# - DIP switches: free_play=1, USA (0), blood=1, violence=1, low_blows=1
+dg_mk_recomp_language: "en"
+dg_mk_recomp_scale: 8
+dg_mk_recomp_fullscreen: 1
+dg_mk_recomp_shader: 0
+dg_mk_recomp_aspect: 0
+dg_mk_recomp_integer_scale: 0
+dg_mk_recomp_scanline_strength: "0.6"
+dg_mk_recomp_opengl: 1
+dg_mk_recomp_volume: "1.0"
+dg_mk_recomp_free_play: 1
+dg_mk_recomp_country: 0
+dg_mk_recomp_blood: 1
+dg_mk_recomp_violence: 1
+dg_mk_recomp_low_blows: 1
+dg_mk_recomp_attract_sound: 1
+dg_mk_recomp_hotkey_menu: 0     # 0 = Back+Start, 1 = Guide, 2 = L3+R3
+dg_mk_recomp_hotkey_shader: 1   # 1 = R3 cycles CRT/sharp filters live

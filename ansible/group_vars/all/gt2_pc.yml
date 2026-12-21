@@ -16,7 +16,11 @@ dg_gt2_zip_sha256: f627bc0068c5a6d3167eff10c9139d8344f0ef5877b8ea15967175c378f9b
 
 # The ONE accepted disc: USA Simulation Mode v1.0 first print (redump disc/85,
 # 680497104 bytes, md5 7f3e9b9555556da8638d475fd6e46e01). Rev 1/Rev 2 and the
-# patched v1.2 in the library are all refused by the installer.
+# patched v1.2 in the library are all refused by the installer. Accepts either
+# the library CHD (dg_gt2_chd, transiently unpacked via chdman on first install)
+# or a raw .cue + .bin (dg_gt2_cue).
+dg_gt2_chd: "{{ dg_roms_final_root }}/psx/Gran Turismo 2 (Simulation Mode) (v1.0).chd"
+dg_gt2_chd_sha256: 50e803df551f2e90a33d74f6757145329a1a58b133e74b2521d07e9fc207ab82
 dg_gt2_cue: "{{ dg_roms_final_root }}/psx/Gran Turismo 2 (Simulation Mode) (v1.0)/Gran Turismo 2 (Simulation Mode) (v1.0).cue"
 
 dg_gt2_install_dir: "{{ dg_box_home }}/tools/gt2-pc"

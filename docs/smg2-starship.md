@@ -1,16 +1,14 @@
-# Super Mario Galaxy 2 — Starship Static Recompilation
+# Super Mario Galaxy 2 — FaceShip Static Recompilation
 
-[tangerineturtle1/Starship](https://github.com/tangerineturtle1/Starship)
-(`v1.0.0`, crate family `sb4`) is a native Rust + **Vulkan 1.3** + **SDL3**
-static recompilation of the USA Wii release of **Super Mario Galaxy 2**
-(`SB4E01`, Revision 0). Every PowerPC function in `sys/main.dol` is translated
+[tangerineturtle1/Faceship](https://github.com/tangerineturtle1/Faceship)
+(`v1.1.2`, formerly `tangerineturtle1/Starship`, crate family `sb4`) is a native Rust + **Vulkan 1.3** + **SDL3**
+static recompilation of **Super Mario Galaxy 2** (`SB4E01` / `SB4P01` / `SB4J01` / `SB4W01`). Every PowerPC function in `sys/main.dol` is translated
 ahead of time into Rust and compiled against a native Rust Wii hardware/OS
 reimplementation — no Dolphin core, interpreter, or Wine/Proton layer.
 
-> **Naming note:** This project is distinct from HarbourMasters' retired Star
-> Fox 64 port (also called *Starship*, superseded here by `install_starfox64_recomp`)
-> and from `/usr/bin/starship` (the shell prompt). All paths and identifiers in
-> this repo use `smg2-starship` (`install_smg2_starship`, `dg_smg2_*`).
+> **Naming note:** Upstream renamed **Starship** to **FaceShip** after `v1.0.0` to avoid colliding with HarbourMasters' Star
+> Fox 64 port (`install_starfox64_recomp`) and `/usr/bin/starship`. Internal role, save, and launcher paths keep
+> `smg2-starship` (`install_smg2_starship`, `dg_smg2_*`) for backward compatibility.
 
 ## Install, Run, and Revert
 
@@ -23,11 +21,11 @@ ansible-playbook install-smg2-starship.yml -e dg_smg2_revert=true
 
 | Item | Path / Value |
 |---|---|
-| Release | `v1.0.0` (`Starship-Setup-v1.0.0-linux-x86_64`, SHA256-pinned in `ansible/group_vars/all/smg2_starship.yml`, staged in `ROMS_FINAL/PC/releases/`) |
+| Release | `v1.1.2` (`FaceShip-Setup-v1.1.2-linux-x86_64`, SHA256-pinned in `ansible/group_vars/all/smg2_starship.yml`, staged in `ROMS_FINAL/PC/releases/`) |
 | Owned Wii disc | `EmuDeck/roms_heavy/wii/Super Mario Galaxy 2 [SB4E01]/Super Mario Galaxy 2 [SB4E01].wbfs` (`SB4E01`, Disc 1, Revision 0 — verified and extracted once inside `gaming` with `nodtool` so no Wii common-key file is needed) |
 | Install layout | `{{ dg_box_home }}/tools/smg2-starship/` — `app/` (`extracted/` with `sys/main.dol` + `files/`, `sb4-launcher`, and `game/target/release/sb4-game`), `nand/` (persistent Wii saves, symlinked at `app/game/nand`) |
 | Settings | `{{ dg_box_home }}/.config/sb4-recomp/settings.toml` (`version = 4`) |
-| Launcher & menu | `{{ dg_box_home }}/bin/smg2-starship` → **Super Mario Galaxy 2 · Starship** (`gaming-smg2-starship.desktop`) |
+| Launcher & menu | `{{ dg_box_home }}/bin/smg2-starship` → **Super Mario Galaxy 2 · FaceShip** (`gaming-smg2-starship.desktop`) |
 
 ### Launcher Subcommands
 

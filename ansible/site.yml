@@ -59,7 +59,7 @@
     - { role: install_3dnewland,               tags: [3dnewland, never] }
     - { role: install_msr2ds,                  tags: [msr2ds, never] }
     - { role: install_ki_ultimate,             tags: [ki_ultimate, never] }
-    - { role: install_mk_platinum,             tags: [mk_platinum, never] }
+    - { role: install_mk_recomp,               tags: [mk_recomp, never] }
     - { role: install_dekui,                   tags: [dekui, never] }
     - { role: install_fukami,                  tags: [fukami, never] }
     - { role: install_r4_remix,                tags: [r4_remix, never] }

@@ -1,0 +1,260 @@
+---
+# Mortal Kombat Recomp (PocketLucho/MORTALKOMBAT-RECOMP) — native Linux x86_64
+# static recompilation of Midway's arcade Mortal Kombat saga (MK, MK II, MK3,
+# and Ultimate MK3). Cleanly retires VistaLargaGames/Mortal-Kombat-Platinum.
+# See group_vars/all/mk_recomp.yml and docs/mk-recomp.md.
+
+- name: Revert Mortal Kombat Recomp when requested
+  when: dg_mk_recomp_revert | bool
+  block:
+    - name: Remove Mortal Kombat Recomp launcher, desktop entry, and install dir (registered saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths:
+          - "{{ dg_mk_recomp_launcher }}"
+          - "{{ dg_mk_recomp_root }}"
+          - "{{ dg_desktop_render_dir }}/gaming-mk-recomp.desktop"
+          - "{{ dg_host_applications_dir }}/gaming-mk-recomp.desktop"
+
+    - name: Refresh host launchers after removing Mortal Kombat Recomp
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      changed_when: true
+
+    - name: Report Mortal Kombat Recomp reverted
+      ansible.builtin.debug:
+        msg: >-
+          Mortal Kombat Recomp removed. Owned MAME ROM sets on the NAS are untouched,
+          and registered CMOS saves, settings, and recomp miss logs under
+          {{ dg_mk_recomp_app_dir }} were preserved.
+
+- name: Install Mortal Kombat Recomp
+  when: not (dg_mk_recomp_revert | bool)
+  block:
+    - name: Check for a running MKRecomp or Platinum session
+      ansible.builtin.command:
+        argv:
+          - pgrep
+          - -x
+          - "MKRecomp|Platinum.x86_64"
+      register: _mkr_running
+      failed_when: false
+      changed_when: false
+
+    - name: Require Mortal Kombat to be closed before install or upgrade
+      ansible.builtin.assert:
+        that: _mkr_running.rc != 0
+        fail_msg: "Close Mortal Kombat before running install-mk-recomp.yml."
+
+    - name: Retire replaced Mortal Kombat Platinum install, launcher, icon, and desktop entries
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop: "{{ dg_mk_recomp_retired_platinum_paths }}"
+
+    - name: Find retired Mortal Kombat Platinum archives in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_mk_recomp_asset_staging | dirname }}"
+        patterns:
+          - "Mortal-Kombat-Platinum-*.tar.gz"
+          - "Platinum-Linux-x86_64.tar.gz"
+        file_type: file
+        recurse: false
+      register: _mkr_old_platinum_archives
+
+    - name: Remove retired Mortal Kombat Platinum archives from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _mkr_old_platinum_archives.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+
+    - name: Verify owned MAME ROM sets by chip CRC32s (MK, MK II, MK3, UMK3)
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import json, os, sys, zipfile
+            roms = json.loads(sys.argv[1])
+            present = []
+            for r in roms:
+                p = r["src"]
+                if not os.path.isfile(p):
+                    continue
+                with zipfile.ZipFile(p) as zf:
+                    crcs = {f"{i.CRC:08x}" for i in zf.infolist() if not i.is_dir()}
+                want = {c.lower() for c in r["required_crcs"]}
+                miss = sorted(want - crcs)
+                if miss:
+                    raise SystemExit(f"{r['name']} ({p}) is missing required chip CRC32s: {', '.join(miss)}")
+                present.append(r)
+            if not present:
+                raise SystemExit("None of the supported MAME ROM sets (mk.zip, mk2.zip, mk3.zip, umk3.zip) were found.")
+            print(json.dumps(present))
+          - "{{ dg_mk_recomp_roms | to_json }}"
+      register: _mkr_verified_roms_raw
+      changed_when: false
+
+    - name: Record verified owned Mortal Kombat ROM sets
+      ansible.builtin.set_fact:
+        _mkr_present_roms: "{{ _mkr_verified_roms_raw.stdout | from_json }}"
+
+    - name: Create Mortal Kombat Recomp directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_mk_recomp_asset_staging | dirname }}"
+        - "{{ dg_mk_recomp_root }}"
+        - "{{ dg_mk_recomp_launcher | dirname }}"
+        - "{{ dg_desktop_render_dir }}"
+
+    - name: Stage pinned Mortal Kombat Recomp Linux x64 tarball in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_mk_recomp_asset_url }}"
+        dest: "{{ dg_mk_recomp_asset_staging }}"
+        checksum: "sha256:{{ dg_mk_recomp_asset_sha256 }}"
+        mode: "0644"
+
+    - name: Extract Mortal Kombat Recomp over the top (version+digest gated; preserves saves and mk_recomp.ini)
+      ansible.builtin.shell: |
+        set -eu
+        root="{{ dg_mk_recomp_root }}"
+        ref="{{ dg_mk_recomp_release_tag }}-{{ dg_mk_recomp_asset_sha256[:12] }}"
+        if [ -x "{{ dg_mk_recomp_binary }}" ] && grep -qx "$ref" "$root/.dg-installed-ref" 2>/dev/null; then
+          exit 0
+        fi
+        tar -xzf "{{ dg_mk_recomp_asset_staging }}" -C "$root"
+        chmod 0755 "{{ dg_mk_recomp_binary }}" \
+                   "{{ dg_mk_recomp_app_dir }}/build_recomp.sh" \
+                   "{{ dg_mk_recomp_app_dir }}/tools/recomp/mkrecomp"
+        rm -f "{{ dg_mk_recomp_app_dir }}/Recompilar - Recompile.desktop"
+        printf '%s\n' "$ref" > "$root/.dg-installed-ref"
+        printf '%s\n' "installed-mk-recomp"
+      register: _mkr_extract
+      changed_when: "'installed-mk-recomp' in _mkr_extract.stdout"
+
+    - name: Assert MKRecomp and mkrecomp link cleanly on the host
+      ansible.builtin.shell: |
+        set -eu
+        c1=$(ldd "{{ dg_mk_recomp_binary }}" | grep -c "not found" || true)
+        c2=$(ldd "{{ dg_mk_recomp_app_dir }}/tools/recomp/mkrecomp" | grep -c "not found" || true)
+        printf '%s:%s\n' "$c1" "$c2"
+      register: _mkr_ldd
+      changed_when: false
+      failed_when: (_mkr_ldd.stdout | trim) != "0:0"
+
+    - name: Ensure MKRecomp roms/, saves/, and recomp/ directories exist
+      ansible.builtin.file:
+        path: "{{ dg_mk_recomp_app_dir }}/{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - roms
+        - saves
+        - recomp
+
+    - name: Symlink verified owned MAME ROM sets into MKRecomp/roms
+      ansible.builtin.file:
+        src: "{{ item.src }}"
+        dest: "{{ dg_mk_recomp_app_dir }}/roms/{{ item.link_name }}"
+        state: link
+        force: true
+        follow: false
+      loop: "{{ _mkr_present_roms }}"
+      loop_control:
+        label: "{{ item.link_name }}"
+      register: _mkr_rom_links
+
+    - name: Check whether static TMS34010 recompilation modules exist for all present games
+      ansible.builtin.stat:
+        path: "{{ dg_mk_recomp_app_dir }}/recomp/{{ item.id }}.so"
+      loop: "{{ _mkr_present_roms }}"
+      loop_control:
+        label: "{{ item.id }}.so"
+      register: _mkr_recomp_modules
+
+    - name: Statically recompile owned TMS34010 arcade programs into native recomp/<game>.so modules
+      when: >-
+        _mkr_extract.changed
+        or (_mkr_rom_links.changed | default(false))
+        or (_mkr_recomp_modules.results | selectattr('stat.exists', 'equalto', false) | list | length > 0)
+      ansible.builtin.command:
+        argv: >-
+          {{ ['bash', './build_recomp.sh'] + (_mkr_present_roms | map(attribute='id') | list) }}
+        chdir: "{{ dg_mk_recomp_app_dir }}"
+      register: _mkr_build_recomp
+      changed_when: true
+
+    - name: Verify native recomp/<game>.so modules were produced for all present games
+      ansible.builtin.stat:
+        path: "{{ dg_mk_recomp_app_dir }}/recomp/{{ item.id }}.so"
+      loop: "{{ _mkr_present_roms }}"
+      loop_control:
+        label: "{{ item.id }}.so"
+      register: _mkr_recomp_post
+      failed_when: not (_mkr_recomp_post.stat.isreg | default(false))
+
+    - name: Seed maxed 4K OpenGL mk_recomp.ini once (in-game menu owns it afterwards)
+      ansible.builtin.template:
+        src: mk_recomp.ini.j2
+        dest: "{{ dg_mk_recomp_ini }}"
+        mode: "0644"
+        force: false
+
+    - name: Deploy Mortal Kombat Recomp host launcher
+      ansible.builtin.template:
+        src: mk-recomp.sh.j2
+        dest: "{{ dg_mk_recomp_launcher }}"
+        mode: "0755"
+
+    - name: Render Mortal Kombat Recomp desktop entry
+      ansible.builtin.template:
+        src: gaming-mk-recomp.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-mk-recomp.desktop"
+        mode: "0644"
+
+    - name: Publish Mortal Kombat Recomp desktop entry (and remove retired mk-platinum entry)
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _mkr_host_launchers
+      changed_when: >-
+        'installed ' in _mkr_host_launchers.stdout or
+        'removed stale ' in _mkr_host_launchers.stdout
+
+    - name: Find superseded MKRecomp Linux archives in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_mk_recomp_asset_staging | dirname }}"
+        patterns:
+          - "MKRecomp-*-linux-x64.tar.gz"
+          - "MKRecomp-linux-x64.tar.gz"
+        file_type: file
+        recurse: false
+      register: _mkr_old_archives
+
+    - name: Prune superseded MKRecomp Linux archives from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _mkr_old_archives.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: (item.path | basename) != dg_mk_recomp_asset_name
+
+    - name: Report Mortal Kombat Recomp installation
+      ansible.builtin.debug:
+        msg: >-
+          Mortal Kombat Recomp {{ dg_mk_recomp_release_tag }} installed at
+          {{ dg_mk_recomp_app_dir }} with native TMS34010 modules
+          ({{ _mkr_present_roms | map(attribute='id') | map('regex_replace', '$', '.so') | list }});
+          launcher {{ dg_mk_recomp_launcher }}.

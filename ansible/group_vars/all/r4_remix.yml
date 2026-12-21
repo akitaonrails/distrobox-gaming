@@ -6,23 +6,26 @@
 # See docs/r4-remix.md.
 
 dg_r4_remix_repo: i5han/R4-remix
-dg_r4_remix_version: 0.1.1
-dg_r4_remix_build: 39706c2
+dg_r4_remix_version: 0.1.2
+dg_r4_remix_build: 3ccc67d
 dg_r4_remix_asset_name: "r4r-{{ dg_r4_remix_build }}.zip"
 dg_r4_remix_asset_url: "https://downloads.psxremix.dev/{{ dg_r4_remix_asset_name }}"
-dg_r4_remix_asset_sha256: 1b88a841c3afd5ea0150769a4262dbc45792a2e20ac9c7084e9b8ee0781d59b2
+dg_r4_remix_asset_sha256: 24e0800fdacbdc6194aba6988d4c90d22d474de1dbb25f6247633fea1af2dccb
 dg_r4_remix_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_r4_remix_asset_name }}"
 
 # Owned R4: Ridge Racer Type 4 (USA, SLUS-00797) disc matching Redump MD5
-# bf1d92037b1b2be83b459c11f0b89eb6 (single-track CloneCD .img is byte-identical
-# to the Redump .bin; symlinked as .bin with a generated .cue next to r4r.exe).
-dg_r4_remix_disc_img: "{{ dg_roms_final_root }}/psx-usa/R4 Ridge Racer Type 4 (US)/R4 Ridge Racer Type 4 (US).img"
+# bf1d92037b1b2be83b459c11f0b89eb6. Supports either a .chd (extracted once via
+# in-box chdman into dg_r4_remix_disc_dir) or a raw .bin/.img override.
+dg_r4_remix_disc_chd: "{{ dg_roms_final_root }}/psx/R4 Ridge Racer Type 4 (US).chd"
+dg_r4_remix_disc_img: ""
 dg_r4_remix_disc_md5: bf1d92037b1b2be83b459c11f0b89eb6
 dg_r4_remix_bin_name: "R4 - Ridge Racer Type 4 (USA).bin"
 dg_r4_remix_cue_name: "R4 - Ridge Racer Type 4 (USA).cue"
 
 # Local install layout inside the gaming box home.
 dg_r4_remix_root: "{{ dg_box_home }}/tools/r4-remix"
+dg_r4_remix_disc_dir: "{{ dg_r4_remix_root }}/disc"
+dg_r4_remix_extracted_bin: "{{ dg_r4_remix_disc_dir }}/{{ dg_r4_remix_bin_name }}"
 dg_r4_remix_release_dir: "{{ dg_r4_remix_root }}/releases/{{ dg_r4_remix_version }}-{{ dg_r4_remix_build }}"
 dg_r4_remix_app_dir: "{{ dg_r4_remix_release_dir }}/r4r-{{ dg_r4_remix_build }}"
 dg_r4_remix_current: "{{ dg_r4_remix_root }}/current"

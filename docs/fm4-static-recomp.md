@@ -15,9 +15,9 @@ cd ansible && ansible-playbook install-fm4-static-recomp.yml
 
 | Item | Path / Value |
 | --- | --- |
-| Release | `v0.3.3` (`FM4StaticRecomp-Launcher-v0.3.3.zip`, SHA256-pinned in `ansible/group_vars/all/fm4_static_recomp.yml`, staged in `ROMS_FINAL/PC/releases/`) |
+| Release | `v0.4.0` (`FM4StaticRecomp-Launcher-v0.4.0.zip`, SHA256-pinned in `ansible/group_vars/all/fm4_static_recomp.yml`, staged in `ROMS_FINAL/PC/releases/`; adds 21:9/32:9/16:10, wheel FFB, Quick Restart, Fast Post-Race, Start on Main Menu, and first-boot shader warmup bar) |
 | Owned discs | Symlinked into `tools/fm4-static-recomp/discs/` (`fm4-disc1.iso`, `fm4-disc2.iso`) from your USA Rev 1 ISOs |
-| Install root | `{{ dg_box_home }}/tools/fm4-static-recomp/` (`releases/v0.3.3/`, `current/`, persistent `data/`) |
+| Install root | `{{ dg_box_home }}/tools/fm4-static-recomp/` (`releases/v0.4.0/`, `current/`, persistent `data/`) |
 | Saves | `tools/fm4-static-recomp/data/profiles/` — backed up by `backup-saves` under `fm4-static-recomp` |
 | Launcher | `{{ dg_box_home }}/bin/fm4-static-recomp` (host-side GE-Proton11-1 → `FM4StaticRecompLauncher.exe`) |
 | Proton setup tools | PowerShell `7.4.22` LTS (`pwsh.exe`, with Wine's stub `powershell.exe` moved aside) + `busybox-w32` as `tar.exe` inside the prefix (upstream issue [#26](https://github.com/i2kiselev/fm4-static-recomp/issues/26)) |

@@ -1,7 +1,7 @@
 # Forza Motorsport 3 — ReGPU (`FM3-ReGPU`)
 
 [braaap-stututu/FM3-ReGPU](https://github.com/braaap-stututu/FM3-ReGPU)
-(`v0.45.0-beta`) is a static recompilation of *Forza Motorsport 3 Ultimate
+(`v0.46.6-beta`) is a static recompilation of *Forza Motorsport 3 Ultimate
 Collection (USA)* (Xbox 360, Title ID `4D53084D`, `default.xex` v0.0.0.8) built
 on ReXenon + ReGPU's native **Vulkan 1.3** renderer (`dxcompiler.dll` translates
 shaders directly to SPIR-V — no VKD3D D3D12 translation). It runs from the host

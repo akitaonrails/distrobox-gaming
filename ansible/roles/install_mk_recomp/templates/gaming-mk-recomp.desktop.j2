@@ -1,0 +1,12 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Type=Application
+Name=Mortal Kombat · Recomp
+GenericName=Mortal Kombat Arcade Saga Recompilation
+Comment=Native static recompilation of arcade Mortal Kombat, MK II, MK3, and Ultimate MK3
+Exec={{ dg_mk_recomp_launcher }}
+Icon=applications-games
+Terminal=false
+Categories=Game;ActionGame;ArcadeGame;
+StartupWMClass=MKRecomp
+{{ ogm_metadata('gaming-mk-recomp') }}

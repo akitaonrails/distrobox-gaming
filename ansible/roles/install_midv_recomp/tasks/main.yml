@@ -1,8 +1,9 @@
 ---
-# MidV Recomp — Endprodukt's static recompilation of Midway's V-Unit arcade
-# racers (Cruis'n USA / Cruis'n World / Off Road Challenge). Windows-only build
-# run under Wine with the GLX OpenGL backend (OpenGL 4.5; no Direct3D, so no
-# DXVK). Each game is installed only when its MAME set is present on the NAS.
+# MidV Recomp — Endprodukt's static recompilation of Midway's V-Unit / Zeus /
+# Seattle arcade racers (Cruis'n USA / Cruis'n World / Cruis'n Exotica / Off
+# Road Challenge / California Speed). Windows-only build run under Wine with the
+# GLX OpenGL backend (OpenGL 4.5; no Direct3D, so no DXVK). Each game is
+# installed only when its MAME set is present on the NAS.
 # See group_vars/all/midv_recomp.yml and docs/midv-recomp.md.
 
 - name: Create MidV Recomp persistent directories
@@ -11,33 +12,59 @@
     state: directory
     mode: "0755"
   loop:
+    - "{{ dg_midv_archive | dirname }}"
     - "{{ dg_midv_root }}"
-    - "{{ dg_midv_cache_dir }}"
     - "{{ dg_midv_root }}/releases"
     - "{{ dg_midv_work_dir }}/roms"
     - "{{ dg_midv_prefix }}"
     - "{{ dg_box_home }}/bin"
 
-- name: Check which owned V-Unit MAME sets are present on the NAS
-  ansible.builtin.stat:
-    path: "{{ dg_midv_rom_dir }}/{{ item.rom }}"
-  loop: "{{ dg_midv_games }}"
-  loop_control:
-    label: "{{ item.rom }}"
-  register: _midv_rom_stats
+- name: Remove legacy MidV Recomp local cache directory
+  ansible.builtin.file:
+    path: "{{ dg_midv_cache_dir }}"
+    state: absent
+
+- name: Locate owned MidV MAME sets across configured search directories
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import json, os, sys
+        games = json.loads(sys.argv[1])
+        dirs = json.loads(sys.argv[2])
+        present = []
+        for g in games:
+            for d in dirs:
+                rom_p = os.path.join(d, g["rom"])
+                if not os.path.isfile(rom_p):
+                    continue
+                extra = g.get("extra_file")
+                if extra and not os.path.isfile(os.path.join(d, extra)):
+                    continue
+                item = dict(g)
+                item["rom_src"] = rom_p
+                if extra:
+                    item["extra_src"] = os.path.join(d, extra)
+                present.append(item)
+                break
+        print(json.dumps(present))
+      - "{{ dg_midv_games | to_json }}"
+      - "{{ dg_midv_rom_search_dirs | to_json }}"
+  register: _midv_rom_scan
+  changed_when: false
 
 - name: Note which games have their ROM (install only those)
   ansible.builtin.set_fact:
-    _midv_present: "{{ _midv_rom_stats.results | selectattr('stat.exists') | map(attribute='item') | list }}"
+    _midv_present: "{{ _midv_rom_scan.stdout | from_json }}"
 
-- name: Require at least one owned V-Unit set
+- name: Require at least one owned MidV set
   ansible.builtin.assert:
     that: _midv_present | length > 0
     fail_msg: >-
-      MidV Recomp needs at least one MAME V-Unit set in {{ dg_midv_rom_dir }}
-      (crusnusa.zip for Cruis'n USA, crusnwld.zip for Cruis'n World, offroadc.zip
-      for Off Road Challenge). None were found. Set dg_midv_rom_dir in host_vars
-      if yours are elsewhere. See docs/midv-recomp.md.
+      MidV Recomp needs at least one MAME set in {{ dg_midv_rom_search_dirs }}
+      (crusnusa.zip, crusnwld.zip, crusnexo.zip, offroadc.zip, or calspeed.zip + calspeed/calspeed.chd).
+      See docs/midv-recomp.md.
     quiet: true
 
 - name: Report which games will be installed / skipped
@@ -48,21 +75,25 @@
 
 - name: Install MidV Recomp runtime packages inside box
   ansible.builtin.shell: >-
-    {{ dg_in_box }} sudo pacman -S --needed --noconfirm
+    distrobox-enter -T -n {{ dg_box_name }} -- sudo pacman -S --needed --noconfirm
     {{ dg_midv_packages | join(' ') }}
+  args:
+    chdir: "{{ dg_box_home }}"
   register: _midv_pacman
   changed_when: "'installing' in _midv_pacman.stdout"
 
 - name: Install MidV Recomp AUR runtime packages inside box
   ansible.builtin.shell: >-
-    {{ dg_in_box }} yay -S --needed --noconfirm
+    distrobox-enter -T -n {{ dg_box_name }} -- yay -S --needed --noconfirm
     --answerclean None --answerdiff None
     {{ dg_midv_aur_packages | join(' ') }}
+  args:
+    chdir: "{{ dg_box_home }}"
   register: _midv_yay
   changed_when: "'installing' in _midv_yay.stdout"
   failed_when: false
 
-- name: Download pinned MidV Recomp Windows release
+- name: Stage pinned MidV Recomp Windows release in PC/releases
   ansible.builtin.get_url:
     url: "{{ dg_midv_url }}"
     dest: "{{ dg_midv_archive }}"
@@ -81,18 +112,20 @@
     src: "{{ dg_midv_archive }}"
     dest: "{{ dg_midv_release_dir }}"
     remote_src: true
-    creates: "{{ dg_midv_release_dir }}/{{ dg_midv_release_subdir }}/{{ dg_midv_launcher_exe }}"
+    creates: >-
+      {{
+        (dg_midv_release_dir ~ '/' ~ dg_midv_release_subdir ~ '/' ~ dg_midv_launcher_exe)
+        if (dg_midv_release_subdir | length > 0)
+        else (dg_midv_release_dir ~ '/' ~ dg_midv_launcher_exe)
+      }}
   when: not ansible_check_mode
 
 - name: Refresh program files while preserving generated state
-  # A new pinned release replaces the exes/modules, but cruisn.ini, the nvram
-  # CMOS saves, dumped textures and screenshots are written at runtime and must
-  # never be overwritten or deleted. Guarded by a per-version marker.
   ansible.builtin.shell: >-
     rsync -a --itemize-changes
     --exclude=nvram/ --exclude=textures/ --exclude=screenshots/
-    --exclude='cruisn.ini' --exclude='*.nv' --exclude='recomp.log'
-    '{{ dg_midv_release_dir }}/{{ dg_midv_release_subdir }}/'
+    --exclude='midvunit.ini' --exclude='cruisn.ini' --exclude='*.nv' --exclude='recomp.log'
+    '{{ (dg_midv_release_dir ~ '/' ~ dg_midv_release_subdir) if (dg_midv_release_subdir | length > 0) else dg_midv_release_dir }}/'
     '{{ dg_midv_work_dir }}/'
     && touch '{{ dg_midv_work_dir }}/.dg-release-{{ dg_midv_version }}'
   args:
@@ -106,10 +139,9 @@
     mode: "0755"
   loop: [roms, nvram]
 
-- name: Symlink present V-Unit sets into the game roms/ folder
-  # Symlink, never copy — the NAS ROM stays the single source of truth.
+- name: Symlink present MidV sets into the game roms/ folder
   ansible.builtin.file:
-    src: "{{ dg_midv_rom_dir }}/{{ item.rom }}"
+    src: "{{ item.rom_src }}"
     dest: "{{ dg_midv_work_dir }}/roms/{{ item.rom }}"
     state: link
     force: true
@@ -118,25 +150,61 @@
   loop_control:
     label: "{{ item.rom }}"
 
-- name: Seed maxed-graphics cruisn.ini once (game owns it afterwards)
+- name: Ensure CHD subdirectories exist for CHD-backed MidV sets
+  ansible.builtin.file:
+    path: "{{ dg_midv_work_dir }}/roms/{{ item.extra_file | dirname }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ _midv_present | selectattr('extra_file', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.rom }}"
+
+- name: Symlink CHD images for CHD-backed MidV sets
+  ansible.builtin.file:
+    src: "{{ item.extra_src }}"
+    dest: "{{ dg_midv_work_dir }}/roms/{{ item.extra_file }}"
+    state: link
+    force: true
+    follow: false
+  loop: "{{ _midv_present | selectattr('extra_file', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.extra_file }}"
+
+- name: Check whether legacy cruisn.ini or current midvunit.ini exists
+  ansible.builtin.stat:
+    path: "{{ dg_midv_work_dir }}/{{ item }}"
+  loop:
+    - cruisn.ini
+    - midvunit.ini
+  register: _midv_ini_stats
+
+- name: Migrate legacy cruisn.ini to midvunit.ini on v0.5+ upgrade
+  ansible.builtin.command:
+    argv:
+      - mv
+      - "{{ dg_midv_work_dir }}/cruisn.ini"
+      - "{{ dg_midv_work_dir }}/midvunit.ini"
+  when:
+    - _midv_ini_stats.results[0].stat.exists
+    - not _midv_ini_stats.results[1].stat.exists
+
+- name: Seed maxed-graphics midvunit.ini once (game owns it afterwards)
   ansible.builtin.template:
-    src: cruisn.ini.j2
-    dest: "{{ dg_midv_work_dir }}/cruisn.ini"
+    src: midvunit.ini.j2
+    dest: "{{ dg_midv_work_dir }}/midvunit.ini"
     force: false
     mode: "0644"
-    backup: true
 
 - name: Initialize MidV Recomp Wine prefix
   ansible.builtin.shell: |
-    {{ dg_in_box }} sh -lc 'export WINEPREFIX="{{ dg_midv_prefix }}" WINEARCH="{{ dg_midv_winearch }}" WINEDEBUG=-all; env -u PYTHONHOME -u PYTHONPATH wineboot -u'
+    distrobox-enter -T -n {{ dg_box_name }} -- sh -lc 'export WINEPREFIX="{{ dg_midv_prefix }}" WINEARCH="{{ dg_midv_winearch }}" WINEDEBUG=-all; env -u PYTHONHOME -u PYTHONPATH wineboot -u'
   args:
+    chdir: "{{ dg_box_home }}"
     creates: "{{ dg_midv_prefix }}/system.reg"
 
 - name: Force the GLX OpenGL backend (wine 11 EGL regression)
-  # wine 10.17+ defaults winex11.drv to EGL, which resolves to Mesa llvmpipe /
-  # the AMD iGPU instead of the RTX. See install_sega_rally / install_pc_racing.
   ansible.builtin.shell: |
-    {{ dg_in_box }} sh -lc '
+    distrobox-enter -T -n {{ dg_box_name }} -- sh -lc '
       set -eu
       export WINEPREFIX="{{ dg_midv_prefix }}"
       export WINEARCH="{{ dg_midv_winearch }}"
@@ -148,19 +216,24 @@
       env -u PYTHONHOME -u PYTHONPATH wine reg add "$key" /v UseEGL /t REG_SZ /d N /f
       printf "%s\n" "forced-glx"
     '
+  args:
+    chdir: "{{ dg_box_home }}"
   register: _midv_force_glx
   changed_when: "'forced-glx' in _midv_force_glx.stdout"
   when: dg_wine_force_glx | default(true)
 
 - name: Install MidV Recomp Visual C++ runtime
   ansible.builtin.shell: |
-    {{ dg_in_box }} sh -lc 'export WINEPREFIX="{{ dg_midv_prefix }}" WINEARCH="{{ dg_midv_winearch }}" WINEDEBUG=-all; timeout 300 env -u PYTHONHOME -u PYTHONPATH winetricks -q vcrun2022; touch "{{ dg_midv_prefix }}/.dg-winetricks-vcrun2022"'
+    distrobox-enter -T -n {{ dg_box_name }} -- sh -lc 'export WINEPREFIX="{{ dg_midv_prefix }}" WINEARCH="{{ dg_midv_winearch }}" WINEDEBUG=-all; timeout 300 env -u PYTHONHOME -u PYTHONPATH winetricks -q vcrun2022; touch "{{ dg_midv_prefix }}/.dg-winetricks-vcrun2022"'
   args:
+    chdir: "{{ dg_box_home }}"
     creates: "{{ dg_midv_prefix }}/.dg-winetricks-vcrun2022"
 
 - name: Configure MidV Recomp WineBus controller policy
   ansible.builtin.shell: |
-    {{ dg_in_box }} sh -lc 'export WINEPREFIX="{{ dg_midv_prefix }}" WINEARCH="{{ dg_midv_winearch }}"; wine reg add "HKEY_LOCAL_MACHINE\System\CurrentControlSet\Services\winebus" /v "{{ item.name }}" /t REG_DWORD /d "{{ item.value }}" /f'
+    distrobox-enter -T -n {{ dg_box_name }} -- sh -lc 'export WINEPREFIX="{{ dg_midv_prefix }}" WINEARCH="{{ dg_midv_winearch }}"; wine reg add "HKEY_LOCAL_MACHINE\System\CurrentControlSet\Services\winebus" /v "{{ item.name }}" /t REG_DWORD /d "{{ item.value }}" /f'
+  args:
+    chdir: "{{ dg_box_home }}"
   changed_when: false
   loop: "{{ dg_midv_winebus_registry }}"
   loop_control:
@@ -191,6 +264,40 @@
   changed_when: >-
     'installed ' in _midv_host_launchers.stdout or
     'removed stale ' in _midv_host_launchers.stdout
+
+- name: Find superseded MidV Recomp release directories
+  ansible.builtin.find:
+    paths: "{{ dg_midv_root }}/releases"
+    file_type: directory
+    recurse: false
+  register: _midv_old_releases
+
+- name: Prune superseded MidV Recomp release directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _midv_old_releases.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path != dg_midv_release_dir
+
+- name: Find superseded MidV Recomp archives in PC/releases
+  ansible.builtin.find:
+    paths: "{{ dg_midv_archive | dirname }}"
+    patterns:
+      - "MidV-Recomp-*-Windows-x64.zip"
+    file_type: file
+    recurse: false
+  register: _midv_old_archives
+
+- name: Prune superseded MidV Recomp archives from PC/releases
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _midv_old_archives.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path != dg_midv_archive
 
 - name: Report MidV Recomp setup
   ansible.builtin.debug:

@@ -3,12 +3,14 @@
   ansible.builtin.command:
     argv:
       - distrobox-enter
+      - -T
       - -n
       - "{{ dg_box_name }}"
       - --
       - test
       - -s
       - "{{ item }}"
+    chdir: "{{ dg_box_home }}"
   loop:
     - "{{ dg_retroarch_dir }}/cores/hatari_libretro.so"
     - "{{ dg_atari_st_system_dir }}/tos.img"
@@ -37,7 +39,8 @@
 
 - name: Check RetroArch inside the gaming box
   ansible.builtin.command:
-    argv: [distrobox-enter, -n, "{{ dg_box_name }}", --, sh, -lc, "command -v retroarch"]
+    argv: [distrobox-enter, -T, -n, "{{ dg_box_name }}", --, sh, -lc, "command -v retroarch"]
+    chdir: "{{ dg_box_home }}"
   register: _atari_st_retroarch
   changed_when: false
   failed_when: false
@@ -51,7 +54,8 @@
 
 - name: Check the Atari ST ROM directory inside the gaming box
   ansible.builtin.command:
-    argv: [distrobox-enter, -n, "{{ dg_box_name }}", --, test, -d, "{{ dg_atari_st_rom_dir }}"]
+    argv: [distrobox-enter, -T, -n, "{{ dg_box_name }}", --, test, -d, "{{ dg_atari_st_rom_dir }}"]
+    chdir: "{{ dg_box_home }}"
   register: _atari_st_rom_dir
   changed_when: false
   failed_when: false

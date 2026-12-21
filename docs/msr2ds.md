@@ -1,13 +1,13 @@
 # Metroid: Samus Returns — msr2ds Static Recompilation
 
-[gminustwo/msr2ds](https://github.com/gminustwo/msr2ds) (`v2.5.9`) is a native
+[gminustwo/msr2ds](https://github.com/gminustwo/msr2ds) (`v2.6.0`) is a native
 Linux `x86_64` static recompilation of **Metroid: Samus Returns** (Nintendo
 3DS). It translates the game's ARM11 `code.bin` ahead of time into C++
 (`user/msr/recomp/libmsr_aot.so`) and runs it on a native Vulkan 1.3 PICA200
 renderer (with runtime `libshaderc` vertex-shader translation) and SDL3 input,
 presenting the entire game on a single *Metroid Dread*-style 16:9 / ultrawide
 screen with Hard Mode, Fusion Mode, and amiibo galleries unlocked from the
-start, suit color customization, and 2-player online co-op.
+start, suit color customization, and 2-player local and online co-op.
 
 ## Install, Run, and Revert
 
@@ -20,7 +20,7 @@ ansible-playbook install-msr2ds.yml -e dg_msr2ds_revert=true
 
 | Item | Path / Value |
 |---|---|
-| Release | `v2.5.9` (`msr2ds-2.5.9-x86_64.AppImage`, SHA256-pinned in `ansible/group_vars/all/msr2ds.yml`, staged in `ROMS_FINAL/PC/releases/`) |
+| Release | `v2.6.0` (`msr2ds-2.6.0-x86_64.AppImage`, SHA256-pinned in `ansible/group_vars/all/msr2ds.yml`, staged in `ROMS_FINAL/PC/releases/`) |
 | Owned 3DS dump | `EmuDeck/roms_heavy/n3ds/Metroid - Samus Returns (USA) (EnFrEs)/Metroid - Samus Returns (USA) (En,Fr,Es).cci` (`00040000001BB200`, decrypted; Europe `00040000001BFB00` and Japan `00040000001BFC00` are also supported via `dg_msr2ds_rom`) |
 | Install layout | `{{ dg_box_home }}/tools/msr2ds/` — `msr2ds.AppImage`, `user/msr/recomp/libmsr_aot.so` (built headlessly offline at install time via bundled `build_module.py` + `clang++`), `user/msr/game-path.txt`, `user/msr/settings.ini`, `user/mods/{textures,game}/` |
 | Launcher & menu | `{{ dg_box_home }}/bin/msr2ds` → **Metroid: Samus Returns · msr2ds** (`gaming-msr2ds.desktop`) |

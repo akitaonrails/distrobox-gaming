@@ -1,7 +1,7 @@
 # Kid Icarus: Uprising Recompiled
 
 [Angle-Brackets/UprisingRecompiled](https://github.com/Angle-Brackets/UprisingRecompiled)
-(`v0.4.1`) is a native `x86_64` static/AOT recompilation and Vulkan 1.3 port of
+(`v0.4.2`) is a native `x86_64` static/AOT recompilation and Vulkan 1.3 port of
 the Nintendo 3DS game *Kid Icarus: Uprising* (USA 1.0, Title ID
 `0004000000030100`). It runs natively on the host with `--data` pointed at
 `tools/uprising-recomp/data` so saves, settings, mods, and caches stay inside
@@ -46,10 +46,11 @@ auto-tier probe does not overwrite our preset:
   `window_mode = "borderless"`, `fullscreen = true`, `pause_unfocused = false`
   (avoids accidental pause on dual-monitor Hyprland).
 - **Frame Rate & Interpolation:** `fps_limit = "fps240"`,
-  `frame_interpolation = true`, `vsync = true`. Guest logic and audio remain at
-  authentic 1× console speed (~59.83 Hz VBlank) while `TwinTape` interpolates 3D
-  motion up to the 240 Hz display cap (`fps240` is the configured cap; actual
-  sustained gameplay FPS has not yet been measured in live combat).
+  `native_60fps = true`, `frame_interpolation = true`, `vsync = true`. `v0.4.2`
+  adds native 60 FPS simulation support while keeping authentic 1× console speed
+  and audio, with `TwinTape` interpolating 3D motion up to the 240 Hz display cap
+  (`fps240` is the configured cap; actual sustained gameplay FPS has not yet
+  been measured in live combat).
 - **In-game settings / Mods:** Press `Esc` (or `Select`/`Back`/`Minus` on pad)
   to open the overlay menu (`Settings → Mods` imports Citra/Azahar HD texture
   packs or GameBanana mods with live Vulkan hot-reload). Built-in startup update

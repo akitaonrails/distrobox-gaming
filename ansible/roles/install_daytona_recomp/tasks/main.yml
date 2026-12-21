@@ -63,6 +63,7 @@
     (cd "{{ dg_daytona_recomp_release_dir }}" && "$tmp_ai" --appimage-extract >/dev/null)
     rm -f "$tmp_ai"
     cp -a "{{ dg_daytona_recomp_release_dir }}/squashfs-root/." "{{ dg_daytona_recomp_release_dir }}/"
+    chmod 0755 "{{ dg_daytona_recomp_release_dir }}"
     rm -rf "{{ dg_daytona_recomp_release_dir }}/squashfs-root"
   args:
     creates: "{{ dg_daytona_recomp_release_dir }}/usr/bin/daytona"
@@ -138,6 +139,24 @@
   loop_control:
     label: "{{ item.path | basename }}"
   when: (item.path | basename) != dg_daytona_recomp_version
+
+- name: Find superseded Daytona USA Recompiled AppImages in PC/releases
+  ansible.builtin.find:
+    paths: "{{ dg_daytona_recomp_archive | dirname }}"
+    patterns:
+      - "Daytona-USA-*-x86_64.AppImage"
+    file_type: file
+    recurse: false
+  register: _daytona_recomp_old_archives
+
+- name: Prune superseded Daytona USA Recompiled AppImages from PC/releases
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _daytona_recomp_old_archives.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path != dg_daytona_recomp_archive
 
 - name: Install the re-entrant Daytona USA Recompiled launcher
   ansible.builtin.template:

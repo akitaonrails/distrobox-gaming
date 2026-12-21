@@ -6,22 +6,6 @@
 # Remaster (advanced) settings in Documents/R4R/settings.ini, and publishes a
 # host-side GE-Proton launcher and desktop entry.
 
-- name: Check the owned R4 Ridge Racer Type 4 (USA, SLUS-00797) disc image
-  ansible.builtin.stat:
-    path: "{{ dg_r4_remix_disc_img }}"
-    checksum_algorithm: md5
-  register: _r4_disc
-
-- name: Require the Redump-matching SLUS-00797 disc image
-  ansible.builtin.assert:
-    that:
-      - _r4_disc.stat.exists
-      - _r4_disc.stat.checksum == dg_r4_remix_disc_md5
-    fail_msg: >-
-      Need R4: Ridge Racer Type 4 (USA, SLUS-00797) matching Redump MD5
-      {{ dg_r4_remix_disc_md5 }} at {{ dg_r4_remix_disc_img }}.
-      See docs/r4-remix.md.
-
 - name: Check for a running R4 Remix session before install
   ansible.builtin.command: pgrep -f '[/\\]r4r\.exe'
   register: _r4_running
@@ -41,10 +25,88 @@
   loop:
     - "{{ dg_roms_final_root }}/PC/releases"
     - "{{ dg_r4_remix_root }}"
+    - "{{ dg_r4_remix_disc_dir }}"
     - "{{ dg_r4_remix_release_dir }}"
     - "{{ dg_r4_remix_compatdata }}"
     - "{{ dg_r4_remix_docs_dir }}"
     - "{{ dg_box_home }}/bin"
+
+- name: Check extracted or raw R4 Ridge Racer Type 4 (USA, SLUS-00797) disc binary
+  ansible.builtin.stat:
+    path: "{{ (dg_r4_remix_disc_img | length > 0) | ternary(dg_r4_remix_disc_img, dg_r4_remix_extracted_bin) }}"
+  register: _r4_bin_pre
+
+- name: Extract owned R4 Ridge Racer Type 4 CHD once via chdman when .bin is not yet staged
+  when:
+    - dg_r4_remix_disc_img | length == 0
+    - not (_r4_bin_pre.stat.exists | default(false))
+  block:
+    - name: Check owned R4 Ridge Racer Type 4 (USA, SLUS-00797) CHD image
+      ansible.builtin.stat:
+        path: "{{ dg_r4_remix_disc_chd }}"
+      register: _r4_chd_stat
+
+    - name: Require owned R4 Ridge Racer Type 4 CHD or raw .bin/.img
+      ansible.builtin.assert:
+        that: _r4_chd_stat.stat.isreg | default(false)
+        fail_msg: >-
+          Missing owned R4: Ridge Racer Type 4 (USA, SLUS-00797) CHD at
+          {{ dg_r4_remix_disc_chd }} (or set dg_r4_remix_disc_img in
+          host_vars/localhost.yml). See docs/r4-remix.md.
+
+    - name: Ensure mame-tools (chdman) is installed in the gaming box
+      ansible.builtin.command:
+        argv:
+          - distrobox-enter
+          - -T
+          - -n
+          - "{{ dg_box_name }}"
+          - --
+          - sudo
+          - pacman
+          - -S
+          - --noconfirm
+          - --needed
+          - mame-tools
+        chdir: "{{ dg_box_home }}"
+      register: _r4_chdman_pkg
+      changed_when: "'there is nothing to do' not in (_r4_chdman_pkg.stdout ~ _r4_chdman_pkg.stderr)"
+
+    - name: Extract SLUS-00797 .bin/.cue from owned CHD via chdman
+      ansible.builtin.command:
+        argv:
+          - distrobox-enter
+          - -T
+          - -n
+          - "{{ dg_box_name }}"
+          - --
+          - chdman
+          - extractcd
+          - -f
+          - -i
+          - "{{ dg_r4_remix_disc_chd }}"
+          - -o
+          - "{{ dg_r4_remix_disc_dir }}/{{ dg_r4_remix_cue_name }}"
+          - -ob
+          - "{{ dg_r4_remix_extracted_bin }}"
+        chdir: "{{ dg_box_home }}"
+      changed_when: true
+
+- name: Compute MD5 of active R4 Ridge Racer Type 4 (USA, SLUS-00797) disc binary
+  ansible.builtin.stat:
+    path: "{{ (dg_r4_remix_disc_img | length > 0) | ternary(dg_r4_remix_disc_img, dg_r4_remix_extracted_bin) }}"
+    checksum_algorithm: md5
+  register: _r4_disc
+
+- name: Require the Redump-matching SLUS-00797 disc image
+  ansible.builtin.assert:
+    that:
+      - _r4_disc.stat.exists
+      - _r4_disc.stat.checksum == dg_r4_remix_disc_md5
+    fail_msg: >-
+      Need R4: Ridge Racer Type 4 (USA, SLUS-00797) matching Redump MD5
+      {{ dg_r4_remix_disc_md5 }} (checked {{ _r4_disc.stat.path | default('missing') }}).
+      See docs/r4-remix.md.
 
 - name: Stage the pinned R4 Remix release zip in PC/releases
   ansible.builtin.get_url:
@@ -62,7 +124,7 @@
 
 - name: Symlink the verified SLUS-00797 disc image next to r4r.exe
   ansible.builtin.file:
-    src: "{{ dg_r4_remix_disc_img }}"
+    src: "{{ (dg_r4_remix_disc_img | length > 0) | ternary(dg_r4_remix_disc_img, dg_r4_remix_extracted_bin) }}"
     dest: "{{ dg_r4_remix_app_dir }}/{{ dg_r4_remix_bin_name }}"
     state: link
     force: true
@@ -124,3 +186,37 @@
 - name: Publish the R4 Remix desktop entry
   ansible.builtin.command: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
   changed_when: false
+
+- name: Find superseded R4 Remix release directories
+  ansible.builtin.find:
+    paths: "{{ dg_r4_remix_root }}/releases"
+    file_type: directory
+    recurse: false
+  register: _r4_release_dirs
+
+- name: Prune superseded R4 Remix release directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _r4_release_dirs.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: (item.path | basename) != (dg_r4_remix_version ~ '-' ~ dg_r4_remix_build)
+
+- name: Find superseded R4 Remix staged archives in PC/releases
+  ansible.builtin.find:
+    paths: "{{ dg_roms_final_root }}/PC/releases"
+    patterns:
+      - "r4r-*.zip"
+    file_type: file
+    recurse: false
+  register: _r4_staged_zips
+
+- name: Prune superseded R4 Remix staged archives from PC/releases
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _r4_staged_zips.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: (item.path | basename) != dg_r4_remix_asset_name

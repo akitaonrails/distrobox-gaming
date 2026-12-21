@@ -59,8 +59,8 @@ A maxed baseline is seeded **once** into `_rehooked_/settings/config.cfg`
 (guarded by `.dg-gow3r-settings-v1`), so later in-game **Rehooked → Graphics**
 tweaks survive reruns: 3840x2160 borderless, 120 FPS, FIFO vsync, 4x MSAA, 16x
 AF, SMAA + Fast Adaptive AA, FSR 1 scaling, AOT shaders (lazy, async). Starting
-in **`v0.4.0-beta`**, upstream also bundles native Linux **NVIDIA DLSS / DLAA**
-(`_rehooked_/dlls/libnvidia-ngx-dlss.so.310.9.16`) and **AMD FSR 3.1.4**
+in **`v0.4.0-beta`**–**`v0.4.1-beta`**, upstream also bundles native Linux **NVIDIA DLSS / DLAA**
+(`_rehooked_/dlls/libnvidia-ngx-dlss.so.310.9.16`, with DLAA/DLSS crash fixes, faster DLAA, lower VSync input lag via `VK_KHR_present_wait2`, half-res particle shading, and cutscene audio sync fixes in `v0.4.1-beta`) and **AMD FSR 3.1.4**
 upscaling + custom UI button textures (`_rehooked_/textures/`), which the role
 syncs into `game/_rehooked_/` on upgrade alongside the refreshed AOT shader
 recipes (`recipes-hash2-aes.bin`) so DLSS/DLAA can be toggled live in

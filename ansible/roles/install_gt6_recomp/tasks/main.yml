@@ -136,7 +136,7 @@
     tmp=$(mktemp -d "{{ dg_box_home }}/cache/gt6-libsre.XXXXXX")
     trap 'rm -rf "$tmp"' EXIT
     cp "{{ dg_rpcs3_config_dir }}/dev_flash/sys/external/libsre.sprx" "$tmp/libsre.sprx"
-    distrobox-enter -n "{{ dg_box_name }}" -- env APPIMAGE_EXTRACT_AND_RUN=1 \
+    distrobox-enter -T -n "{{ dg_box_name }}" -- env APPIMAGE_EXTRACT_AND_RUN=1 \
       "{{ dg_gt6_recomp_rpcs3_appimage }}" --decrypt "$tmp/libsre.sprx" </dev/null
     mv "$tmp/libsre.prx" "{{ dg_gt6_recomp_game_dir }}/firmware/libsre.prx"
   args:
@@ -159,6 +159,7 @@
   ansible.builtin.command:
     argv:
       - distrobox-enter
+      - -T
       - -n
       - "{{ dg_box_name }}"
       - --
@@ -233,6 +234,40 @@
     dest: "{{ dg_gt6_recomp_current }}"
     state: link
     force: true
+
+- name: Find superseded GT6 PC release directories
+  ansible.builtin.find:
+    paths: "{{ dg_gt6_recomp_root }}/releases"
+    file_type: directory
+    recurse: false
+  register: _gt6_old_releases
+
+- name: Prune superseded GT6 PC release directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _gt6_old_releases.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path != dg_gt6_recomp_release_dir
+
+- name: Find superseded GT6 PC archives in PC/releases
+  ansible.builtin.find:
+    paths: "{{ dg_gt6_recomp_archive | dirname }}"
+    patterns:
+      - "GT6_PC_*.zip"
+    file_type: file
+    recurse: false
+  register: _gt6_old_archives
+
+- name: Prune superseded GT6 PC archives from PC/releases
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _gt6_old_archives.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path != dg_gt6_recomp_archive
 
 - name: Install the host-side GE-Proton GT6 Recomp launcher
   ansible.builtin.template:

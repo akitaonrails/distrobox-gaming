@@ -73,16 +73,17 @@
         checksum: "sha256:{{ dg_vf4_asset_sha256 }}"
         mode: "0644"
 
-    - name: Extract the release when the installed tag changes (over the top so data/ saves survive upgrades)
+    - name: Extract the release when the installed tag or digest changes (over the top so portable saves survive upgrades)
       ansible.builtin.shell: |
         set -eu
         root="{{ dg_vf4_root }}"
-        if [ -x "{{ dg_vf4_bin }}" ] && grep -qx "{{ dg_vf4_release_tag }}" "$root/.dg-installed-ref" 2>/dev/null; then
+        ref="{{ dg_vf4_release_tag }}-{{ dg_vf4_asset_sha256[:12] }}"
+        if [ -x "{{ dg_vf4_bin }}" ] && grep -qx "$ref" "$root/.dg-installed-ref" 2>/dev/null; then
           exit 0
         fi
         tar -xzf "{{ dg_vf4_archive }}" -C "$root"
         chmod 0755 "{{ dg_vf4_bin }}"
-        printf '%s\n' "{{ dg_vf4_release_tag }}" > "$root/.dg-installed-ref"
+        printf '%s\n' "$ref" > "$root/.dg-installed-ref"
         printf '%s\n' vf4-extracted
       register: _vf4_extract
       changed_when: "'vf4-extracted' in _vf4_extract.stdout"
@@ -90,12 +91,14 @@
     - name: Verify the native binary's shared libraries inside the box
       ansible.builtin.command:
         argv:
-          - distrobox
-          - enter
+          - distrobox-enter
+          - -T
+          - -n
           - "{{ dg_box_name }}"
           - --
           - ldd
           - "{{ dg_vf4_bin }}"
+        chdir: "{{ dg_box_home }}"
       register: _vf4_ldd
       changed_when: false
       failed_when: _vf4_ldd.rc != 0 or 'not found' in _vf4_ldd.stdout
@@ -161,6 +164,24 @@
       changed_when: >-
         'installed ' in _vf4_host_launchers.stdout or
         'removed stale ' in _vf4_host_launchers.stdout
+
+    - name: Find superseded VF4 release archives in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_vf4_archive | dirname }}"
+        patterns:
+          - "VirtuaFighter4Recomp-linux-x86_64-*.tar.gz"
+        file_type: file
+        recurse: false
+      register: _vf4_old_archives
+
+    - name: Prune superseded VF4 release archives from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _vf4_old_archives.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_vf4_archive
 
     - name: Report
       ansible.builtin.debug:

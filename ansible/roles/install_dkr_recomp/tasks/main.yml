@@ -61,8 +61,10 @@
 
     - name: Install DKR-R runtime dependencies inside box
       ansible.builtin.shell: >-
-        {{ dg_in_box }} sudo pacman -S --needed --noconfirm
+        distrobox-enter -T -n {{ dg_box_name }} -- sudo pacman -S --needed --noconfirm
         {{ dg_dkr_pacman_packages | join(' ') }}
+      args:
+        chdir: "{{ dg_box_home }}"
       register: _dkr_pacman
       changed_when: "'installing' in _dkr_pacman.stdout or 'upgrading' in _dkr_pacman.stdout"
 
@@ -86,6 +88,26 @@
         echo dkr-installed
       register: _dkr_install
       changed_when: "'dkr-installed' in _dkr_install.stdout"
+
+    - name: Find superseded DKR-R AppImages in install and NAS staging directories
+      ansible.builtin.find:
+        paths:
+          - "{{ dg_dkr_install_dir }}"
+          - "{{ dg_dkr_nas_root }}"
+        patterns:
+          - "DKR-R-Version*-Linux-x86_64.AppImage"
+        file_type: file
+        recurse: false
+      register: _dkr_old_appimages
+
+    - name: Prune superseded DKR-R AppImages
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _dkr_old_appimages.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: (item.path | basename) != dg_dkr_asset_name
 
     - name: Deploy the DKR-R launcher
       ansible.builtin.template:

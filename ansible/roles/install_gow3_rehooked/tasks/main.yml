@@ -344,6 +344,24 @@
         label: "{{ item.path | basename }}"
       when: item.path != dg_gow3r_release_dir
 
+    - name: Find superseded GOW3rehooked archives in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_gow3r_archive | dirname }}"
+        patterns:
+          - "GOW3rehooked-*-Linux-x86_64.zip"
+        file_type: file
+        recurse: false
+      register: _gow3r_old_archives
+
+    - name: Prune superseded GOW3rehooked archives from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _gow3r_old_archives.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_gow3r_archive
+
     - name: Check whether GOW3rehooked 4K 120 FPS defaults were already seeded
       ansible.builtin.stat:
         path: "{{ dg_gow3r_root }}/.dg-gow3r-settings-v1"

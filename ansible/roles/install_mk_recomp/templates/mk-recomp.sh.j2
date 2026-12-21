@@ -1,0 +1,53 @@
+#!/usr/bin/env sh
+# Mortal Kombat Recomp (PocketLucho/MORTALKOMBAT-RECOMP) — native Linux x86_64
+# static recompilation of arcade Mortal Kombat, MK II, MK3, and Ultimate MK3.
+# Managed by install_mk_recomp. See docs/mk-recomp.md.
+#
+# Usage:
+#   mk-recomp                    # open the 4-game launcher on DP-1 (4K fullscreen)
+#   mk-recomp mk|mk2|mk3|umk3    # boot directly into a specific game
+#   mk-recomp --recompile        # rebuild recomp/*.so (folds in any logged recomp/*.miss)
+#   mk-recomp status             # print ROM, static-recomp .so, and controller status
+set -eu
+
+APP_DIR="{{ dg_mk_recomp_app_dir }}"
+BIN="{{ dg_mk_recomp_binary }}"
+
+case "${1:-}" in
+  status)
+    printf 'Mortal Kombat Recomp (%s)\n' "{{ dg_mk_recomp_release_tag }}"
+    printf '  binary: %s (%s)\n' "$BIN" "$([ -x "$BIN" ] && echo present || echo MISSING)"
+    for g in mk mk2 mk3 umk3; do
+      rom_st=$([ -e "$APP_DIR/roms/$g.zip" ] && echo linked || echo absent)
+      rc_st=$([ -f "$APP_DIR/recomp/$g.so" ] && echo "REC ($g.so)" || echo interpreter)
+      printf '  %-5s : rom=%-7s module=%s\n' "$g" "$rom_st" "$rc_st"
+    done
+    exit 0
+    ;;
+  --recompile)
+    shift
+    cd "$APP_DIR"
+    exec bash ./build_recomp.sh "$@"
+    ;;
+  mk|mk2|mk3|umk3)
+    game="$1"
+    shift
+    set -- --game "$game" "$@"
+    ;;
+esac
+
+if [ ! -x "$BIN" ]; then
+  printf 'ERROR: Mortal Kombat Recomp binary missing at %s. Run: ansible-playbook install-mk-recomp.yml\n' "$BIN" >&2
+  exit 1
+fi
+
+if command -v hyprctl >/dev/null 2>&1; then
+  hyprctl dispatch focusmonitor "{{ dg_mk_recomp_main_output }}" >/dev/null 2>&1 || true
+fi
+
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
+
+cd "$APP_DIR"
+exec "$BIN" "$@"

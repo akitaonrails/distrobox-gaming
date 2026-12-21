@@ -79,6 +79,7 @@
   ansible.builtin.command:
     argv:
       - distrobox-enter
+      - -T
       - -n
       - "{{ dg_box_name }}"
       - --
@@ -87,6 +88,7 @@
       - >-
         cd "{{ dg_voldorium_disc_dir }}" && chdman extractcd
         -i "{{ dg_voldorium_chd }}" -o soulcalibur.gdi -ob 'track%t.bin' --splitbin
+    chdir: "{{ dg_box_home }}"
   when: not _voldorium_gdi.stat.exists
 
 # The build refuses anything but T-1401N V1.000; check it here so a wrong dump
@@ -121,6 +123,7 @@
   ansible.builtin.command:
     argv:
       - distrobox-enter
+      - -T
       - -n
       - "{{ dg_box_name }}"
       - --
@@ -129,6 +132,7 @@
       - >-
         cd "{{ dg_voldorium_root }}" && rm -f "{{ dg_voldorium_module }}" &&
         timeout 2400 sh builder/first_run.sh "{{ dg_voldorium_gdi }}" "{{ dg_voldorium_root }}"
+    chdir: "{{ dg_box_home }}"
   register: _voldorium_build
   changed_when: true
   failed_when: false
@@ -176,6 +180,9 @@
       enabled = 1
       volume = 100
 
+      [pad]
+      rumble = 100
+
       [net]
       port = 7000
       peer =
@@ -211,3 +218,20 @@
   changed_when: >-
     'installed ' in _voldorium_host_launchers.stdout or
     'removed stale ' in _voldorium_host_launchers.stdout
+
+- name: Find superseded Voldorium staged release directories
+  ansible.builtin.find:
+    paths: "{{ dg_voldorium_staging | dirname }}"
+    patterns: "v*"
+    file_type: directory
+    recurse: false
+  register: _voldorium_old_staged
+
+- name: Prune superseded Voldorium staged release directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _voldorium_old_staged.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path != dg_voldorium_staging

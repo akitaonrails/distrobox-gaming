@@ -115,7 +115,9 @@ dg_save_sets:
                                         "file:.local/share/OutRunners/ghost_6.bin",
                                         "file:.local/share/OutRunners/ghost_7.bin",
                                         "file:.local/share/OutRunners/ghost_8.bin",
-                                        "file:.local/share/OutRunners/ghost_9.bin"] }
+                                        "file:.local/share/OutRunners/ghost_9.bin",
+                                        "file:.local/share/OutRunners/gamecontrollerdb.txt",
+                                        "file:.local/share/OutRunners/wheel_devices.txt"] }
   - { name: gravity-rush,        src: ".local/share/gravity-rush" }
   - { name: doa2u-re,            src: ["tools/doa2u/current/private/play-disc/.recomp-storage/partition1",
                                         "tools/doa2u/current/private/play-disc/.recomp-storage/save-undo-v1"] }  # Xbox UDATA/TDATA saves + undo state (current -> release)
@@ -272,11 +274,11 @@ dg_save_sets:
                                           "tools/sega-rally/sega-rally/ghosts",
                                           "tools/sega-rally/sega-rally/nvram",
                                           "tools/sega-rally/sega-rally/soundtrack"] }
-  # MidV Recomp (Cruis'n USA/World, Off Road Challenge; Endprodukt, Wine): the
-  # per-game CMOS saves in nvram/ and the shared settings cruisn.ini. ROM zips
+  # MidV Recomp (Cruis'n USA/World/Exotica, Off Road Challenge; Endprodukt, Wine):
+  # per-game CMOS saves in nvram/ and the shared settings midvunit.ini. ROM zips
   # under roms/ are NAS symlinks (not backed up); texture dumps are excluded.
   - { name: midv-recomp,            src: ["tools/midv-recomp/game/nvram",
-                                          "file:tools/midv-recomp/game/cruisn.ini"] }
+                                          "file:tools/midv-recomp/game/midvunit.ini"] }
   # Country-Box (native DKC Returns HD / Tropical Freeze recomp): the per-game
   # profile/ holds the committed game save, save states and mp4.ini settings;
   # the rest of data/games/<id>/ (obj, shader/pipeline caches, gen) regenerates.
@@ -305,9 +307,16 @@ dg_save_sets:
   # IndexedDB (saved replays, custom themes), excluding browser caches and rebuilt ki-arcade/.
   - { name: ki-ultimate,            src: ["tools/ki-ultimate/browser-profile/Default/Local Storage",
                                           "tools/ki-ultimate/browser-profile/Default/IndexedDB"] }
-  # Mortal Kombat Platinum (native Linux Godot 4.7.2 + T-Unit HD remake): user options & music
-  # config in isolated XDG_DATA_HOME (excludes logs, eosg-cache, and symlinked mk.zip).
-  - { name: mk-platinum,            src: "file:tools/mk-platinum/userdata/godot/app_userdata/Mortal Kombat Platinum/lazarus.cfg" }
+  # Mortal Kombat Recomp (MK, MK II, MK3, UMK3 native Linux static recompilation):
+  # per-game CMOS NVRAM (saves/*.nv, including unlocked Smoke/Mileena/Ermac/Classic Sub-Zero),
+  # mk_recomp.ini settings/controls, and discovered runtime jump-target *.miss logs
+  # (excludes recomp/*.so modules which rebuild from the symlinked MAME ROMs).
+  - { name: mk-recomp,              src: ["tools/mk-recomp/MKRecomp/saves",
+                                          "file:tools/mk-recomp/MKRecomp/mk_recomp.ini",
+                                          "file:tools/mk-recomp/MKRecomp/recomp/mk.miss",
+                                          "file:tools/mk-recomp/MKRecomp/recomp/mk2.miss",
+                                          "file:tools/mk-recomp/MKRecomp/recomp/mk3.miss",
+                                          "file:tools/mk-recomp/MKRecomp/recomp/umk3.miss"] }
   # Final Fantasy XIII Trilogy (ArmyOfOne + NovaFix under Proton): Save Anywhere's
   # save-locations/*.where field coordinates + story-area state (never synced by
   # Steam Cloud) and local Proton prefix SquareEnix save folders across XIII,
@@ -405,13 +414,22 @@ dg_save_sets:
   - { name: wwhd-recomp,          src: "tools/wwhd-recomp/data/save" }     # Wind Waker HD recomp saves + Picto Box pics (game rebuilt from dump on rebuild)
   - { name: mp4-recomp,           src: [".local/share/MetroidPrime4Recomp/Metroid Prime 4 Beyond_data/save",
                                         "file:.local/share/MetroidPrime4Recomp/Metroid Prime 4 Beyond.ini"] }  # MP4 Beyond recomp saves + settings (game rebuilt from dump on rebuild)
-  # Virtua Fighter recomp runs portable: EEPROM, NVRAM and ranking names sit
-  # beside the executable, not in a data/ subdir.
+  # Virtua Fighter recomp runs portable: EEPROM, NVRAM, ranking names, settings,
+  # and looks sit beside the executable, not in a data/ subdir.
   - { name: vf1-recomp,           src: ["file:tools/vf1-recomp/VirtuaFighter/eeprom.sav",
                                         "file:tools/vf1-recomp/VirtuaFighter/nvram.sav",
-                                        "file:tools/vf1-recomp/VirtuaFighter/ranking_names.txt"] }
+                                        "file:tools/vf1-recomp/VirtuaFighter/ranking_names.txt",
+                                        "file:tools/vf1-recomp/VirtuaFighter/settings.ini",
+                                        "file:tools/vf1-recomp/VirtuaFighter/looks.ini"] }
   - { name: vf3-recomp,           src: "{{ dg_vf3_data_rel }}" }  # VF3 settings, EEPROM, rankings, screenshots and logs; separate from release files
-  - { name: vf4-recomp,           src: "tools/vf4-recomp/VirtuaFighter4/data" }  # VF4 Recomp portable data: settings, saves, looks (cards), progress; MAME sets symlinked from the NAS, not backed up
+  - { name: vf4-recomp,           src: ["tools/vf4-recomp/VirtuaFighter4/vf4",
+                                        "tools/vf4-recomp/VirtuaFighter4/vf4cart",
+                                        "tools/vf4-recomp/VirtuaFighter4/vf4evo",
+                                        "tools/vf4-recomp/VirtuaFighter4/vf4evoct",
+                                        "tools/vf4-recomp/VirtuaFighter4/vf4tuned",
+                                        "file:tools/vf4-recomp/VirtuaFighter4/settings.ini",
+                                        "file:tools/vf4-recomp/VirtuaFighter4/looks.ini",
+                                        "file:tools/vf4-recomp/VirtuaFighter4/unlocks.ini"] }  # VF4 Recomp portable saves/settings/cards/unlocks; MAME sets in roms/ are NAS symlinks
 
   # Sega Rally 2 Native: the port's EEPROM and settings
   - { name: sega-rally-2-native,  src: "Games/sega-rally-2-native/save" }

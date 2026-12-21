@@ -1,10 +1,10 @@
 ---
 # Virtua Fighter 3 Recomp: official native Linux/Steam Deck release.
 dg_vf3_repo: mr-finster/vf3-recomp
-dg_vf3_release_tag: v0.1.23-alpha-beta2
+dg_vf3_release_tag: v1.0.0
 dg_vf3_asset_name: VirtuaFighter3Recomp-deck.tar.gz
 dg_vf3_asset_url: "https://github.com/{{ dg_vf3_repo }}/releases/download/{{ dg_vf3_release_tag }}/{{ dg_vf3_asset_name }}"
-dg_vf3_asset_sha256: 359232f8c87580b2a4155d2d707a3979dae2980306598ccf9811997974ae3889
+dg_vf3_asset_sha256: ca3d1047278a7f81975e752ee27cc0a993c90977287a9ed6356c40c65f3af524
 
 dg_vf3_rom_dir: "{{ dg_roms_final_root }}/arcade/model3"
 dg_vf3_rom_zip: "{{ dg_vf3_rom_dir }}/vf3.zip"
@@ -23,6 +23,6 @@ dg_vf3_main_output: DP-1
 # simulation remains ~57.5 Hz; smooth motion outputs up to 120 pictures/s.
 dg_vf3_scale: 6
 dg_vf3_picture_shape: 3  # 16:9
-dg_vf3_antialiasing: 2
+dg_vf3_antialiasing: 3
 dg_vf3_renderer_3d: 2  # Auto: GPU when its startup comparison passes
 dg_vf3_smooth_motion: 1

@@ -7,11 +7,11 @@
 # See docs/uprising-recomp.md.
 
 dg_uprising_repo: Angle-Brackets/UprisingRecompiled
-dg_uprising_version: v0.4.1
+dg_uprising_version: v0.4.2
 dg_uprising_asset_name: "uprising-recompiled-linux-x64-{{ dg_uprising_version }}.tar.gz"
 dg_uprising_asset_url: >-
   https://github.com/{{ dg_uprising_repo }}/releases/download/{{ dg_uprising_version }}/uprising-recompiled-linux-x64.tar.gz
-dg_uprising_asset_sha256: 97facdeaf0c59b350d15dd5cb6429ea2170a58358fb220d3ad15b98523b323d5
+dg_uprising_asset_sha256: 4141152fefba7bf1964c7ad4bdad017cbca3afcf56869acc89b98dc1e939755b
 dg_uprising_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_uprising_asset_name }}"
 
 # Owned decrypted USA 1.0 Kid Icarus: Uprising .cci dump (Title ID 0004000000030100).
@@ -42,6 +42,7 @@ dg_uprising_graphics:
   fullscreen: true
   vsync: true
   fps_limit: fps240
+  native_60fps: true
   frame_interpolation: true
   layout: auto
   top_shape: wide16x9

@@ -31,16 +31,17 @@
     checksum: "sha256:{{ dg_vf3_asset_sha256 }}"
     mode: "0644"
 
-- name: Extract the release when the installed tag changes
+- name: Extract the release when the installed tag or digest changes
   ansible.builtin.shell: |
     set -eu
     root="{{ dg_vf3_root }}"
-    if [ -x "{{ dg_vf3_bin }}" ] && grep -qx "{{ dg_vf3_release_tag }}" "$root/.dg-installed-ref" 2>/dev/null; then
+    ref="{{ dg_vf3_release_tag }}-{{ dg_vf3_asset_sha256[:12] }}"
+    if [ -x "{{ dg_vf3_bin }}" ] && grep -qx "$ref" "$root/.dg-installed-ref" 2>/dev/null; then
       exit 0
     fi
     tar -xzf "{{ dg_vf3_archive }}" -C "$root"
     chmod 0755 "{{ dg_vf3_bin }}"
-    printf '%s\n' "{{ dg_vf3_release_tag }}" > "$root/.dg-installed-ref"
+    printf '%s\n' "$ref" > "$root/.dg-installed-ref"
     printf '%s\n' vf3-extracted
   register: _vf3_extract
   changed_when: "'vf3-extracted' in _vf3_extract.stdout"
@@ -48,12 +49,14 @@
 - name: Verify the native binary's shared libraries inside the box
   ansible.builtin.command:
     argv:
-      - distrobox
-      - enter
+      - distrobox-enter
+      - -T
+      - -n
       - "{{ dg_box_name }}"
       - --
       - ldd
       - "{{ dg_vf3_bin }}"
+    chdir: "{{ dg_box_home }}"
   register: _vf3_ldd
   changed_when: false
   failed_when: _vf3_ldd.rc != 0 or 'not found' in _vf3_ldd.stdout
@@ -87,3 +90,21 @@
   changed_when: >-
     'installed ' in _vf3_host_launchers.stdout or
     'removed stale ' in _vf3_host_launchers.stdout
+
+- name: Find superseded VF3 release archives in PC/releases
+  ansible.builtin.find:
+    paths: "{{ dg_vf3_archive | dirname }}"
+    patterns:
+      - "VirtuaFighter3Recomp-deck-*.tar.gz"
+    file_type: file
+    recurse: false
+  register: _vf3_old_archives
+
+- name: Prune superseded VF3 release archives from PC/releases
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _vf3_old_archives.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path != dg_vf3_archive

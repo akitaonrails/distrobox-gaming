@@ -12,7 +12,7 @@
       ansible.builtin.include_role:
         name: revert_guard
       vars:
-        dg_revert_paths:
+        revert_paths:
           - "{{ dg_uprising_launcher }}"
           - "{{ dg_uprising_root }}"
           - "{{ dg_desktop_render_dir }}/uprising-recomp.desktop"
@@ -121,6 +121,40 @@
         state: link
         force: true
 
+    - name: Find superseded Uprising Recompiled release directories
+      ansible.builtin.find:
+        paths: "{{ dg_uprising_root }}/releases"
+        file_type: directory
+        recurse: false
+      register: _uprising_old_releases
+
+    - name: Prune superseded Uprising Recompiled release directories
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _uprising_old_releases.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_uprising_release_dir
+
+    - name: Find superseded Uprising Recompiled archives in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_uprising_archive | dirname }}"
+        patterns:
+          - "uprising-recompiled-linux-x64-*.tar.gz"
+        file_type: file
+        recurse: false
+      register: _uprising_old_archives
+
+    - name: Prune superseded Uprising Recompiled archives from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _uprising_old_archives.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_uprising_archive
+
     - name: Link the verified USA 1.0 .cci dump into data/game without copying 2 GiB
       ansible.builtin.file:
         src: "{{ dg_uprising_rom }}"
@@ -135,6 +169,29 @@
         dest: "{{ dg_uprising_data_dir }}/settings.toml"
         force: false
         mode: "0644"
+
+    - name: Enable v0.4.2 native_60fps once on existing settings.toml
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import os
+            p = {{ (dg_uprising_data_dir ~ '/settings.toml') | to_json }}
+            stamp = {{ (dg_uprising_data_dir ~ '/.dg-uprising-native60') | to_json }}
+            if os.path.exists(stamp) or not os.path.isfile(p):
+                raise SystemExit(0)
+            txt = open(p, encoding="utf-8").read()
+            changed = False
+            if "native_60fps" not in txt:
+                txt = txt.rstrip("\n") + "\nnative_60fps = true\n"
+                open(p, "w", encoding="utf-8").write(txt)
+                changed = True
+            open(stamp, "w", encoding="utf-8").write("1\n")
+            if changed:
+                print("CHANGED")
+      register: _uprising_n60
+      changed_when: "'CHANGED' in _uprising_n60.stdout"
 
     - name: Pre-compile and verify the native x86_64 AOT cache headlessly
       ansible.builtin.command:

@@ -19,19 +19,20 @@
 # the gamedir's roms/ (the README's documented layout) rather than copying
 # hundreds of MB to the NVMe, and never writes to the shared romset dir.
 dg_vf4_repo: mr-finster/vf4-recomp
-dg_vf4_release_tag: v1.0.0-rc6
+dg_vf4_release_tag: v1.0.0-rc10
 dg_vf4_asset_name: VirtuaFighter4Recomp-linux-x86_64.tar.gz
 dg_vf4_asset_url: "https://github.com/{{ dg_vf4_repo }}/releases/download/{{ dg_vf4_release_tag }}/{{ dg_vf4_asset_name }}"
-dg_vf4_asset_sha256: 38f9ae52beb4052fc0d4d8cf038384ce9ed291b7743c05c063c929f549fced95
+dg_vf4_asset_sha256: 8830226be7f36af97c2f4aa7aee824b66f9a561ce0c4c3cc6ba304eb4d30b1f4
 dg_vf4_archive: "{{ dg_roms_final_root }}/PC/releases/VirtuaFighter4Recomp-linux-x86_64-{{ dg_vf4_release_tag }}.tar.gz"
 
 dg_vf4_root: "{{ dg_box_home }}/tools/vf4-recomp"
-# The tarball unpacks a VirtuaFighter4/ folder; with a roms/ folder present the
-# game runs portable, keeping settings, saves, looks and progress in data/.
+# The tarball unpacks a VirtuaFighter4/ folder; with portable.txt present the
+# game keeps settings.ini, looks.ini, unlocks.ini and per-version save folders
+# ({vf4,vf4cart,vf4evo,vf4evoct,vf4tuned}/) directly inside VirtuaFighter4/.
 dg_vf4_gamedir: "{{ dg_vf4_root }}/VirtuaFighter4"
 dg_vf4_bin: "{{ dg_vf4_gamedir }}/VirtuaFighter4"
 dg_vf4_roms_dir: "{{ dg_vf4_gamedir }}/roms"
-dg_vf4_save_dir: "{{ dg_vf4_gamedir }}/data"
+dg_vf4_save_dir: "{{ dg_vf4_gamedir }}"
 dg_vf4_settings: "{{ dg_vf4_gamedir }}/settings.ini"
 dg_vf4_launcher: "{{ dg_box_home }}/bin/vf4"
 dg_vf4_main_output: DP-1
@@ -64,8 +65,8 @@ dg_vf4_rom_files:
 # Auto (GPU via Vulkan when its startup check passes, the launcher pins the
 # NVIDIA ICD); smooth_motion outputs up to 120 pictures/s over the ~60 Hz sim.
 dg_vf4_scale: 6
-dg_vf4_picture_shape: 3
+dg_vf4_shape: "16:9"
 dg_vf4_fullscreen: 1
 dg_vf4_renderer_3d: 2
-dg_vf4_antialiasing: 2
+dg_vf4_antialiasing: 3
 dg_vf4_smooth_motion: 1

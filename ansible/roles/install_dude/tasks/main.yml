@@ -17,7 +17,9 @@
 
 - name: Build DUDE ({{ 'Vulkan + GL3' if dg_dude_vulkan else 'GL3' }})
   ansible.builtin.shell: >-
-    {{ dg_in_box }} bash -lc 'cd "{{ dg_dude_src }}" && ./build.sh {{ '--vulkan' if dg_dude_vulkan else '' }}'
+    distrobox-enter -T -n {{ dg_box_name }} -- bash -lc 'cd "{{ dg_dude_src }}" && ./build.sh {{ '--vulkan' if dg_dude_vulkan else '' }}'
+  args:
+    chdir: "{{ dg_box_home }}"
   register: _dude_build
   when: _dude_git.changed or not _dude_existing.stat.exists
 

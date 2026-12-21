@@ -13,9 +13,9 @@ cd ansible && ansible-playbook install-daytona-recomp.yml
 
 | Item | Path / Value |
 | --- | --- |
-| Release | `v1.2.7` (`Daytona-USA-v1.2.7-x86_64.AppImage`, SHA256-pinned in `ansible/group_vars/all/daytona_recomp.yml`, staged in `ROMS_FINAL/PC/releases/`) |
+| Release | `v1.2.16` (`Daytona-USA-Deck-v1.2.16-x86_64.AppImage`, SHA256-pinned in `ansible/group_vars/all/daytona_recomp.yml`, staged in `ROMS_FINAL/PC/releases/`) |
 | Owned source | `ROMS_FINAL/xboxlivearcade/DAYTONA USA/58410B1D/000D0000/80B8DCD51DE8B34C1513FFB1C66F3BE73B74823958` (XBLA `LIVE`/STFS package, SHA256 `db238145…`, read-only) |
-| Install root | `{{ dg_box_home }}/tools/daytona-recomp/` (`v1.2.7/` unpacked `squashfs-root`, shared `assets/`, `daytona.ini`, `cache/`, `save/`) |
+| Install root | `{{ dg_box_home }}/tools/daytona-recomp/` (`v1.2.16/` unpacked `squashfs-root`, shared `assets/`, `daytona.ini`, `cache/`, `save/`) |
 | Saves | `{{ dg_box_home }}/tools/daytona-recomp/save/` + `daytona.ini` — backed up by `backup-saves` under `daytona-recomp` |
 | Launcher | `{{ dg_box_home }}/bin/daytona-recomp` (re-entrant into the `gaming` box; Vulkan NVIDIA ICD + `SDL_VIDEODRIVER=x11`) |
 | Desktop entry | **Daytona USA (Recomp)** (`daytona-recomp.desktop`) |

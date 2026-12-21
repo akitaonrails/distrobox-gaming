@@ -3,11 +3,15 @@
 
 - name: Get box UID
   ansible.builtin.shell: "{{ dg_in_box }} id -u"
+  args:
+    chdir: "{{ dg_box_home }}"
   register: _box_uid
   changed_when: false
 
 - name: Get box GID
   ansible.builtin.shell: "{{ dg_in_box }} id -g"
+  args:
+    chdir: "{{ dg_box_home }}"
   register: _box_gid
   changed_when: false
 
@@ -40,6 +44,8 @@
 
 - name: Check emulator commands inside box
   ansible.builtin.shell: "{{ dg_in_box }} sh -lc 'command -v {{ item }}'"
+  args:
+    chdir: "{{ dg_box_home }}"
   loop: "{{ dg_emulator_commands }}"
   register: _cmd_checks
   changed_when: false
@@ -162,6 +168,8 @@
 
     - name: Check wine available in box
       ansible.builtin.shell: "{{ dg_in_box }} sh -lc 'command -v wine'"
+      args:
+        chdir: "{{ dg_box_home }}"
       register: _wine_check
       changed_when: false
       failed_when: false
@@ -199,6 +207,8 @@
 
     - name: Check dotnet available in box
       ansible.builtin.shell: "{{ dg_in_box }} sh -lc 'command -v dotnet'"
+      args:
+        chdir: "{{ dg_box_home }}"
       register: _dotnet_check
       changed_when: false
       failed_when: false
@@ -238,6 +248,8 @@
   ansible.builtin.shell: >-
     {{ dg_in_box }} env VK_ICD_FILENAMES={{ dg_nvidia_icd }}
     vulkaninfo --summary 2>/dev/null | grep -i nvidia
+  args:
+    chdir: "{{ dg_box_home }}"
   register: _nvidia_vulkan
   changed_when: false
   failed_when: false
@@ -253,6 +265,8 @@
     {{ dg_in_box }} sh -lc
     'file "{{ dg_nvidia_lib32_lib_dir }}"/libGLX_nvidia.so.* 2>/dev/null |
     grep -q "ELF 32-bit"'
+  args:
+    chdir: "{{ dg_box_home }}"
   register: _nvidia_lib32_verify
   changed_when: false
   failed_when: false

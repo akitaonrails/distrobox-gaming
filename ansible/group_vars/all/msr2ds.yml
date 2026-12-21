@@ -6,11 +6,11 @@
 # See docs/msr2ds.md.
 
 dg_msr2ds_repo: "gminustwo/msr2ds"
-dg_msr2ds_version: "2.5.9"
+dg_msr2ds_version: "2.6.0"
 dg_msr2ds_release_tag: "v{{ dg_msr2ds_version }}"
 dg_msr2ds_asset_name: "msr2ds-{{ dg_msr2ds_version }}-x86_64.AppImage"
 dg_msr2ds_asset_url: "https://github.com/{{ dg_msr2ds_repo }}/releases/download/{{ dg_msr2ds_release_tag }}/{{ dg_msr2ds_asset_name }}"
-dg_msr2ds_asset_sha256: "af30231e599c0c8aaa3a01da241e2d35f50e50d1a75603643918ba87c9ef9c7a"
+dg_msr2ds_asset_sha256: "e868380ce603f631f89d91a229ae9865eec4f5788d0f52e34447a570393620b4"
 dg_msr2ds_asset_staging: "{{ dg_roms_final_root }}/PC/releases/{{ dg_msr2ds_asset_name }}"
 
 # Owned decrypted Nintendo 3DS dump of Metroid: Samus Returns. Override in

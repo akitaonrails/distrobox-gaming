@@ -41,6 +41,46 @@
       register: _rp_restore
       changed_when: "'restored' in _rp_restore.stdout"
 
+    - name: Check whether ES-DE is running before pruning gamelist entries
+      ansible.builtin.command:
+        argv: [pgrep, -x, es-de]
+      register: _rp_esde_running_rev
+      failed_when: false
+      changed_when: false
+
+    - name: Prune reverted ROM patch entries from cached ES-DE gamelists
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import os, sys, xml.etree.ElementTree as ET
+            gl_path, rel_rom = sys.argv[1], "./" + os.path.basename(sys.argv[2])
+            if not os.path.isfile(gl_path):
+                raise SystemExit(0)
+            tree = ET.parse(gl_path)
+            root = tree.getroot()
+            removed = 0
+            for g in list(root.findall("game")):
+                p = g.findtext("path") or ""
+                if p == rel_rom:
+                    root.remove(g)
+                    removed += 1
+            if removed:
+                ET.indent(tree, space="\t")
+                tree.write(gl_path, encoding="utf-8", xml_declaration=True)
+                print("REMOVED")
+          - "{{ dg_box_home }}/ES-DE/gamelists/{{ item.esde_system }}/gamelist.xml"
+          - "{{ item.out }}"
+      loop: "{{ dg_rom_patches }}"
+      loop_control:
+        label: "{{ item.name }}"
+      when:
+        - item.esde_system is defined
+        - _rp_esde_running_rev.rc != 0
+      register: _rp_esde_prune
+      changed_when: "'REMOVED' in _rp_esde_prune.stdout"
+
     - name: Report ROM patches reverted
       ansible.builtin.debug:
         msg: >-

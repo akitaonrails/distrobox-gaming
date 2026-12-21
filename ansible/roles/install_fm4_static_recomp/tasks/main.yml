@@ -90,6 +90,40 @@
     state: link
     force: true
 
+- name: Find superseded FM4 Static Recomp release directories
+  ansible.builtin.find:
+    paths: "{{ dg_fm4sr_root }}/releases"
+    file_type: directory
+    recurse: false
+  register: _fm4sr_old_releases
+
+- name: Prune superseded FM4 Static Recomp release directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _fm4sr_old_releases.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path != dg_fm4sr_release_dir
+
+- name: Find superseded FM4 Static Recomp archives in PC/releases
+  ansible.builtin.find:
+    paths: "{{ dg_fm4sr_archive | dirname }}"
+    patterns:
+      - "FM4StaticRecomp-Launcher-*.zip"
+    file_type: file
+    recurse: false
+  register: _fm4sr_old_archives
+
+- name: Prune superseded FM4 Static Recomp archives from PC/releases
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _fm4sr_old_archives.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path != dg_fm4sr_archive
+
 - name: Stage pinned PowerShell 7 LTS zip in PC/releases for Proton setup
   ansible.builtin.get_url:
     url: "{{ dg_fm4sr_pwsh_url }}"

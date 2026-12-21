@@ -13,8 +13,10 @@
 
 - name: Install Ship of Harkinian runtime dependencies inside box
   ansible.builtin.shell: >-
-    {{ dg_in_box }} sudo pacman -S --needed --noconfirm
+    distrobox-enter -T -n {{ dg_box_name }} -- sudo pacman -S --needed --noconfirm
     {{ dg_ship_of_harkinian_pacman_packages | join(' ') }}
+  args:
+    chdir: "{{ dg_box_home }}"
   register: _ship_of_harkinian_pacman
   changed_when: "'installing' in _ship_of_harkinian_pacman.stdout or 'upgrading' in _ship_of_harkinian_pacman.stdout"
 
@@ -34,7 +36,7 @@
 
 - name: Install Ship of Harkinian AppImage release
   ansible.builtin.shell: |
-    {{ dg_in_box }} sh -lc '
+    distrobox-enter -T -n {{ dg_box_name }} -- sh -lc '
       set -eu
       if [ -x "{{ dg_ship_of_harkinian_install_dir }}/soh.appimage" ] &&
          [ -f "{{ dg_ship_of_harkinian_install_dir }}/.dg-installed-ref" ] &&
@@ -47,8 +49,28 @@
       printf "%s\n" "{{ dg_ship_of_harkinian_install_id }}" > "{{ dg_ship_of_harkinian_install_dir }}/.dg-installed-ref"
       printf "%s\n" "installed-ship-of-harkinian {{ dg_ship_of_harkinian_install_dir }}"
     '
+  args:
+    chdir: "{{ dg_box_home }}"
   register: _ship_of_harkinian_install
   changed_when: "'installed-ship-of-harkinian' in _ship_of_harkinian_install.stdout"
+
+- name: Find superseded Ship of Harkinian cached AppImages
+  ansible.builtin.find:
+    paths: "{{ dg_ship_of_harkinian_cache_dir }}"
+    patterns:
+      - "SoH-*.appimage"
+    file_type: file
+    recurse: false
+  register: _soh_old_appimages
+
+- name: Prune superseded Ship of Harkinian cached AppImages
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _soh_old_appimages.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: (item.path | basename) != dg_ship_of_harkinian_asset_name
 
 - name: Prepare verified Ocarina of Time USA Rev B ROM for Ship of Harkinian
   ansible.builtin.include_role:
@@ -62,7 +84,7 @@
 
 - name: Install OoT Reloaded HD pack for Ship of Harkinian
   ansible.builtin.shell: |
-    {{ dg_in_box }} sh -lc '
+    distrobox-enter -T -n {{ dg_box_name }} -- sh -lc '
       set -eu
       mods_dir="{{ dg_ship_of_harkinian_install_dir }}/mods"
       ref_file="$mods_dir/.dg-oot-reloaded-ref"
@@ -81,6 +103,8 @@
       rm -rf "$tmp_dir"
       printf "%s\n" "installed-oot-reloaded {{ dg_ship_of_harkinian_hd_pack_o2r_name }}"
     '
+  args:
+    chdir: "{{ dg_box_home }}"
   register: _ship_of_harkinian_hd_pack
   changed_when: "'installed-oot-reloaded' in _ship_of_harkinian_hd_pack.stdout"
 

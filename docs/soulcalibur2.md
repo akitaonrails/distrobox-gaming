@@ -11,8 +11,8 @@ Heihachi from PS2). Opt-in role `install_soulcalibur2`
 
 - **Role:** `install_soulcalibur2` — `ansible-playbook install-soulcalibur2.yml`
   (or `site.yml --tags soulcalibur2`).
-- **Upstream:** prebuilt `Soulcalibur2Recomp-linux-x86_64.tar.gz` (`v1.3.0`), pinned by
-  version + sha256. No build step.
+- **Upstream:** prebuilt `Soulcalibur2Recomp-linux-x86_64.tar.gz` (`v1.4.1`, staged in `ROMS_FINAL/PC/releases/`), pinned by
+  version + sha256 (adds live Shader settings, Xbox DSP reverb, native 4× lighter FMV decoder, and ~20% faster GPU vertex upload). No build step.
 - **Needs:** the user's own **USA (or EU) retail** Soulcalibur II Xbox disc image.
 
 ## Disc (user-supplied, like a ROM)
@@ -24,7 +24,7 @@ itself — it accepts only the **USA retail** dump:
 - `7ce12851850ab46766f77c612b251afe7c8bd81f879e11b4836bdf766be542c6` (extract-xiso's media patch = "the program target").
 
 An EU disc is also supported upstream. The staged dump at
-`ROMS_FINAL/xbox/Soulcalibur II (USA)/Soulcalibur II (USA).iso` extracts to
+`EmuDeck/roms_heavy/xbox/Soulcalibur II (USA).iso` extracts to
 `7ce12851…`, XBE cert region `0x01` (North America) — accepted. (A **Japanese**
 disc, region `0x02`, is rejected — the recomp is of the USA binary; see the
 parked note in the project memory.)

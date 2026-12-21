@@ -68,6 +68,7 @@
   ansible.builtin.command:
     argv:
       - distrobox-enter
+      - -T
       - -n
       - "{{ dg_box_name }}"
       - --
@@ -92,6 +93,29 @@
     dest: "{{ dg_pgr4_toml }}"
     mode: "0644"
     force: false
+
+- name: Upgrade existing pgr4.toml once to v1.90 Ultra+ Enhanced Details (details = 3)
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import os, re
+        p = {{ dg_pgr4_toml | to_json }}
+        stamp = {{ (dg_pgr4_root ~ '/.dg-pgr4-ultra-plus-v190') | to_json }}
+        if os.path.exists(stamp) or not os.path.isfile(p):
+            raise SystemExit(0)
+        txt = open(p, encoding="utf-8").read()
+        new = re.sub(r"(?m)^pgr4_settings_version\s*=\s*10\b", "pgr4_settings_version = 13", txt)
+        new = re.sub(r"(?m)^pgr4_native_details\s*=\s*2\b", "pgr4_native_details = 3", new)
+        changed = (new != txt)
+        if changed:
+            open(p, "w", encoding="utf-8").write(new)
+        open(stamp, "w", encoding="utf-8").write("1\n")
+        if changed:
+            print("CHANGED")
+  register: _pgr4_ultraplus
+  changed_when: "'CHANGED' in _pgr4_ultraplus.stdout"
 
 - name: Check whether the optional 6.5 GB HD texture pack is staged
   ansible.builtin.stat:
@@ -123,6 +147,40 @@
     dest: "{{ dg_pgr4_current }}"
     state: link
     force: true
+
+- name: Find superseded PGR4 2026 release directories
+  ansible.builtin.find:
+    paths: "{{ dg_pgr4_root }}/releases"
+    file_type: directory
+    recurse: false
+  register: _pgr4_old_releases
+
+- name: Prune superseded PGR4 2026 release directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _pgr4_old_releases.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path != dg_pgr4_release_dir
+
+- name: Find superseded PGR4 2026 archives in PC/releases
+  ansible.builtin.find:
+    paths: "{{ dg_pgr4_archive | dirname }}"
+    patterns:
+      - "PGR4_v*.zip"
+    file_type: file
+    recurse: false
+  register: _pgr4_old_archives
+
+- name: Prune superseded PGR4 2026 archives from PC/releases
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _pgr4_old_archives.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path != dg_pgr4_archive
 
 - name: Install the host-side GE-Proton PGR4 Recomp launcher
   ansible.builtin.template:

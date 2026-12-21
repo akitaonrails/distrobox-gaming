@@ -15,11 +15,11 @@ cd ansible && ansible-playbook install-pgr4-recomp.yml
 
 | Item | Path / Value |
 | --- | --- |
-| Release | `v1.83` (`PGR4_v1.83.zip`, SHA256-pinned in `ansible/group_vars/all/pgr4_recomp.yml`, staged in `ROMS_FINAL/PC/releases/`) |
+| Release | `v1.90` (`PGR4_v1.90.zip`, SHA256-pinned in `ansible/group_vars/all/pgr4_recomp.yml`, staged in `ROMS_FINAL/PC/releases/`) |
 | Owned ISO | `ROMS_FINAL/xbox360/Project Gotham Racing 4 [RF].iso` (extracted once via `extract-xiso` into `tools/pgr4-recomp/game/`) |
 | Title Update 2 | `ROMS_FINAL/xbox360-updates/Project Gotham Racing 4/tu00000002_00000000` (XboxUnity TUID `21625`, SHA256 `9980cf82…`, symlinked into `tools/pgr4-recomp/title-update/`) |
 | Optional HD Pack | `ROMS_FINAL/PC/mods/pgr4-2026/textures_hd.pak` (6.5 GB, symlinked beside `pgr4.exe` when staged) |
-| Install root | `{{ dg_box_home }}/tools/pgr4-recomp/` (`releases/v1.83/PGR4/`, `current/`, shared `game/`, `title-update/`, `pgr4.toml`) |
+| Install root | `{{ dg_box_home }}/tools/pgr4-recomp/` (`releases/v1.90/PGR4/`, `current/`, shared `game/`, `title-update/`, `pgr4.toml`) |
 | Saves & settings | `compatdata/pgr4-recomp/pfx/drive_c/users/steamuser/Documents/pgr4/` + `pgr4.toml` — backed up by `backup-saves` under `pgr4-recomp` |
 | Launcher | `{{ dg_box_home }}/bin/pgr4-recomp` (host-side GE-Proton11-1 → `PGR4Launcher.exe`) |
 | Desktop entry | **Project Gotham Racing 4 (Recomp)** (`pgr4-recomp.desktop`) |
@@ -31,7 +31,7 @@ cd ansible && ansible-playbook install-pgr4-recomp.yml
   - `pgr4_native_resolution_scale = 3` (1280×720 × 3 = **3840×2160** native 4K)
   - `pgr4_native_msaa = 4` (4× MSAA), `pgr4_native_anisotropy = 16` (16× AF)
   - `pgr4_native_gtao = true` (XeGTAO), `pgr4_native_enhanced_reflections = true`,
-    `pgr4_native_details = 2` (Ultra), `pgr4_native_texture_hd = true`
+    `pgr4_native_details = 3` (**Ultra+**), `pgr4_native_texture_hd = true`
   - `pgr4_60fps = true`, `pgr4_native_frame_latency = 3` (unlocked up to monitor
     refresh rate), `d3d12_present_vsync = true`, `fullscreen = true`
 - Optional **Volumetric Effects** can be enabled in `PGR4Launcher.exe` (adds

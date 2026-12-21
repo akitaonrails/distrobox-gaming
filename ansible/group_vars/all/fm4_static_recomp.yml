@@ -8,11 +8,11 @@
 # Installs alongside install_hl360_fm4. See docs/fm4-static-recomp.md.
 
 dg_fm4sr_repo: i2kiselev/fm4-static-recomp
-dg_fm4sr_version: v0.3.3
+dg_fm4sr_version: v0.4.0
 dg_fm4sr_asset_name: "FM4StaticRecomp-Launcher-{{ dg_fm4sr_version }}.zip"
 dg_fm4sr_asset_url: >-
   https://github.com/{{ dg_fm4sr_repo }}/releases/download/{{ dg_fm4sr_version }}/FM4StaticRecomp-Launcher.zip
-dg_fm4sr_asset_sha256: 7f222aa8eb1a9ac8165a03ca7d5eeb37b85e1a5ddf913d3e8e713d0423a882cc
+dg_fm4sr_asset_sha256: 40fd443b4fdfacb35e23bbf244a08eaa22a75d57ef3bb0be0892184138873b07
 dg_fm4sr_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_fm4sr_asset_name }}"
 
 # Reuse the owned USA Rev 1 Disc 1 (media ID 33E7B39F) and Disc 2 ISOs from hl360_fm4.yml.

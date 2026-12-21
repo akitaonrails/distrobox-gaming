@@ -2,7 +2,7 @@
 
 [ThatGuyMcd/DKR-R](https://github.com/ThatGuyMcd/DKR-R) is an **N64Recomp +
 N64ModernRuntime + RT64 static recomp** PC port of Diddy Kong Racing. Opt-in
-role; updated 2026-12-15 to stable `1.0.18` (`Version1.0.18`).
+role; updated 2026-12-21 to stable `1.0.21` (`Version1.0.21`, adding Official Lobbies, Mod Library host sync, and a Linux duplicate renderer init fix).
 
 ## Native Linux AppImage
 

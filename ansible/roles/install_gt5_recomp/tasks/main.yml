@@ -45,7 +45,7 @@
   ansible.builtin.shell:
     chdir: "{{ dg_box_home }}"
     cmd: |
-      {{ dg_in_box }} bash -ec '
+      distrobox-enter -T -n {{ dg_box_name }} -- bash -ec '
         pkgs=(git python clang lld cmake ninja pkgconf sdl2 vulkan-headers vulkan-icd-loader glslang ffmpeg)
         if ! pacman -Q "${pkgs[@]}" >/dev/null 2>&1; then
           sudo pacman -S --needed --noconfirm "${pkgs[@]}"
@@ -181,7 +181,7 @@
   ansible.builtin.shell:
     chdir: "{{ dg_box_home }}"
     cmd: |
-      {{ dg_in_box }} bash -ec '
+      distrobox-enter -T -n {{ dg_box_name }} -- bash -ec '
         cd "{{ dg_gt5_recomp_src_dir }}"
         cur_base="$(git -C ps3recomp rev-parse HEAD 2>/dev/null || true)"
         if [ -x "{{ dg_gt5_recomp_binary }}" ] && \
@@ -293,7 +293,7 @@
   ansible.builtin.shell:
     chdir: "{{ dg_box_home }}"
     cmd: |
-      {{ dg_in_box }} cmake --build "{{ dg_gt5_recomp_gt5_dir }}/build-linux" --target gt5 -j 16
+      distrobox-enter -T -n {{ dg_box_name }} -- cmake --build "{{ dg_gt5_recomp_gt5_dir }}/build-linux" --target gt5 -j 16
   when: _gt5r_vk_patch.changed
 
 - name: Ensure economy-boost mod directory exists when money cheat is enabled
@@ -461,3 +461,39 @@
   changed_when: >-
     'installed ' in _gt5r_host.stdout or
     'removed stale ' in _gt5r_host.stdout
+
+- name: Find superseded gt5-recomp release directories
+  ansible.builtin.find:
+    paths: "{{ dg_gt5_recomp_root }}"
+    patterns:
+      - "gt5-recomp-*"
+    file_type: directory
+    recurse: false
+  register: _gt5r_old_dirs
+
+- name: Prune superseded gt5-recomp release directories after migration
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _gt5r_old_dirs.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path != dg_gt5_recomp_src_dir
+
+- name: Find superseded gt5-recomp source tarballs in PC/releases
+  ansible.builtin.find:
+    paths: "{{ dg_gt5_recomp_archive | dirname }}"
+    patterns:
+      - "gt5-recomp-v*.tar.gz"
+    file_type: file
+    recurse: false
+  register: _gt5r_old_archives
+
+- name: Prune superseded gt5-recomp source tarballs from PC/releases
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _gt5r_old_archives.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path != dg_gt5_recomp_archive

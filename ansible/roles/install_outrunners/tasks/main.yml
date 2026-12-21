@@ -1,14 +1,14 @@
 ---
-- name: Check native SDL2 runtime dependency
+- name: Check native OpenGL runtime dependency (v2.x statically links SDL3)
   ansible.builtin.command:
     argv: [ldconfig, -p]
   register: _or_ldconfig
   changed_when: false
 
-- name: Require host SDL2
+- name: Require host OpenGL runtime
   ansible.builtin.assert:
-    that: "'libSDL2-2.0.so.0' in _or_ldconfig.stdout"
-    fail_msg: "Install the host SDL2 runtime before running the native OutRunners port."
+    that: "'libGL.so.1' in _or_ldconfig.stdout"
+    fail_msg: "Install the host OpenGL runtime (libGL.so.1) before running the native OutRunners v2.x port."
 
 - name: Stage pinned OutRunners Linux release
   ansible.builtin.get_url:
@@ -50,6 +50,47 @@
     path: "{{ dg_or_game_dir }}/orunners.zip"
     src: "{{ dg_or_rom }}"
     state: link
+    force: true
+
+- name: Remove obsolete v1.x extracted assets cache from OutRunners user directory
+  ansible.builtin.file:
+    path: "{{ dg_or_user_dir }}/assets"
+    state: absent
+
+- name: Find superseded OutRunners release directories
+  ansible.builtin.find:
+    paths: "{{ dg_or_root }}"
+    patterns: "v*"
+    file_type: directory
+    recurse: false
+  register: _or_old_releases
+
+- name: Prune superseded OutRunners release directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _or_old_releases.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path != dg_or_release_dir
+
+- name: Find superseded OutRunners archives in PC/releases
+  ansible.builtin.find:
+    paths: "{{ dg_or_asset_path | dirname }}"
+    patterns:
+      - "outrunners-v*-linux-x64.tar.gz"
+    file_type: file
+    recurse: false
+  register: _or_old_archives
+
+- name: Prune superseded OutRunners archives from PC/releases
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _or_old_archives.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path != dg_or_asset_path
 
 - name: Check whether console settings already exist
   ansible.builtin.stat:
