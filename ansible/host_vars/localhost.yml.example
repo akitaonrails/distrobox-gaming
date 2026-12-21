@@ -256,6 +256,10 @@
 # dg_3dnewland_rom: "/path/to/decrypted/Super Mario 3D Land (Japan) (Rev 2).cci"  # USA Rev 1, Europe Rev 2, Japan Rev 2, Korea, Taiwan
 # dg_3dnewland_install_henriko_4k: true
 # dg_msr2ds_rom: "/path/to/decrypted/Metroid - Samus Returns (USA) (En,Fr,Es).cci"  # USA, Europe, or Japan
+# dg_ki_ultimate_kinst_zip: "/path/to/mame/roms/kinst.zip"      # Killer Instinct v1.5d
+# dg_ki_ultimate_kinst2_zip: "/path/to/mame/roms/kinst2.zip"    # Killer Instinct 2 v1.4
+# dg_ki_ultimate_kinst_chd: "/path/to/mame/roms/kinst/kinst.chd"
+# dg_ki_ultimate_kinst2_chd: "/path/to/mame/roms/kinst2/kinst2.chd"
 # dg_dekui_resolution_factor: 10
 # dg_fukami_disc_cue: "/path/to/Ridge Racer V (USA).cue"
 # dg_fukami_disc_bin: "/path/to/Ridge Racer V (USA).bin"

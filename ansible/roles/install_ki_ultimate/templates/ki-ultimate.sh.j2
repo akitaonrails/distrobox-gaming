@@ -1,0 +1,114 @@
+#!/bin/sh
+# KI Ultimate — native localhost VFS server + isolated fullscreen Chromium app window.
+# Managed by Ansible (install_ki_ultimate). See docs/ki-ultimate.md.
+set -eu
+
+GAME_DIR="{{ dg_ki_ultimate_game_dir }}"
+ARCADE_OUT="{{ dg_ki_ultimate_arcade_dir }}/out"
+PROFILE_DIR="{{ dg_ki_ultimate_browser_profile }}"
+PORT="${KI_ULTIMATE_PORT:-{{ dg_ki_ultimate_port }}}"
+URL="http://127.0.0.1:${PORT}/"
+PAGE="${1:-}"
+
+for prog in kinst_l15d.bin kinst2_l14.bin; do
+  if [ ! -f "${ARCADE_OUT}/${prog}" ]; then
+    echo "KI Ultimate arcade data is missing (${ARCADE_OUT}/${prog}). Run: ansible-playbook install-ki-ultimate.yml" >&2
+    exit 1
+  fi
+done
+
+NODE_BIN="/usr/bin/node"
+if [ ! -x "$NODE_BIN" ]; then
+  NODE_BIN="$(command -v node 2>/dev/null || true)"
+fi
+if [ -z "$NODE_BIN" ]; then
+  echo "Node.js 18+ is required on the host to serve KI Ultimate." >&2
+  exit 1
+fi
+
+if [ "$PAGE" != "--server-only" ]; then
+  BROWSER_BIN=""
+  for cand in /usr/lib/chromium/chromium chromium google-chrome-stable brave; do
+    if [ -x "$cand" ]; then
+      BROWSER_BIN="$cand"
+      break
+    elif command -v "$cand" >/dev/null 2>&1; then
+      BROWSER_BIN="$(command -v "$cand")"
+      break
+    fi
+  done
+  if [ -z "$BROWSER_BIN" ]; then
+    echo "A Chromium-based browser (/usr/lib/chromium/chromium, chromium, google-chrome-stable, or brave) is required." >&2
+    exit 1
+  fi
+fi
+
+mkdir -p "$PROFILE_DIR"
+if [ -L "${PROFILE_DIR}/SingletonLock" ] && ! pgrep -f -- "--user-data-dir=${PROFILE_DIR}" >/dev/null 2>&1; then
+  rm -f "${PROFILE_DIR}/SingletonLock" "${PROFILE_DIR}/SingletonCookie" "${PROFILE_DIR}/SingletonSocket"
+fi
+
+SERVER_PID=""
+cleanup() {
+  if [ -n "$SERVER_PID" ] && kill -0 "$SERVER_PID" 2>/dev/null; then
+    kill "$SERVER_PID" 2>/dev/null || true
+    wait "$SERVER_PID" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT INT TERM
+
+if ! curl --silent --fail "${URL}api/update/status" >/dev/null 2>&1; then
+  PORT="$PORT" "$NODE_BIN" "${GAME_DIR}/tools/dev-server.js" >/dev/null 2>&1 &
+  SERVER_PID="$!"
+  tries=0
+  while ! curl --silent --fail "${URL}api/update/status" >/dev/null 2>&1; do
+    if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+      echo "KI Ultimate local server exited unexpectedly (port ${PORT} may be in use)." >&2
+      exit 1
+    fi
+    tries=$((tries + 1))
+    if [ "$tries" -ge 50 ]; then
+      echo "KI Ultimate local server did not respond on ${URL} within 15s." >&2
+      exit 1
+    fi
+    sleep 0.3
+  done
+fi
+
+if [ "$PAGE" = "--server-only" ]; then
+  echo "KI Ultimate server ready at ${URL}"
+  if [ -n "$SERVER_PID" ]; then
+    wait "$SERVER_PID"
+  fi
+  exit 0
+fi
+
+"$BROWSER_BIN" \
+  --app="${URL}${PAGE}" \
+  --class=ki-ultimate \
+  --user-data-dir="${PROFILE_DIR}" \
+  --ozone-platform-hint=auto \
+  --use-gl=angle \
+  --use-angle=gl \
+  --start-fullscreen \
+  --ignore-gpu-blocklist \
+  --enable-gpu-rasterization \
+  --enable-zero-copy \
+  --enable-webgl \
+  --autoplay-policy=no-user-gesture-required \
+  --disable-background-timer-throttling \
+  --disable-renderer-backgrounding \
+  --disable-backgrounding-occluded-windows \
+  --disable-extensions \
+  --disable-component-extensions-with-background-pages \
+  --disable-sync \
+  --disable-background-networking \
+  --disable-background-mode \
+  --no-pings \
+  --no-first-run \
+  --no-default-browser-check \
+  --disable-default-apps \
+  --disable-features=Translate,WaylandWpColorManagerV1,WaylandOverlayDelegation,WaylandLinuxDrmSyncobjV1 \
+  --disable-session-crashed-bubble \
+  --hide-crash-restore-bubble \
+  --password-store=basic >/dev/null 2>&1

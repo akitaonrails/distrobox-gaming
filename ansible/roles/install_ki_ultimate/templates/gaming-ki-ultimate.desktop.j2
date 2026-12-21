@@ -1,0 +1,12 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Type=Application
+Name=Killer Instinct · KI Ultimate
+GenericName=Killer Instinct 1 & 2 Crossover Recompilation
+Comment=Killer Instinct & Killer Instinct 2 arcade crossover engine (4K WebGL2, Rift Invasions, online netplay)
+Exec={{ dg_ki_ultimate_launcher }}
+Icon=ki-ultimate
+Terminal=false
+Categories=Game;ActionGame;ArcadeGame;
+StartupWMClass=ki-ultimate
+{{ ogm_metadata('gaming-ki-ultimate') }}

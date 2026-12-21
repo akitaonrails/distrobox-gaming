@@ -453,6 +453,11 @@ dg_ogm_games:
     category: recomp
     sgdb_query: "Metroid: Samus Returns"
     github: "{{ dg_msr2ds_repo }}"
+  - desktop_id: gaming-ki-ultimate
+    id: ki-ultimate
+    category: recomp
+    sgdb_query: "Killer Instinct"
+    github: "{{ dg_ki_ultimate_repo }}"
   - desktop_id: gaming-dekui-mm3d
     id: dekui-mm3d
     category: port

@@ -1,0 +1,515 @@
+---
+# KI Ultimate — Killer Instinct & Killer Instinct 2 arcade crossover engine
+# (BranchUnknown/ki-ultimate). See group_vars/all/ki_ultimate.yml and docs/ki-ultimate.md.
+
+- name: Revert KI Ultimate when requested
+  when: dg_ki_ultimate_revert | bool
+  block:
+    - name: Remove KI Ultimate install, built arcade data, launcher, and desktop entry (saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths:
+          - "{{ dg_ki_ultimate_launcher }}"
+          - "{{ dg_ki_ultimate_root }}"
+          - "{{ dg_desktop_render_dir }}/gaming-ki-ultimate.desktop"
+          - "{{ dg_host_applications_dir }}/gaming-ki-ultimate.desktop"
+    - name: Refresh host launchers after removing KI Ultimate
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      changed_when: true
+    - name: Report KI Ultimate reverted
+      ansible.builtin.debug:
+        msg: >-
+          KI Ultimate removed. Owned MAME ROMs and CHDs are untouched; player
+          progress, unlocks, replays, and settings under {{ dg_ki_ultimate_browser_profile }}
+          are preserved.
+
+- name: Install KI Ultimate (Killer Instinct & Killer Instinct 2)
+  when: not (dg_ki_ultimate_revert | bool)
+  block:
+    - name: Check owned MAME ROM sets and CHD hard-disk images for KI1 and KI2
+      ansible.builtin.stat:
+        path: "{{ item.path }}"
+      loop:
+        - { label: "kinst.zip", path: "{{ dg_ki_ultimate_kinst_zip }}" }
+        - { label: "kinst2.zip", path: "{{ dg_ki_ultimate_kinst2_zip }}" }
+        - { label: "kinst.chd", path: "{{ dg_ki_ultimate_kinst_chd }}" }
+        - { label: "kinst2.chd", path: "{{ dg_ki_ultimate_kinst2_chd }}" }
+      loop_control:
+        label: "{{ item.label }}"
+      register: _kiu_mame_stats
+
+    - name: Require all four owned Killer Instinct MAME ROM and CHD files
+      ansible.builtin.assert:
+        that: item.stat.isreg | default(false)
+        fail_msg: >-
+          Missing owned MAME file {{ item.item.label }} at {{ item.item.path }}.
+          Override dg_ki_ultimate_kinst_zip / dg_ki_ultimate_kinst2_zip /
+          dg_ki_ultimate_kinst_chd / dg_ki_ultimate_kinst2_chd in
+          host_vars/localhost.yml. See docs/ki-ultimate.md.
+      loop: "{{ _kiu_mame_stats.results }}"
+      loop_control:
+        label: "{{ item.item.label }}"
+
+    - name: Verify MAME kinst.zip (v1.5d) and kinst2.zip (v1.4) chip contents
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import hashlib, json, os, sys, zipfile
+            kinst_zip, kinst2_zip, want_sha1 = sys.argv[1], sys.argv[2], sys.argv[3].lower()
+            kinst_sound = ['u10-l1', 'u11-l1', 'u12-l1', 'u13-l1', 'u33-l1', 'u34-l1', 'u35-l1', 'u36-l1']
+            kinst2_req = ['ki2-l14.u98', 'ki2_l1.u10', 'ki2_l1.u11', 'ki2_l1.u12', 'ki2_l1.u13', 'ki2_l1.u33', 'ki2_l1.u34', 'ki2_l1.u35', 'ki2_l1.u36']
+
+            with zipfile.ZipFile(kinst_zip) as z1:
+                by_base1 = {os.path.basename(i.filename): i for i in z1.infolist() if not i.is_dir()}
+                u98_name = 'ki-l15d.u98' if 'ki-l15d.u98' in by_base1 else ('u98-l15d' if 'u98-l15d' in by_base1 else None)
+                if not u98_name:
+                    raise SystemExit(f"{kinst_zip}: missing ki-l15d.u98 / u98-l15d (Killer Instinct v1.5d required)")
+                u98_bytes = z1.read(by_base1[u98_name])
+                u98_sha1 = hashlib.sha1(u98_bytes).hexdigest()
+                if len(u98_bytes) != 524288 or u98_sha1 != want_sha1:
+                    raise SystemExit(f"{kinst_zip}: {u98_name} mismatch (size={len(u98_bytes)}, sha1={u98_sha1})")
+                miss1 = [f for f in kinst_sound if f not in by_base1 or by_base1[f].file_size != 524288]
+                if miss1:
+                    raise SystemExit(f"{kinst_zip}: missing or wrong-sized sound ROMs: {miss1}")
+
+            with zipfile.ZipFile(kinst2_zip) as z2:
+                by_base2 = {os.path.basename(i.filename): i for i in z2.infolist() if not i.is_dir()}
+                miss2 = [f for f in kinst2_req if f not in by_base2 or by_base2[f].file_size != 524288]
+                if miss2:
+                    raise SystemExit(f"{kinst2_zip}: missing or wrong-sized Killer Instinct 2 v1.4 ROMs: {miss2}")
+
+            print(json.dumps({"ok": True, "kinst_u98": u98_name, "kinst_u98_sha1": u98_sha1}))
+          - "{{ dg_ki_ultimate_kinst_zip }}"
+          - "{{ dg_ki_ultimate_kinst2_zip }}"
+          - "{{ dg_ki_ultimate_kinst_u98_sha1 }}"
+      register: _kiu_rom_verify
+      changed_when: false
+
+    - name: Ensure KI Ultimate data-build packages are installed in the gaming box
+      ansible.builtin.command:
+        argv: "{{ ['distrobox-enter', '-T', '-n', dg_box_name, '--', 'sudo', 'pacman', '-S', '--noconfirm', '--needed'] + dg_ki_ultimate_box_packages }}"
+        chdir: "{{ dg_box_home }}"
+      register: _kiu_pkgs
+      changed_when: "'there is nothing to do' not in (_kiu_pkgs.stdout ~ _kiu_pkgs.stderr)"
+
+    - name: Ensure KI Ultimate staging, install, profile, icon, and launcher directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_ki_ultimate_asset_staging | dirname }}"
+        - "{{ dg_ki_ultimate_root }}"
+        - "{{ dg_ki_ultimate_arcade_dir }}"
+        - "{{ dg_ki_ultimate_browser_profile }}"
+        - "{{ dg_ki_ultimate_launcher | dirname }}"
+        - "{{ dg_desktop_render_dir }}"
+        - "{{ dg_ki_ultimate_host_icon | dirname }}"
+
+    - name: Stage pinned KI Ultimate Linux installer in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_ki_ultimate_asset_url }}"
+        dest: "{{ dg_ki_ultimate_asset_staging }}"
+        checksum: "sha256:{{ dg_ki_ultimate_asset_sha256 }}"
+        mode: "0644"
+
+    - name: Check unpacked KI Ultimate release payload and version stamp
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ dg_ki_ultimate_game_dir }}/tools/release/build-data.js"
+        - "{{ dg_ki_ultimate_installed_stamp }}"
+      register: _kiu_payload_state
+
+    - name: Unpack verified KI Ultimate payload into tools/ki-ultimate/ki-ultimate
+      when: >-
+        not (_kiu_payload_state.results[0].stat.exists | default(false)) or
+        not (_kiu_payload_state.results[1].stat.exists | default(false))
+      ansible.builtin.shell:
+        chdir: "{{ dg_ki_ultimate_root }}"
+        cmd: |
+          set -eu
+          tmp_unpack="$(mktemp -d "{{ dg_ki_ultimate_root }}/.unpack.XXXXXXXX")"
+          trap 'rm -rf "$tmp_unpack"' EXIT
+          start_line="$(awk '/^__KI_ULTIMATE_PAYLOAD_BELOW__$/ { print NR + 1; exit }' "{{ dg_ki_ultimate_asset_staging }}")"
+          if [ -z "$start_line" ]; then
+            echo "Damaged KI Ultimate installer (missing __KI_ULTIMATE_PAYLOAD_BELOW__ marker)" >&2
+            exit 1
+          fi
+          tail -n +"$start_line" "{{ dg_ki_ultimate_asset_staging }}" | tar -xzf - -C "$tmp_unpack"
+          test -f "$tmp_unpack/ki-ultimate/tools/release/build-data.js"
+          test -f "$tmp_unpack/ki-ultimate/tools/dev-server.js"
+          test -f "$tmp_unpack/ki-ultimate/packages/packages.json"
+          if [ -d "{{ dg_ki_ultimate_game_dir }}/mods" ] && [ ! -d "$tmp_unpack/ki-ultimate/mods" ]; then
+            cp -a "{{ dg_ki_ultimate_game_dir }}/mods" "$tmp_unpack/ki-ultimate/mods"
+          fi
+          if [ -d "{{ dg_ki_ultimate_game_dir }}/Custom Characters and Stages" ] && [ ! -d "$tmp_unpack/ki-ultimate/Custom Characters and Stages" ]; then
+            cp -a "{{ dg_ki_ultimate_game_dir }}/Custom Characters and Stages" "$tmp_unpack/ki-ultimate/Custom Characters and Stages"
+          fi
+          rm -rf "{{ dg_ki_ultimate_game_dir }}"
+          mv "$tmp_unpack/ki-ultimate" "{{ dg_ki_ultimate_game_dir }}"
+          chmod +x "{{ dg_ki_ultimate_game_dir }}/localhost.command"
+          rm -f "{{ dg_ki_ultimate_root }}"/.dg-installed-*
+          printf '%s\n' "{{ dg_ki_ultimate_version }}" > "{{ dg_ki_ultimate_installed_stamp }}"
+      changed_when: true
+
+    - name: Check host hicolor icon for gaming-ki-ultimate.desktop
+      ansible.builtin.stat:
+        path: "{{ dg_ki_ultimate_host_icon }}"
+      register: _kiu_icon_stat
+
+    - name: Extract KI Ultimate PNG icon from kipak packages when absent
+      when: not (_kiu_icon_stat.stat.exists | default(false))
+      block:
+        - name: Read img/kiu-icon.png out of kipak archive inside gaming box
+          ansible.builtin.command:
+            chdir: "{{ dg_box_home }}"
+            argv:
+              - distrobox-enter
+              - -T
+              - -n
+              - "{{ dg_box_name }}"
+              - --
+              - /usr/bin/node
+              - -e
+              - |
+                const fs = require('fs'), path = require('path');
+                const gameDir = process.argv[1], outIcon = process.argv[2];
+                const K = require(path.join(gameDir, 'tools', 'kipak', 'kipak.js'));
+                const pj = JSON.parse(fs.readFileSync(path.join(gameDir, 'packages', 'packages.json'), 'utf8'));
+                const order = [
+                  ...pj.packages.filter(x => x.role === 'patch'),
+                  ...pj.packages.filter(x => x.role !== 'patch'),
+                ];
+                let buf = null;
+                for (const want of ['img/kiu-icon.png', 'img/ui/ultratech.png']) {
+                  for (const x of order) {
+                    const pkg = K.openPackage(path.join(gameDir, 'packages', x.file));
+                    try {
+                      if (pkg.has(want)) { buf = pkg.read(want); break; }
+                    } finally { pkg.close(); }
+                  }
+                  if (buf) break;
+                }
+                if (!buf) throw new Error('No icon found in KI Ultimate packages');
+                fs.writeFileSync(outIcon, buf);
+              - "{{ dg_ki_ultimate_game_dir }}"
+              - "{{ dg_ki_ultimate_root }}/kiu-icon.png"
+          changed_when: true
+
+        - name: Install extracted KI Ultimate PNG icon on the host
+          ansible.builtin.copy:
+            src: "{{ dg_ki_ultimate_root }}/kiu-icon.png"
+            dest: "{{ dg_ki_ultimate_host_icon }}"
+            remote_src: true
+            mode: "0644"
+
+    - name: Check compiled KI Ultimate arcade assets and data-build stamp
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ dg_ki_ultimate_arcade_dir }}/out/kinst_l15d.bin"
+        - "{{ dg_ki_ultimate_arcade_dir }}/out/kinst2_l14.bin"
+        - "{{ dg_ki_ultimate_arcade_dir }}/disk/kinst.raw"
+        - "{{ dg_ki_ultimate_arcade_dir }}/disk/kinst2.raw"
+        - "{{ dg_ki_ultimate_arcade_dir }}/out/dcs/kinst/tracks.json"
+        - "{{ dg_ki_ultimate_arcade_dir }}/out/dcs/kinst2/tracks.json"
+        - "{{ dg_ki_ultimate_arcade_dir }}/out/art/stage_thumbs/ki2_15.png"
+        - "{{ dg_ki_ultimate_data_stamp }}"
+      register: _kiu_data_state
+
+    - name: Pre-extract MAME ROM chips and stage arcade tools for KI Ultimate data build
+      when: _kiu_data_state.results | map(attribute='stat.exists') | select('equalto', false) | list | length > 0
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import os, shutil, sys, zipfile
+            kinst_zip, kinst2_zip, game_dir, arc_dir = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+
+            # Upstream build-data.js line 125 filters `copyTree` with
+            # `!f.includes(path.sep + 'data' + path.sep)` on the *absolute* path,
+            # which skips every file when installed under `/mnt/data/...`.
+            # Pre-copy tools/arcade/* (excluding top-level bin/ and data/) cleanly.
+            src_tools = os.path.join(game_dir, 'tools', 'arcade')
+            dst_tools = os.path.join(arc_dir, 'tools')
+            for root, dirs, files in os.walk(src_tools):
+                rel = os.path.relpath(root, src_tools)
+                if rel == '.':
+                    dirs[:] = [d for d in dirs if d not in ('bin', 'data')]
+                out_dir = dst_tools if rel == '.' else os.path.join(dst_tools, rel)
+                os.makedirs(out_dir, exist_ok=True)
+                for fn in files:
+                    sf = os.path.join(root, fn)
+                    df = os.path.join(out_dir, fn)
+                    if not os.path.isfile(df) or os.path.getmtime(df) < os.path.getmtime(sf):
+                        shutil.copy2(sf, df)
+
+            for g, zpath in [('kinst', kinst_zip), ('kinst2', kinst2_zip)]:
+                dest = os.path.join(arc_dir, 'roms', g)
+                os.makedirs(dest, exist_ok=True)
+                with zipfile.ZipFile(zpath) as zf:
+                    for info in zf.infolist():
+                        if info.is_dir():
+                            continue
+                        name = os.path.basename(info.filename)
+                        target = os.path.join(dest, name)
+                        if not (os.path.isfile(target) and os.path.getsize(target) == info.file_size):
+                            with open(target, 'wb') as out:
+                                out.write(zf.read(info))
+            k1_dir = os.path.join(arc_dir, 'roms', 'kinst')
+            legacy_u98 = os.path.join(k1_dir, 'u98-l15d')
+            modern_u98 = os.path.join(k1_dir, 'ki-l15d.u98')
+            if os.path.isfile(legacy_u98) and not os.path.isfile(modern_u98):
+                shutil.copy2(legacy_u98, modern_u98)
+          - "{{ dg_ki_ultimate_kinst_zip }}"
+          - "{{ dg_ki_ultimate_kinst2_zip }}"
+          - "{{ dg_ki_ultimate_game_dir }}"
+          - "{{ dg_ki_ultimate_arcade_dir }}"
+      changed_when: true
+
+    - name: Build KI Ultimate arcade programs, sprites, 3D stages, FMVs, and DCS audio in the gaming box
+      when: _kiu_data_state.results | map(attribute='stat.exists') | select('equalto', false) | list | length > 0
+      ansible.builtin.shell:
+        chdir: "{{ dg_ki_ultimate_game_dir }}"
+        cmd: |
+          set -eu
+          distrobox-enter -T -n {{ dg_box_name }} -- sh -lc '
+            set -eu
+            export PATH="/usr/bin:/bin:$PATH"
+            game_dir="$1"
+            arc_dir="$2"
+            kinst_zip="$3"
+            kinst2_zip="$4"
+            kinst_chd="$5"
+            kinst2_chd="$6"
+
+            dcs_prefix="${arc_dir}/.wine-dcs-build"
+            dcs_wrapper="${arc_dir}/dcs-explorer.sh"
+            cleanup_dcs() {
+              if [ -d "$dcs_prefix" ]; then
+                WINEPREFIX="$dcs_prefix" wineserver -k 2>/dev/null || true
+                WINEPREFIX="$dcs_prefix" wineserver -w 2>/dev/null || true
+                rm -rf "$dcs_prefix"
+              fi
+            }
+            trap cleanup_dcs EXIT INT TERM
+
+            mkdir -p "$dcs_prefix"
+            cat > "$dcs_wrapper" <<EOF
+          #!/bin/sh
+          export WINEPREFIX="$dcs_prefix"
+          export WINEDEBUG=-all
+          export WINEDLLOVERRIDES="mscoree,mshtml="
+          exec /usr/bin/wine "${game_dir}/tools/arcade/bin/DCSExplorer.exe" "\$@"
+          EOF
+            chmod +x "$dcs_wrapper"
+
+            cd "$game_dir"
+            /usr/bin/node tools/release/build-data.js \
+              --kinst-zip "$kinst_zip" \
+              --kinst2-zip "$kinst2_zip" \
+              --kinst-chd "$kinst_chd" \
+              --kinst2-chd "$kinst2_chd" \
+              --chdman /usr/bin/chdman \
+              --python /usr/bin/python3 \
+              --dcs "$dcs_wrapper"
+          ' sh \
+            "{{ dg_ki_ultimate_game_dir }}" \
+            "{{ dg_ki_ultimate_arcade_dir }}" \
+            "{{ dg_ki_ultimate_kinst_zip }}" \
+            "{{ dg_ki_ultimate_kinst2_zip }}" \
+            "{{ dg_ki_ultimate_kinst_chd }}" \
+            "{{ dg_ki_ultimate_kinst2_chd }}"
+
+          test -f "{{ dg_ki_ultimate_arcade_dir }}/out/kinst_l15d.bin"
+          test -f "{{ dg_ki_ultimate_arcade_dir }}/out/kinst2_l14.bin"
+          test -f "{{ dg_ki_ultimate_arcade_dir }}/out/dcs/kinst/tracks.json"
+          test -f "{{ dg_ki_ultimate_arcade_dir }}/out/dcs/kinst2/tracks.json"
+          rm -f "{{ dg_ki_ultimate_root }}"/.dg-data-built-*
+          printf '%s\n' "{{ dg_ki_ultimate_version }}" > "{{ dg_ki_ultimate_data_stamp }}"
+      changed_when: true
+
+    - name: Check KI Ultimate Chromium profile seed stamp
+      ansible.builtin.stat:
+        path: "{{ dg_ki_ultimate_profile_seeded_stamp }}"
+      register: _kiu_seed_stat
+
+    - name: Seed maxed 4K WebGL2, widescreen, and Modern controller defaults once into dedicated Chromium profile
+      when: not (_kiu_seed_stat.stat.exists | default(false))
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/node
+          - -e
+          - |
+            const http = require('http'), cp = require('child_process'), fs = require('fs'), path = require('path');
+            const profileDir = process.argv[1];
+            const stampFile = process.argv[2];
+            const port = Number(process.argv[3]);
+            const defaults = JSON.parse(process.argv[4]);
+
+            const candidates = ['/usr/lib/chromium/chromium', '/usr/bin/chromium', '/usr/bin/google-chrome-stable'];
+            const browser = candidates.find(p => fs.existsSync(p));
+            if (!browser) throw new Error('No Chromium binary found on host to seed profile');
+
+            fs.mkdirSync(profileDir, { recursive: true });
+            const modernPad = {
+              Up: [12], Down: [13], Left: [14], Right: [15],
+              R: [2], Y: [3], X: [5], L: [0], B: [1], A: [7],
+              Start: [9], Select: [8], Taunt: [8, 11],
+              SimpleCombo: [10], SimpleSpecial: [], SimplePower: [],
+              SimpleTapCombo: [], SimplePunchSpecial: [], SimpleKickSpecial: [], SimpleStrength: [], SimpleBlock: [],
+              Ultimate: [4], Ultra: [6], Humiliation: ['a3-'], NoMercy1: ['a2+'], NoMercy2: ['a3+'], NoMercy3: ['a2-'],
+            };
+            if (defaults['kiu.controlPreset'] === 'Modern') {
+              defaults['kiu.pad'] = JSON.stringify(modernPad);
+            }
+
+            const html = `<!doctype html><meta charset="utf-8"><script>
+              const defs = ${JSON.stringify(defaults)};
+              const wrote = [];
+              for (const [k, v] of Object.entries(defs)) {
+                if (localStorage.getItem(k) === null) {
+                  localStorage.setItem(k, String(v));
+                  wrote.push(k);
+                }
+              }
+              fetch('/__dg_seeded?count=' + wrote.length).catch(() => {});
+            <\/script>`;
+
+            let child = null, finished = false;
+            const server = http.createServer((req, res) => {
+              if (req.url.startsWith('/__dg_seeded')) {
+                res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok');
+                if (!finished) {
+                  finished = true;
+                  setTimeout(() => {
+                    if (child && !child.killed) child.kill('SIGTERM');
+                  }, 350);
+                }
+                return;
+              }
+              res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
+            });
+
+            const timer = setTimeout(() => {
+              if (child && !child.killed) child.kill('SIGKILL');
+              server.close();
+              process.exit(1);
+            }, 20000);
+
+            server.on('error', err => {
+              if (err.code === 'EADDRINUSE') {
+                console.log('SKIPPED_RUNNING');
+                clearTimeout(timer);
+                process.exit(0);
+              }
+              throw err;
+            });
+
+            server.listen(port, '127.0.0.1', () => {
+              child = cp.spawn(browser, [
+                '--headless',
+                '--disable-gpu',
+                '--no-first-run',
+                '--no-default-browser-check',
+                '--disable-extensions',
+                '--disable-sync',
+                '--disable-background-networking',
+                '--password-store=basic',
+                '--user-data-dir=' + profileDir,
+                `http://127.0.0.1:${port}/__dg_seed`,
+              ], { stdio: 'ignore' });
+
+              child.on('exit', () => {
+                clearTimeout(timer);
+                server.close(() => {
+                  fs.writeFileSync(stampFile, new Date().toISOString() + '\n');
+                  console.log('PROFILE_SEEDED');
+                  process.exit(0);
+                });
+              });
+            });
+          - "{{ dg_ki_ultimate_browser_profile }}"
+          - "{{ dg_ki_ultimate_profile_seeded_stamp }}"
+          - "{{ dg_ki_ultimate_port }}"
+          - >-
+            {{
+              {
+                'kiu.renderScale': dg_ki_ultimate_render_scale,
+                'kiu.filter': dg_ki_ultimate_filter,
+                'kiu.msaa': dg_ki_ultimate_msaa,
+                'kiu.cache.gpu': dg_ki_ultimate_gpu_cache_mb,
+                'kiu.cache.ram': dg_ki_ultimate_ram_cache_mb,
+                'kiu.renderFPS': dg_ki_ultimate_render_fps,
+                'kiu.startFullscreen': dg_ki_ultimate_start_fullscreen,
+                'kiu.widescreen': dg_ki_ultimate_widescreen,
+                'kiu.arcadeFrame': dg_ki_ultimate_arcade_frame,
+                'kiu.videoEffect': dg_ki_ultimate_video_effect,
+                'kiu.contrast': dg_ki_ultimate_contrast,
+                'kiu.brightness': dg_ki_ultimate_brightness,
+                'kiu.menuVfx': dg_ki_ultimate_menu_vfx,
+                'kiu.perfGuard': dg_ki_ultimate_perf_guard,
+                'kiu.controlPreset': dg_ki_ultimate_control_preset,
+                'kiu.buttonStyle': (dg_ki_ultimate_button_style | to_json)
+              } | to_json
+            }}
+      register: _kiu_seed_out
+      changed_when: "'PROFILE_SEEDED' in _kiu_seed_out.stdout"
+
+    - name: Deploy KI Ultimate launcher
+      ansible.builtin.template:
+        src: ki-ultimate.sh.j2
+        dest: "{{ dg_ki_ultimate_launcher }}"
+        mode: "0755"
+
+    - name: Render KI Ultimate desktop entry
+      ansible.builtin.template:
+        src: gaming-ki-ultimate.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-ki-ultimate.desktop"
+        mode: "0644"
+
+    - name: Publish KI Ultimate desktop entry on the host
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _kiu_host_launchers
+      changed_when: >-
+        'installed ' in _kiu_host_launchers.stdout or
+        'removed stale ' in _kiu_host_launchers.stdout
+
+    - name: Find superseded KI Ultimate Linux installers in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_ki_ultimate_asset_staging | dirname }}"
+        patterns:
+          - "KI-Ultimate-v*-Linux-alpha.sh"
+        file_type: file
+        recurse: false
+      register: _kiu_staged_installers
+
+    - name: Prune superseded KI Ultimate Linux installers from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _kiu_staged_installers.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: (item.path | basename) != dg_ki_ultimate_asset_name
+
+    - name: Report KI Ultimate installation
+      ansible.builtin.debug:
+        msg: >-
+          KI Ultimate v{{ dg_ki_ultimate_version }} installed at
+          {{ dg_ki_ultimate_game_dir }} with built arcade assets at
+          {{ dg_ki_ultimate_arcade_dir }} and dedicated 4K Chromium profile at
+          {{ dg_ki_ultimate_browser_profile }}; launcher {{ dg_ki_ultimate_launcher }}.

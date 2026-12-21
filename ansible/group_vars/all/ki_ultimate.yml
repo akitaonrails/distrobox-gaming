@@ -1,0 +1,81 @@
+---
+# KI Ultimate — Killer Instinct & Killer Instinct 2 browser/WebGL2 crossover
+# recompilation & native engine (BranchUnknown/ki-ultimate).
+# Unpacks the upstream Linux alpha self-extracting payload, builds all arcade
+# code/sprites/3D stages/FMVs/DCS audio from owned MAME ROMs + CHDs inside the
+# gaming distrobox (using chdman, Node.js, Python + Pillow/NumPy, and Wine for
+# DCSExplorer.exe), seeds a dedicated 4K Chromium profile, and runs natively on
+# the host via localhost VFS server + fullscreen Chromium app mode.
+# See docs/ki-ultimate.md.
+
+dg_ki_ultimate_repo: "BranchUnknown/ki-ultimate"
+dg_ki_ultimate_version: "1.0.4-beta"
+dg_ki_ultimate_release_tag: "v{{ dg_ki_ultimate_version }}"
+dg_ki_ultimate_upstream_asset_name: "KI-Ultimate-Linux-alpha.sh"
+dg_ki_ultimate_asset_name: "KI-Ultimate-{{ dg_ki_ultimate_release_tag }}-Linux-alpha.sh"
+dg_ki_ultimate_asset_url: "https://github.com/{{ dg_ki_ultimate_repo }}/releases/download/{{ dg_ki_ultimate_release_tag }}/{{ dg_ki_ultimate_upstream_asset_name }}"
+dg_ki_ultimate_asset_sha256: "06d651123c63378612a76c22d18248a5c7219c23a6e703da40712b62ace4f2bd"
+dg_ki_ultimate_asset_staging: "{{ dg_roms_final_root }}/PC/releases/{{ dg_ki_ultimate_asset_name }}"
+
+# Owned MAME ROM sets (Killer Instinct v1.5d & Killer Instinct 2 v1.4) and CHD
+# hard-disk images. Override in host_vars/localhost.yml if stored elsewhere.
+# Legacy MAME kinst.zip sets naming the v1.5d boot ROM `u98-l15d` instead of
+# `ki-l15d.u98` (identical 524,288-byte chip, SHA1 607394d4ba1713f38c2cb5159303cace9cde991e)
+# are normalized automatically into ki-arcade/roms/kinst/ki-l15d.u98.
+dg_ki_ultimate_kinst_zip: "{{ dg_roms_final_root }}/arcade/mame/kinst.zip"
+dg_ki_ultimate_kinst2_zip: "{{ dg_roms_final_root }}/arcade/mame/kinst2.zip"
+dg_ki_ultimate_kinst_chd: "{{ dg_roms_final_root }}/mame-2003-plus-reference-set/roms/kinst/kinst.chd"
+dg_ki_ultimate_kinst2_chd: "{{ dg_roms_final_root }}/mame-2003-plus-reference-set/roms/kinst2/kinst2.chd"
+
+dg_ki_ultimate_kinst_u98_sha1: "607394d4ba1713f38c2cb5159303cace9cde991e"
+dg_ki_ultimate_kinst_raw_bytes: 131076608
+dg_ki_ultimate_kinst2_raw_bytes: 457673216
+
+# Packages inside the gaming distrobox required by `tools/release/build-data.js`
+# (Wine is already in the box for DCSExplorer.exe arcade audio track extraction).
+dg_ki_ultimate_box_packages:
+  - mame-tools
+  - nodejs
+  - python
+  - python-numpy
+  - python-pillow
+  - unzip
+
+dg_ki_ultimate_root: "{{ dg_box_home }}/tools/ki-ultimate"
+dg_ki_ultimate_game_dir: "{{ dg_ki_ultimate_root }}/ki-ultimate"
+dg_ki_ultimate_arcade_dir: "{{ dg_ki_ultimate_root }}/ki-arcade"
+dg_ki_ultimate_browser_profile: "{{ dg_ki_ultimate_root }}/browser-profile"
+dg_ki_ultimate_port: 18643
+dg_ki_ultimate_installed_stamp: "{{ dg_ki_ultimate_root }}/.dg-installed-{{ dg_ki_ultimate_version }}"
+dg_ki_ultimate_data_stamp: "{{ dg_ki_ultimate_root }}/.dg-data-built-{{ dg_ki_ultimate_version }}"
+dg_ki_ultimate_profile_seeded_stamp: "{{ dg_ki_ultimate_browser_profile }}/.dg-seeded-v1"
+dg_ki_ultimate_launcher: "{{ dg_box_home }}/bin/ki-ultimate"
+dg_ki_ultimate_host_icon: "{{ ansible_facts.env.HOME }}/.local/share/icons/hicolor/512x512/apps/ki-ultimate.png"
+dg_ki_ultimate_revert: false
+
+# Maxed-out RTX 5090 + 4K 240 Hz + 8BitDo Ultimate 2 baseline seeded once into
+# the dedicated Chromium profile's localStorage (preserves later in-game edits):
+# - renderScale=2 ("2x Capped 4k" -> native 3840x2160 WebGL2 framebuffer)
+# - filter=3 ("Edge Smooth" premultiplied pixel-footprint + bilateral filter)
+# - msaa="on" (WebGL2 multisample edge smoothing)
+# - cache.gpu=1024 (1024 MB GPU texture cache), cache.ram=2048 (2048 MB RAM cache)
+# - renderFPS=0 ("Display rate" redraws at monitor refresh; fight logic stays 60 Hz)
+# - widescreen="1" (16:9 reconstructed camera side views in Ultimate fights; bezel off)
+# - Modern display grading (contrast="normal", brightness="1", videoEffect="off")
+# - Modern 6-button Xbox/8BitDo controller preset + dynamic prompt detection
+dg_ki_ultimate_render_scale: "2"
+dg_ki_ultimate_filter: "3"
+dg_ki_ultimate_msaa: "on"
+dg_ki_ultimate_gpu_cache_mb: "1024"
+dg_ki_ultimate_ram_cache_mb: "2048"
+dg_ki_ultimate_render_fps: "0"
+dg_ki_ultimate_start_fullscreen: "1"
+dg_ki_ultimate_widescreen: "1"
+dg_ki_ultimate_arcade_frame: "0"
+dg_ki_ultimate_video_effect: "off"
+dg_ki_ultimate_contrast: "normal"
+dg_ki_ultimate_brightness: "1"
+dg_ki_ultimate_menu_vfx: "1"
+dg_ki_ultimate_perf_guard: "off"
+dg_ki_ultimate_control_preset: "Modern"
+dg_ki_ultimate_button_style: "detect"

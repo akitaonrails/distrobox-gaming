@@ -1,0 +1,17 @@
+---
+# Install KI Ultimate (BranchUnknown/ki-ultimate) — Killer Instinct & Killer
+# Instinct 2 browser/WebGL2 crossover recompilation & native engine.
+#
+#   cd ansible && ansible-playbook install-ki-ultimate.yml
+#   cd ansible && ansible-playbook install-ki-ultimate.yml -e dg_ki_ultimate_revert=true
+#
+# Requires owned MAME kinst.zip (v1.5d), kinst2.zip (v1.4), kinst.chd, and
+# kinst2.chd; see group_vars/all/ki_ultimate.yml and docs/ki-ultimate.md.
+
+- name: Install KI Ultimate (Killer Instinct & Killer Instinct 2)
+  hosts: localhost
+  connection: local
+  gather_facts: true
+
+  roles:
+    - role: install_ki_ultimate
