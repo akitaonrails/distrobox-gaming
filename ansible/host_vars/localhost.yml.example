@@ -348,3 +348,9 @@
 # dg_ff13_aoo_steam_localconfig: ""  # auto-discovered under dg_ff13_aoo_steam_root/userdata
 # dg_ff13_aoo_nexus_mods_mode: "auto"  # auto | required | off
 # dg_ff13_aoo_nexus_staging_root: "{{ dg_roms_final_root }}/PC/mods/NexusMods/ff13_trilogy"
+#
+# Jet2 — Jet Set Radio Future native source port (opt-in install-jet2.yml / --tags jet2).
+# Point JSRF_DATA at your own extracted JSRF disc data (a folder with default.xbe
+# + Media/). Defaults to the copy already on the NAS; the game reads it in place.
+# dg_jet2_data: "{{ dg_roms_final_root }}/xbox-hdd-ready/Jet Set Radio Future"
+# dg_jet2_version: v0.9.26   # bump + update dg_jet2_asset_sha256 for online vs the latest build

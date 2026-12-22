@@ -1,0 +1,130 @@
+---
+# Jet2 — Jet Set Radio Future native source port (2Jet2Set/Jet2), native Vulkan.
+# See group_vars/all/jet2.yml and docs/jet2.md.
+
+- name: Revert Jet2 when requested
+  when: dg_jet2_revert | bool
+  block:
+    - name: Remove the Jet2 launcher, desktop entry + binary tree (saves/settings kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths:
+          - "{{ dg_jet2_launcher }}"
+          - "{{ dg_jet2_app_dir }}"
+          - "{{ dg_desktop_render_dir }}/gaming-jet2.desktop"
+    - name: Refresh host launchers after removing Jet2
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      changed_when: true
+    - name: Report Jet2 reverted
+      ansible.builtin.debug:
+        msg: "Jet2 removed. Your saves/settings in {{ dg_jet2_state_dir }} and the JSRF data are untouched."
+
+- name: Install Jet2
+  when: not (dg_jet2_revert | bool)
+  block:
+    - name: Verify the owned JSRF disc data is present (default.xbe + Media/)
+      ansible.builtin.shell: |
+        set -eu
+        test -f "{{ dg_jet2_data }}/default.xbe" || { echo "missing default.xbe"; exit 1; }
+        test -d "{{ dg_jet2_data }}/Media" || { echo "missing Media/"; exit 1; }
+        echo jsrf-data-ok
+      register: _jet2_data
+      changed_when: false
+      failed_when: "'jsrf-data-ok' not in _jet2_data.stdout"
+
+    - name: Create Jet2 directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_jet2_archive | dirname }}"
+        - "{{ dg_jet2_root }}"
+        - "{{ dg_jet2_app_dir }}"
+        - "{{ dg_jet2_state_dir }}"
+        - "{{ dg_box_home }}/bin"
+
+    - name: Stage the pinned Jet2 Linux release in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_jet2_asset_url }}"
+        dest: "{{ dg_jet2_archive }}"
+        checksum: "sha256:{{ dg_jet2_asset_sha256 }}"
+        mode: "0644"
+
+    # --strip-components=1 drops the archive's top-level Jet2/ folder so the game,
+    # libs and hd/ land directly in app/. State lives elsewhere (JSRF_SAVE/INI),
+    # so re-extracting the binary tree on a version bump never touches saves.
+    - name: Extract the release into the app dir (version-gated)
+      ansible.builtin.shell: |
+        set -eu
+        if [ -x "{{ dg_jet2_game_bin }}" ] &&
+           grep -qx "{{ dg_jet2_version }}" "{{ dg_jet2_app_dir }}/.dg-installed-ref" 2>/dev/null; then
+          exit 0
+        fi
+        tar -xzf "{{ dg_jet2_archive }}" --strip-components=1 -C "{{ dg_jet2_app_dir }}"
+        chmod 0755 "{{ dg_jet2_game_bin }}" "{{ dg_jet2_app_dir }}/launcher"
+        printf "%s\n" "{{ dg_jet2_version }}" > "{{ dg_jet2_app_dir }}/.dg-installed-ref"
+        echo jet2-extracted
+      register: _jet2_extract
+      changed_when: "'jet2-extracted' in _jet2_extract.stdout"
+
+    - name: Find superseded Jet2 archives in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_jet2_archive | dirname }}"
+        patterns:
+          - "Jet2-*-linux.tar.gz"
+        file_type: file
+        recurse: false
+      register: _jet2_old_archives
+
+    - name: Prune superseded Jet2 archives from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _jet2_old_archives.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_jet2_archive
+
+    - name: Seed jsrf.ini with max-quality settings (only if absent — keeps your tweaks)
+      ansible.builtin.template:
+        src: jsrf.ini.j2
+        dest: "{{ dg_jet2_ini }}"
+        mode: "0644"
+        force: false
+
+    - name: Deploy the Jet2 launcher
+      ansible.builtin.template:
+        src: jet2.sh.j2
+        dest: "{{ dg_jet2_launcher }}"
+        mode: "0755"
+
+    - name: Render the Jet2 desktop entry
+      ansible.builtin.template:
+        src: gaming-jet2.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-jet2.desktop"
+        mode: "0644"
+
+    - name: Install the desktop file into the host applications dir
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _jet2_host_launchers
+      changed_when: >-
+        'installed ' in _jet2_host_launchers.stdout or
+        'removed stale ' in _jet2_host_launchers.stdout
+
+    - name: Report
+      ansible.builtin.debug:
+        msg: >-
+          Jet2 ({{ dg_jet2_version }}) installed. Launch "Jet Set Radio Future · Jet2"
+          or run {{ dg_jet2_launcher }}. Native Vulkan on the RTX, 4K/DP-1.
+          Saves + settings live in {{ dg_jet2_state_dir }}. For custom music/skins
+          or online against the latest build, run {{ dg_jet2_app_dir }}/launcher.

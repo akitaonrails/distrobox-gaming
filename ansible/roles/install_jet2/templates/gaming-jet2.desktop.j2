@@ -1,0 +1,12 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Name=Jet Set Radio Future · Jet2 (on {{ dg_box_name }})
+Exec=/usr/bin/distrobox-enter -n {{ dg_box_name }} -- {{ dg_jet2_launcher }}
+Terminal=false
+Type=Application
+Icon=applications-games
+Comment=Jet Set Radio Future native source port (Jet2) — native Vulkan, 480 Hz, HD assets, on the RTX.
+Categories=Game;
+Keywords=jet;set;radio;future;jsrf;jet2;sega;skating;graffiti;
+StartupWMClass=Jet2;
+{{ ogm_metadata('gaming-jet2') }}

@@ -1,0 +1,49 @@
+#!/usr/bin/env sh
+set -eu
+# Jet2 — Jet Set Radio Future native source port launcher. Runs the game binary
+# directly (bypassing the bundled GUI launcher + its self-updater), native Vulkan
+# on the RTX, opens on DP-1. 8BitDo native via SDL3. Managed by install_jet2.
+#
+# JSRF_DATA  -> the owned disc data (default.xbe + Media/), read-only on the NAS.
+# JSRF_SAVE  -> one writable dir for save/, cache/, graffiti/ and mods/.
+# JSRF_INI   -> the persistent jsrf.ini (seeded with max-quality settings).
+
+GAME="{{ dg_jet2_game_bin }}"
+DATA="{{ dg_jet2_data }}"
+STATE="{{ dg_jet2_state_dir }}"
+
+if [ ! -x "$GAME" ]; then
+  printf '%s\n' "ERROR: Jet2 missing at $GAME. Run: ansible-playbook install-jet2.yml" >&2
+  exit 1
+fi
+if [ ! -f "$DATA/default.xbe" ]; then
+  printf '%s\n' "ERROR: JSRF data missing at $DATA (need default.xbe + Media/ from an owned disc)." >&2
+  exit 1
+fi
+mkdir -p "$STATE"
+
+# Focus the main landscape 4K monitor (Hyprland >= 0.56 Lua IPC form).
+python3 - <<'PY' 2>/dev/null || true
+import socket, os, glob
+sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+xdg = os.environ.get("XDG_RUNTIME_DIR", "/run/user/1026")
+paths = [f"{xdg}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{xdg}/hypr/*/.socket.sock")
+if paths:
+    s = socket.socket(socket.AF_UNIX); s.connect(paths[0])
+    s.sendall(b'eval hl.dispatch(hl.dsp.focus({ monitor = "{{ dg_jet2_main_output }}" }))'); s.recv(256); s.close()
+PY
+
+# Native Vulkan — pin the nvidia ICD (not the AMD iGPU, which gamescope/the box
+# default would grab and black-screen the discrete-GPU surface).
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/nvidia_icd.json}"
+export __NV_PRIME_RENDER_OFFLOAD="${__NV_PRIME_RENDER_OFFLOAD:-1}"
+export __GLX_VENDOR_LIBRARY_NAME="${__GLX_VENDOR_LIBRARY_NAME:-nvidia}"
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
+
+export JSRF_DATA="$DATA"
+export JSRF_SAVE="$STATE"
+export JSRF_INI="{{ dg_jet2_ini }}"
+
+# Run from the app dir so $ORIGIN finds the bundled libSDL3/libdxcompiler and hd/.
+cd "{{ dg_jet2_app_dir }}"
+exec ./Jet2 "$@"

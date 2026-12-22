@@ -1,0 +1,55 @@
+# Jet2 — Jet Set Radio Future native source port (2Jet2Set/Jet2).
+#
+# A native Linux source port built from a 100% byte-matching decompilation of
+# the Xbox game (Ship-of-Harkinian family): native Vulkan, up to 480 Hz game
+# logic, HD assets, custom music/skins/graffiti mods, and online multiplayer.
+# NOT an emulator and NOT Wine — a self-contained ELF with bundled SDL3 +
+# libdxcompiler, RUNPATH $ORIGIN, needing only the system Vulkan loader. It runs
+# beautifully on the RTX via the native NVIDIA XWayland path (confirmed 240 fps
+# at the attract screen). See docs/jet2.md.
+#
+# The user supplies the game data: a folder with default.xbe + Media/ extracted
+# from an owned JSRF disc. We point JSRF_DATA at the pre-extracted copy already
+# on the NAS (xbox-hdd-ready) — no ISO, no unpack step.
+#
+# Upstream ships many builds a day and the bundled GUI launcher self-updates;
+# we instead pin a release by sha256 and launch the game binary directly (fast,
+# reproducible, no updater). Online play against the current server may need the
+# latest build — bump dg_jet2_version (tracked by check-github-game-updates.py)
+# or run the bundled `launcher` once, which also encodes custom music + skins.
+
+dg_jet2_repo: 2Jet2Set/Jet2
+dg_jet2_version: v0.9.26
+dg_jet2_asset_name: "Jet2-{{ dg_jet2_version }}-linux.tar.gz"
+dg_jet2_asset_url: "https://github.com/{{ dg_jet2_repo }}/releases/download/{{ dg_jet2_version }}/{{ dg_jet2_asset_name }}"
+dg_jet2_asset_sha256: "ff2ba711765a4429be458214957aa6192ad1cd6332ec13ba215ad032b57f0e80"
+dg_jet2_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_jet2_asset_name }}"
+
+# The versioned binary tree (re-extracted on a version bump) is kept apart from
+# all mutable state, which JSRF_SAVE/JSRF_INI redirect into dg_jet2_state_dir so
+# saves, graffiti, settings and mods survive updates and get backed up.
+dg_jet2_root: "{{ dg_box_home }}/tools/jet2"
+dg_jet2_app_dir: "{{ dg_jet2_root }}/app"
+dg_jet2_game_bin: "{{ dg_jet2_app_dir }}/Jet2"
+dg_jet2_state_dir: "{{ dg_jet2_root }}/state"
+dg_jet2_ini: "{{ dg_jet2_state_dir }}/jsrf.ini"
+dg_jet2_launcher: "{{ dg_box_home }}/bin/jet2"
+dg_jet2_main_output: "DP-1"
+dg_jet2_revert: false
+
+# The user's own JSRF data: a folder holding default.xbe + Media/, dumped from an
+# owned disc. The NAS already has it extracted under xbox-hdd-ready — JSRF_DATA
+# reads Media/ straight from there (read-only; the game writes nothing to it).
+dg_jet2_data: "{{ dg_roms_final_root }}/xbox-hdd-ready/Jet Set Radio Future"
+
+# Max-quality jsrf.ini overrides (partial — the game fills defaults for the rest):
+# native 4K fullscreen on DP-1, 480 Hz logic, 16x AF, 8x MSAA, 20x object draw
+# distance. renderscale stays 100 (native 4K already meets the quality bar;
+# supersampling to 200/400 is available in the bundled launcher if wanted).
+dg_jet2_width: 3840
+dg_jet2_height: 2160
+dg_jet2_logic: 480
+dg_jet2_anisotropy: 16
+dg_jet2_msaa: 8
+dg_jet2_renderscale: 100
+dg_jet2_objectdistance: 10000
