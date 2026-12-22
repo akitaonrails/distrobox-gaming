@@ -5,10 +5,10 @@
 # Rally 3, SEGA Racing Classic and Daytona play; F355 starts (Chihiro titles
 # run via bundled xbased).
 dg_sega_repo: akitaonrails/rea-teknoparrot-sega-series
-dg_sega_version: 0.10.1
+dg_sega_version: 0.11.0
 dg_sega_asset_name: "SegaRacingLauncher-{{ dg_sega_version }}-linux-x86_64.tar.gz"
 dg_sega_asset_url: "https://github.com/{{ dg_sega_repo }}/releases/download/v{{ dg_sega_version }}/{{ dg_sega_asset_name }}"
-dg_sega_asset_sha256: dc68a97e80b79dbb11c461e9a6746602193362b1313fbc06494a58c4a505524e
+dg_sega_asset_sha256: 92d361884e3f4602ea358d109c53c4ae136a456f6e4ae1c9b7ffcae4bff0389d
 dg_sega_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_sega_asset_name }}"
 
 dg_sega_root: "{{ dg_box_home }}/tools/rea-sega"
@@ -32,3 +32,4 @@ dg_sega_retired_versions:
   - "0.7.7"
   - "0.7.8"
   - "0.9.0"
+  - "0.10.1"
