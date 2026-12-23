@@ -102,6 +102,7 @@ PIN_VARS = {
     "gaming-pilotwings-recomp": ("pilotwings_recomp.yml", "dg_pw64_version"),
     "gaming-roadrash64": ("roadrash64_recomp.yml", "dg_rr64_release_tag"),
     "gaming-jet2": ("jet2.yml", "dg_jet2_version"),
+    "gaming-itc": ("itc_recomp.yml", "dg_itc_version"),
     "gaming-rsc2": ("rsc2.yml", "dg_rsc2_version"),
     "gaming-rygt-gt-sport": ("rygt.yml", "dg_rygt_release_tag"),
     "gaming-code-veronica-recomp": ("code_veronica.yml", "dg_cv_version"),

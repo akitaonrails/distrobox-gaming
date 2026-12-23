@@ -182,6 +182,12 @@ dg_ogm_games:
     category: port
     sgdb_query: "Jet Set Radio Future"
     github: "{{ dg_jet2_repo }}"
+  - desktop_id: gaming-itc
+    id: itc
+    name: "Import Tuner Challenge"
+    category: recomp
+    sgdb_query: "Import Tuner Challenge"
+    github: "{{ dg_itc_repo }}"
   - desktop_id: gaming-dude
     id: dude
     category: port

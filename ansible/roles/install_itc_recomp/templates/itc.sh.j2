@@ -1,0 +1,55 @@
+#!/usr/bin/env sh
+set -eu
+# Import Tuner Challenge PC Port launcher. Runs the native binary directly with
+# our max-quality settings as command-line flags (which win over itc.toml, so
+# they never fight the user's own itcconfig/F1 tweaks), native Vulkan on the
+# RTX, opens on DP-1. 8BitDo works natively via SDL3. Managed by
+# install_itc_recomp.
+#
+# --game_data_root -> the owned disc data (default.xex + DATA/), extracted once.
+# itc.toml, logs/, the Vulkan pipeline cache and saves/ live next to the binary.
+
+GAME="{{ dg_itc_game_dir }}"
+APP="{{ dg_itc_app_dir }}"
+
+if [ ! -x "{{ dg_itc_game_bin }}" ]; then
+  printf '%s\n' "ERROR: itc missing at {{ dg_itc_game_bin }}. Run: ansible-playbook install-itc.yml" >&2
+  exit 1
+fi
+if [ ! -f "$GAME/default.xex" ]; then
+  printf '%s\n' "ERROR: ITC game data missing at $GAME (need default.xex + DATA/ from your owned disc)." >&2
+  exit 1
+fi
+
+# Focus the main landscape 4K monitor (Hyprland >= 0.56 Lua IPC form).
+python3 - <<'PY' 2>/dev/null || true
+import socket, os, glob
+sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+xdg = os.environ.get("XDG_RUNTIME_DIR", "/run/user/1026")
+paths = [f"{xdg}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{xdg}/hypr/*/.socket.sock")
+if paths:
+    s = socket.socket(socket.AF_UNIX); s.connect(paths[0])
+    s.sendall(b'eval hl.dispatch(hl.dsp.focus({ monitor = "{{ dg_itc_main_output }}" }))'); s.recv(256); s.close()
+PY
+
+# Native Vulkan — pin the nvidia ICD (not the AMD iGPU, which the box default
+# or gamescope would grab and black-screen the discrete-GPU surface).
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/nvidia_icd.json}"
+export __NV_PRIME_RENDER_OFFLOAD="${__NV_PRIME_RENDER_OFFLOAD:-1}"
+export __GLX_VENDOR_LIBRARY_NAME="${__GLX_VENDOR_LIBRARY_NAME:-nvidia}"
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
+
+# Run from the app dir so logs/, the pipeline cache and saves/ resolve beside
+# the binary. game_data_root points at the extracted disc tree.
+cd "$APP"
+exec ./itc \
+  --game_data_root="$GAME" \
+  --first_time_launch=false \
+  --width={{ dg_itc_width }} --height={{ dg_itc_height }} --fullscreen=true \
+  --renderer={{ dg_itc_renderer }} \
+  --msaa={{ dg_itc_msaa }} \
+  --texture_filtering={{ dg_itc_texture_filtering }} \
+  --texture_quality={{ dg_itc_texture_quality }} \
+  --delta_time={{ 'true' if dg_itc_delta_time else 'false' }} \
+  --max_fps={{ dg_itc_max_fps }} \
+  "$@"

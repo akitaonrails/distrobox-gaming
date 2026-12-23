@@ -373,6 +373,10 @@ dg_save_sets:
   - { name: jet2,                 src: ["tools/jet2/state/save",
                                         "tools/jet2/state/graffiti",
                                         "file:tools/jet2/state/jsrf.ini"] }
+  # Import Tuner Challenge: the port writes the game-progress save (TXR_DATA_1)
+  # and each saved replay (rep_*, *.title) into saves/ beside the binary. logs/,
+  # cache/ and the stock itc.toml there are not save data.
+  - { name: itc-recomp,           src: "tools/itc/app/saves" }
   # Daytona USA 2 Web: the cabinet NVRAM/EEPROM in the browser profile. The
   # rest of that profile is Chromium's own component cache, not save data.
   - { name: daytona2-web,        src: [".local/share/daytona2-web/profile/Default/IndexedDB",

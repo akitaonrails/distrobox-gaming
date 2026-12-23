@@ -1,0 +1,163 @@
+---
+# Import Tuner Challenge PC Port (Spooky098529/ITC-Recomp), native Vulkan.
+# See group_vars/all/itc_recomp.yml and docs/itc-recomp.md.
+
+- name: Revert Import Tuner Challenge when requested
+  when: dg_itc_revert | bool
+  block:
+    - name: Remove the ITC launcher, desktop entry + binary tree (saves + game data kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths:
+          - "{{ dg_itc_launcher }}"
+          - "{{ dg_itc_app_dir }}"
+          - "{{ dg_desktop_render_dir }}/gaming-itc.desktop"
+    - name: Refresh host launchers after removing ITC
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      changed_when: true
+    - name: Report ITC reverted
+      ansible.builtin.debug:
+        msg: >-
+          Import Tuner Challenge removed. Your saves in {{ dg_itc_save_dir }} and the
+          extracted game data in {{ dg_itc_game_dir }} are untouched.
+
+- name: Install Import Tuner Challenge
+  when: not (dg_itc_revert | bool)
+  block:
+    - name: Verify the owned Import Tuner Challenge disc image is present
+      ansible.builtin.stat:
+        path: "{{ dg_itc_iso }}"
+      register: _itc_iso
+      failed_when: not (_itc_iso.stat.exists | default(false))
+
+    - name: Create ITC directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_itc_archive | dirname }}"
+        - "{{ dg_itc_root }}"
+        - "{{ dg_itc_app_dir }}"
+        - "{{ dg_itc_game_dir }}"
+        - "{{ dg_box_home }}/bin"
+
+    # extract-xiso reads the XGD image and writes default.xex + DATA/ straight
+    # into game/. Idempotent via creates: default.xex is written last, so its
+    # presence means the extraction finished. The box mounts the NAS ISO
+    # read-only, so the extracted copy lands in box home (~3.2 GB).
+    - name: Extract the owned ITC Xbox 360 ISO via the box's extract-xiso
+      ansible.builtin.command:
+        chdir: "{{ dg_box_home }}"
+        argv:
+          - distrobox-enter
+          - -T
+          - -n
+          - "{{ dg_box_name }}"
+          - --
+          - extract-xiso
+          - -d
+          - "{{ dg_itc_game_dir }}"
+          - -x
+          - "{{ dg_itc_iso }}"
+        creates: "{{ dg_itc_game_dir }}/default.xex"
+
+    - name: Stat the extracted default.xex
+      ansible.builtin.stat:
+        path: "{{ dg_itc_game_dir }}/default.xex"
+        checksum_algorithm: sha256
+      register: _itc_xex
+
+    - name: Require the supported retail Import Tuner Challenge (USA) default.xex
+      ansible.builtin.assert:
+        that:
+          - _itc_xex.stat.isreg | default(false)
+          - (_itc_xex.stat.size | default(0)) == dg_itc_xex_size
+          - (_itc_xex.stat.checksum | default('') | lower) == (dg_itc_xex_sha256 | lower)
+        fail_msg: >-
+          Unsupported default.xex at {{ dg_itc_game_dir }}/default.xex
+          (size={{ _itc_xex.stat.size | default('missing') }},
+          sha256={{ _itc_xex.stat.checksum | default('missing') }}).
+          Expected the retail USA dump ({{ dg_itc_xex_size }} bytes,
+          sha256 {{ dg_itc_xex_sha256 }}); see docs/itc-recomp.md.
+        quiet: true
+
+    - name: Stage the pinned ITC Linux release in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_itc_asset_url }}"
+        dest: "{{ dg_itc_archive }}"
+        checksum: "sha256:{{ dg_itc_asset_sha256 }}"
+        mode: "0644"
+
+    # The zip holds only itc, itcconfig, itcprogress.so and the stock itc.toml
+    # (flat, no top folder). unzip -o overwrites just those four; runtime dirs
+    # (logs/, cache/, saves/) alongside are left in place, so a version bump
+    # never touches saves. Version-gated so a re-run doesn't reset itc.toml.
+    - name: Unpack the release into the app dir (version-gated)
+      ansible.builtin.shell: |
+        set -eu
+        if [ -x "{{ dg_itc_game_bin }}" ] &&
+           grep -qx "{{ dg_itc_version }}" "{{ dg_itc_app_dir }}/.dg-installed-ref" 2>/dev/null; then
+          exit 0
+        fi
+        unzip -o "{{ dg_itc_archive }}" -d "{{ dg_itc_app_dir }}"
+        chmod 0755 "{{ dg_itc_game_bin }}" "{{ dg_itc_app_dir }}/itcconfig"
+        printf "%s\n" "{{ dg_itc_version }}" > "{{ dg_itc_app_dir }}/.dg-installed-ref"
+        echo itc-extracted
+      register: _itc_extract
+      changed_when: "'itc-extracted' in _itc_extract.stdout"
+
+    - name: Find superseded ITC archives in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_itc_archive | dirname }}"
+        patterns:
+          - "itc-*-linux-amd64.zip"
+        file_type: file
+        recurse: false
+      register: _itc_old_archives
+
+    - name: Prune superseded ITC archives from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _itc_old_archives.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_itc_archive
+
+    - name: Deploy the ITC launcher
+      ansible.builtin.template:
+        src: itc.sh.j2
+        dest: "{{ dg_itc_launcher }}"
+        mode: "0755"
+
+    - name: Render the ITC desktop entry
+      ansible.builtin.template:
+        src: gaming-itc.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-itc.desktop"
+        mode: "0644"
+
+    - name: Install the desktop file into the host applications dir
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _itc_host_launchers
+      changed_when: >-
+        'installed ' in _itc_host_launchers.stdout or
+        'removed stale ' in _itc_host_launchers.stdout
+
+    - name: Report
+      ansible.builtin.debug:
+        msg: >-
+          Import Tuner Challenge ({{ dg_itc_version }}) installed. Launch
+          "Import Tuner Challenge · ITC" or run {{ dg_itc_launcher }}. Native Vulkan
+          on the RTX, 4K/DP-1, 8x MSAA + 16x AF, unlocked frame rate. Saves live in
+          {{ dg_itc_save_dir }}. Run {{ dg_itc_app_dir }}/itcconfig for the settings
+          window, or press F1 in game for the Vulkan-Enhanced / Vulkan-RT panel.

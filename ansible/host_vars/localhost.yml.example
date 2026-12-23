@@ -354,3 +354,12 @@
 # + Media/). Defaults to the copy already on the NAS; the game reads it in place.
 # dg_jet2_data: "{{ dg_roms_final_root }}/xbox-hdd-ready/Jet Set Radio Future"
 # dg_jet2_version: v0.9.26   # bump + update dg_jet2_asset_sha256 for online vs the latest build
+#
+# Import Tuner Challenge — native PC port (opt-in install-itc.yml / --tags itc).
+# Point dg_itc_iso at your own Import Tuner Challenge (USA) Xbox 360 disc image;
+# extract-xiso unpacks it once into tools/itc/game/ and the retail USA default.xex
+# is verified by size + sha256. renderer defaults to the game's own Vulkan; set
+# vulkan-enhanced (AO/lighting/FSR) or vulkan-rt (experimental) for more.
+# dg_itc_iso: "{{ dg_rom_heavy_root }}/xbox360/Import Tuner Challenge (USA).iso"
+# dg_itc_version: v0.9.21    # bump + update dg_itc_asset_sha256 to update the port
+# dg_itc_renderer: vulkan-enhanced

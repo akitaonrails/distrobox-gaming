@@ -1,0 +1,67 @@
+# Import Tuner Challenge PC Port (Spooky098529/ITC-Recomp).
+#
+# A native Linux (and Windows) port of the Xbox 360 game Import Tuner Challenge
+# (Genki / Ubisoft, 2006). It began as a ReXGlue static recompilation but ships
+# as hand-written C++ with its own renderers — native Vulkan 1.3, NOT an
+# emulator and NOT Wine. Runs beautifully on the RTX via the native NVIDIA
+# Vulkan path (confirmed: "native renderer: using NVIDIA GeForce RTX 5090",
+# 16x anisotropy, pipewire audio). See docs/itc-recomp.md.
+#
+# The user supplies the game: the port reads the disc's DATA/ tree and
+# default.xex, pointed at by --game_data_root. We extract the owned USA disc
+# once with the box's extract-xiso into dg_itc_game_dir (the ISO stays on the
+# NAS, read-only in the box, so the extracted copy lives in box home) and pin
+# default.xex by size + sha256 so only the supported retail dump installs.
+#
+# Upstream ships many releases; we pin one by sha256 and launch the binary
+# directly with our settings as command-line flags (which win over itc.toml),
+# so a version bump never loses the user's own tweaks or saves. Bump
+# dg_itc_version + dg_itc_asset_sha256 to update (tracked by
+# check-github-game-updates.py).
+
+dg_itc_repo: Spooky098529/ITC-Recomp
+dg_itc_version: v0.9.21
+dg_itc_asset_name: "itc-{{ dg_itc_version }}-linux-amd64.zip"
+dg_itc_asset_url: "https://github.com/{{ dg_itc_repo }}/releases/download/{{ dg_itc_version }}/{{ dg_itc_asset_name }}"
+dg_itc_asset_sha256: "d579322dfee1b0c52bb9961102ec2b1b5a6b988636347d90897b9a0cc3cd42bd"
+dg_itc_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_itc_asset_name }}"
+
+# The binary tree (re-extracted on a version bump) holds itc, itcconfig,
+# itcprogress.so and the stock itc.toml. The game writes logs/, the Vulkan
+# pipeline cache/ and saves/ alongside the executable (the port resolves every
+# path from the executable's folder; the removed user_data_root/cache_root
+# flags are gone). A version bump only overwrites the four shipped files, so
+# saves/ and the caches survive. saves/ is backed up (see backups.yml).
+dg_itc_root: "{{ dg_box_home }}/tools/itc"
+dg_itc_app_dir: "{{ dg_itc_root }}/app"
+dg_itc_game_bin: "{{ dg_itc_app_dir }}/itc"
+dg_itc_save_dir: "{{ dg_itc_app_dir }}/saves"
+dg_itc_launcher: "{{ dg_box_home }}/bin/itc"
+dg_itc_main_output: "DP-1"
+dg_itc_revert: false
+
+# The user's owned Import Tuner Challenge disc, extracted once into game/.
+# dg_itc_iso is the source XGD image (USA); extract-xiso writes default.xex +
+# DATA/ into dg_itc_game_dir, which --game_data_root then points at.
+dg_itc_iso: "{{ dg_rom_heavy_root }}/xbox360/Import Tuner Challenge (USA).iso"
+dg_itc_game_dir: "{{ dg_itc_root }}/game"
+
+# Region/revision lock: the supported retail USA default.xex. A disc that does
+# not match this is rejected with a clear message (see docs/itc-recomp.md).
+dg_itc_xex_size: 6959104
+dg_itc_xex_sha256: "411e7314f129eea930c73d89769640187413c1b1972b64c96ac8f81583fcfaba"
+
+# Max-quality launch settings, passed as command-line flags (they win over
+# itc.toml): native 4K fullscreen on DP-1, the game's own Vulkan renderer at
+# 8x MSAA, 16x anisotropic filtering, high-detail textures, and the unlocked
+# frame rate (delta_time) capped at the DP-1 panel's 240 Hz. The optional
+# Vulkan-Enhanced (AO/lighting/FSR) and experimental Vulkan-RT renderers are
+# opt-in — set dg_itc_renderer or press F1 in game (see docs/itc-recomp.md).
+dg_itc_width: 3840
+dg_itc_height: 2160
+dg_itc_renderer: vulkan
+dg_itc_msaa: "8x"
+dg_itc_texture_filtering: "16x"
+dg_itc_texture_quality: high
+dg_itc_delta_time: true
+dg_itc_max_fps: 240

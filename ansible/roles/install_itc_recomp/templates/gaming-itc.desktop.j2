@@ -1,0 +1,12 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Name=Import Tuner Challenge · ITC (on {{ dg_box_name }})
+Exec=/usr/bin/distrobox-enter -n {{ dg_box_name }} -- {{ dg_itc_launcher }}
+Terminal=false
+Type=Application
+Icon=applications-games
+Comment=Import Tuner Challenge native PC port (ReXGlue) — native Vulkan, 4K, unlocked FPS, on the RTX.
+Categories=Game;
+Keywords=import;tuner;challenge;itc;shutokou;battle;genki;racing;jdm;
+StartupWMClass=itc;
+{{ ogm_metadata('gaming-itc') }}
