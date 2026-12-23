@@ -1,0 +1,229 @@
+---
+# Zebes — Metroid Prime Trilogy native recompilation (Azrapha3l/zebes), built
+# from source on the box and recompiled from the user's disc. Native Vulkan.
+# See group_vars/all/zebes.yml and docs/zebes.md.
+
+- name: Revert Zebes when requested
+  when: dg_zebes_revert | bool
+  block:
+    - name: Remove the Zebes launcher, desktop entry + source/build tree (saves + data kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths:
+          - "{{ dg_zebes_launcher }}"
+          - "{{ dg_zebes_src_dir }}"
+          - "{{ dg_desktop_render_dir }}/gaming-zebes.desktop"
+    - name: Refresh host launchers after removing Zebes
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      changed_when: true
+    - name: Report Zebes reverted
+      ansible.builtin.debug:
+        msg: >-
+          Zebes removed. The recompiled game, your saves in {{ dg_zebes_save_dir }}
+          and the converted disc image in {{ dg_zebes_rom_dir }} are untouched.
+
+- name: Install Zebes
+  when: not (dg_zebes_revert | bool)
+  environment:
+    DBX_CONTAINER_MANAGER: docker
+  block:
+    - name: Verify the owned Metroid Prime Trilogy disc image is present
+      ansible.builtin.stat:
+        path: "{{ dg_zebes_iso }}"
+      register: _zebes_iso
+      failed_when: not (_zebes_iso.stat.exists | default(false))
+
+    - name: Check whether this Zebes version is already built
+      ansible.builtin.stat:
+        path: "{{ dg_zebes_build_ref }}"
+      register: _zebes_ref
+
+    - name: Build and recompile Zebes (once per version)
+      when: not (_zebes_ref.stat.exists | default(false))
+      block:
+        - name: Require the build toolchain inside the box
+          ansible.builtin.command:
+            cmd: >-
+              {{ dg_in_box }} sh -lc
+              'test -f /usr/include/vk_mem_alloc.h && command -v wit clang++ cmake ninja git'
+          register: _zebes_tools
+          changed_when: false
+          failed_when: _zebes_tools.rc != 0
+
+        - name: Create Zebes directories
+          ansible.builtin.file:
+            path: "{{ item }}"
+            state: directory
+            mode: "0755"
+          loop:
+            - "{{ dg_zebes_root }}"
+            - "{{ dg_zebes_rom_dir }}"
+            - "{{ dg_zebes_vma_shim }}/vma"
+            - "{{ dg_zebes_data_dir }}"
+            - "{{ dg_box_home }}/bin"
+
+        # Arch installs vk_mem_alloc.h flat at /usr/include; the source includes
+        # <vma/vk_mem_alloc.h>. Shim a vma/ dir pointed at by MPT_VMA_HEADER_DIR.
+        - name: Shim the vma/ include dir (Arch ships the header flat)
+          ansible.builtin.file:
+            src: /usr/include/vk_mem_alloc.h
+            dest: "{{ dg_zebes_vma_shim }}/vma/vk_mem_alloc.h"
+            state: link
+            force: true
+            follow: false
+
+        - name: Clone the pinned Zebes source
+          ansible.builtin.git:
+            repo: "https://github.com/{{ dg_zebes_repo }}.git"
+            dest: "{{ dg_zebes_src_dir }}"
+            version: "{{ dg_zebes_version }}"
+            depth: 1
+            single_branch: true
+
+        # Linux build-portability fixes (see docs/zebes.md): link-kit staging
+        # ';'-list escaping and FOLLOW_SYMLINK_CHAIN for the external libs.
+        - name: Apply the Linux build-portability patch
+          ansible.posix.patch:
+            src: zebes-linux-build.patch
+            basedir: "{{ dg_zebes_src_dir }}"
+            strip: 1
+
+        - name: Configure the Linux release build
+          ansible.builtin.command:
+            argv:
+              - distrobox-enter
+              - -T
+              - -n
+              - "{{ dg_box_name }}"
+              - --
+              - sh
+              - -lc
+              - >-
+                cd {{ dg_zebes_src_dir | quote }} &&
+                cmake --preset linux-clang-release
+                -DMPT_VMA_HEADER_DIR={{ dg_zebes_vma_shim | quote }}
+          changed_when: true
+
+        - name: Build the Zebes tools, runtime and link-kit (Clang/Ninja)
+          ansible.builtin.command:
+            argv:
+              - distrobox-enter
+              - -T
+              - -n
+              - "{{ dg_box_name }}"
+              - --
+              - sh
+              - -lc
+              - >-
+                cd {{ dg_zebes_src_dir | quote }} &&
+                cmake --build --preset linux-clang-release
+          changed_when: true
+
+        - name: Convert the owned disc to a keyless WIA (once)
+          ansible.builtin.command:
+            argv:
+              - distrobox-enter
+              - -T
+              - -n
+              - "{{ dg_box_name }}"
+              - --
+              - wit
+              - COPY
+              - "{{ dg_zebes_iso }}"
+              - -o
+              - "{{ dg_zebes_wia }}"
+              - --wia
+              - --compression
+              - NONE
+            creates: "{{ dg_zebes_wia }}"
+
+        # Headless prepare: extract the disc, recompile every module's PowerPC
+        # to C++ with Clang, link the native Zebes ELF + libmpt_<mod>.so, and
+        # build the Vulkan pipeline cache. The long step (minutes).
+        - name: Recompile and link the native game (zebes --prepare)
+          ansible.builtin.command:
+            argv:
+              - distrobox-enter
+              - -T
+              - -n
+              - "{{ dg_box_name }}"
+              - --
+              - sh
+              - -lc
+              - >-
+                cd {{ dg_zebes_build_dir | quote }}/tools/mpt_launcher &&
+                ./Zebes-Launcher --prepare
+                --data {{ dg_zebes_data_dir | quote }}
+                --game={{ dg_zebes_wia | quote }}
+                --target {{ dg_zebes_target | quote }}
+          changed_when: true
+
+        - name: Require the recompiled native game binary
+          ansible.builtin.stat:
+            path: "{{ dg_zebes_game_bin }}"
+          register: _zebes_bin
+          failed_when: not (_zebes_bin.stat.exists | default(false))
+
+        - name: Mark this Zebes version built
+          ansible.builtin.copy:
+            dest: "{{ dg_zebes_build_ref }}"
+            content: "{{ dg_zebes_version }}\n"
+            mode: "0644"
+
+    # The runtime writes a default zebes.ini (720p windowed, 2x EFB) on its
+    # first --prepare, so a whole-file template with force:false would never
+    # take. Assert the role-owned max-quality graphics + aim keys instead; the
+    # game loads these at startup and keeps them through its own rewrites, and
+    # your other keys (deadzones, sensitivity, overlays) are preserved.
+    - name: Assert max-quality video + control settings in zebes.ini
+      community.general.ini_file:
+        path: "{{ dg_zebes_ini }}"
+        section: "{{ item.section }}"
+        option: "{{ item.option }}"
+        value: "{{ item.value }}"
+        mode: "0644"
+        backup: true
+      loop:
+        - { section: Video, option: display_mode, value: "{{ dg_zebes_display_mode }}" }
+        - { section: Video, option: window_width, value: "{{ dg_zebes_window_width }}" }
+        - { section: Video, option: window_height, value: "{{ dg_zebes_window_height }}" }
+        - { section: Video, option: internal_resolution, value: "{{ dg_zebes_internal_resolution }}" }
+        - { section: Video, option: vsync, value: "{{ dg_zebes_vsync }}" }
+        - { section: Video, option: texture_packs, value: "{{ dg_zebes_texture_packs }}" }
+        - { section: Controls, option: dual_stick_controls, value: "{{ dg_zebes_dual_stick }}" }
+
+    - name: Deploy the Zebes launcher
+      ansible.builtin.template:
+        src: zebes.sh.j2
+        dest: "{{ dg_zebes_launcher }}"
+        mode: "0755"
+
+    - name: Render the Zebes desktop entry
+      ansible.builtin.template:
+        src: gaming-zebes.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-zebes.desktop"
+        mode: "0644"
+
+    - name: Install the desktop file into the host applications dir
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _zebes_host_launchers
+      changed_when: >-
+        'installed ' in _zebes_host_launchers.stdout or
+        'removed stale ' in _zebes_host_launchers.stdout
+
+    - name: Report
+      ansible.builtin.debug:
+        msg: >-
+          Zebes ({{ dg_zebes_version }}, Metroid Prime Trilogy) installed. Launch
+          "Metroid Prime Trilogy · Zebes" or run {{ dg_zebes_launcher }}. Native
+          Vulkan on the RTX, 4K/DP-1, 8x internal resolution. The Trilogy menu
+          picks MP1/MP2/MP3. Saves live in {{ dg_zebes_save_dir }}.

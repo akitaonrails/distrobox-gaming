@@ -46,6 +46,17 @@ dg_pacman_packages:
   - retroarch
   - python-cryptography
   - steam
+  # Source-build toolchain for native recompilations built on the box
+  # (install_zebes — Metroid Prime Trilogy). clang/cmake/ninja + the Vulkan
+  # headers, shaderc and zstd it links against; wit (Wiimms ISO Tools) converts
+  # the owned Wii disc to a keyless WIA. See docs/zebes.md.
+  - clang
+  - cmake
+  - ninja
+  - vulkan-headers
+  - shaderc
+  - zstd
+  - wit
 
 dg_aur_packages:
   - duckstation-qt-bin
@@ -82,6 +93,9 @@ dg_aur_packages:
   - 3dsconv
   - extract-xiso-bin   # source -bin: the vanilla -source pkg fails to compile on modern gcc
   - flips
+  # VMA (Vulkan Memory Allocator) header for install_zebes' source build. Arch
+  # ships it flat at /usr/include/vk_mem_alloc.h; the role shims a vma/ dir.
+  - vulkan-memory-allocator
 
 dg_xenia_pacman_packages:
   - wine

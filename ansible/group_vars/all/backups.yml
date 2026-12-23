@@ -377,6 +377,9 @@ dg_save_sets:
   # and each saved replay (rep_*, *.title) into saves/ beside the binary. logs/,
   # cache/ and the stock itc.toml there are not save data.
   - { name: itc-recomp,           src: "tools/itc/app/saves" }
+  # Zebes (Metroid Prime Trilogy recomp): the game writes its save to an
+  # in-memory NAND flushed to disk under data/nand (title 00010000/52334d45).
+  - { name: zebes,                src: "tools/zebes/data/nand" }
   # Daytona USA 2 Web: the cabinet NVRAM/EEPROM in the browser profile. The
   # rest of that profile is Chromium's own component cache, not save data.
   - { name: daytona2-web,        src: [".local/share/daytona2-web/profile/Default/IndexedDB",

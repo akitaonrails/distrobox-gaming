@@ -1,0 +1,55 @@
+diff --git a/cmake/StageLinkKit.cmake b/cmake/StageLinkKit.cmake
+index 93440bc..7b4d9e5 100644
+--- a/cmake/StageLinkKit.cmake
++++ b/cmake/StageLinkKit.cmake
+@@ -12,7 +12,11 @@ endforeach()
+ 
+ foreach(ext_lib IN LISTS EXTERNAL_LINKER_LIBS)
+   if(EXISTS "${ext_lib}")
+-    file(COPY "${ext_lib}" DESTINATION "${LINK_KIT_DIR}/lib")
++    # FOLLOW_SYMLINK_CHAIN: external libs resolved to bare .so dev symlinks
++    # (libvulkan.so -> libvulkan.so.1, libpng16.so, libz.so). Without this the
++    # symlink is copied but its target is not, leaving a dangling link the host
++    # link step cannot open.
++    file(COPY "${ext_lib}" DESTINATION "${LINK_KIT_DIR}/lib" FOLLOW_SYMLINK_CHAIN)
+   endif()
+ endforeach()
+ 
+diff --git a/src/app/CMakeLists.txt b/src/app/CMakeLists.txt
+index a8b4a65..96e194a 100644
+--- a/src/app/CMakeLists.txt
++++ b/src/app/CMakeLists.txt
+@@ -66,16 +66,27 @@ else()
+   set(_sys_flags "-lpthread;-ldl;-lm;-Wl,--export-dynamic")
+ endif()
+ 
++# POSIX fix: escape the ';' list separators so each -D value reaches `cmake -P`
++# as ONE argument holding a CMake list. An unescaped ';' is both split by CMake
++# into extra arguments and treated as a command separator by /bin/sh (which ran
++# the .a paths as commands). StageLinkKit.cmake reads these with foreach(IN LISTS).
++string(REPLACE ";" "\\;" _runtime_archives_esc "${_whole_archives};${_normal_archives}")
++string(REPLACE ";" "\\;" _whole_archives_esc   "${_whole_archives}")
++string(REPLACE ";" "\\;" _normal_archives_esc  "${_normal_archives}")
++string(REPLACE ";" "\\;" _external_libs_esc    "${_external_libs}")
++string(REPLACE ";" "\\;" _sys_flags_esc        "${_sys_flags}")
++string(REPLACE ";" "\\;" _extra_objects_esc    "${_extra_objects}")
++
+ add_custom_target(mpt_link_kit ALL
+   COMMAND "${CMAKE_COMMAND}"
+     "-DLINK_KIT_DIR=${_link_kit_dir}"
+     "-DSOURCE_DIR=${CMAKE_SOURCE_DIR}"
+-    "-DRUNTIME_ARCHIVES=${_whole_archives};${_normal_archives}"
+-    "-DWHOLE_ARCHIVE_LIBS=${_whole_archives}"
+-    "-DNORMAL_ARCHIVE_LIBS=${_normal_archives}"
+-    "-DEXTERNAL_LINKER_LIBS=${_external_libs}"
+-    "-DSYSTEM_LINK_FLAGS=${_sys_flags}"
+-    "-DEXTRA_OBJECTS=${_extra_objects}"
++    "-DRUNTIME_ARCHIVES=${_runtime_archives_esc}"
++    "-DWHOLE_ARCHIVE_LIBS=${_whole_archives_esc}"
++    "-DNORMAL_ARCHIVE_LIBS=${_normal_archives_esc}"
++    "-DEXTERNAL_LINKER_LIBS=${_external_libs_esc}"
++    "-DSYSTEM_LINK_FLAGS=${_sys_flags_esc}"
++    "-DEXTRA_OBJECTS=${_extra_objects_esc}"
+     -P "${CMAKE_SOURCE_DIR}/cmake/StageLinkKit.cmake"
+   DEPENDS
+     ${_extra_deps}

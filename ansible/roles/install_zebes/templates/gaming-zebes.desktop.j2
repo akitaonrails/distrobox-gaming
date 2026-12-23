@@ -1,0 +1,12 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Name=Metroid Prime Trilogy · Zebes (on {{ dg_box_name }})
+Exec=/usr/bin/distrobox-enter -n {{ dg_box_name }} -- {{ dg_zebes_launcher }}
+Terminal=false
+Type=Application
+Icon=applications-games
+Comment=Metroid Prime Trilogy native recompilation (Zebes) — native Vulkan, 4K, on the RTX.
+Categories=Game;
+Keywords=metroid;prime;trilogy;zebes;samus;recomp;wii;
+StartupWMClass=Zebes;
+{{ ogm_metadata('gaming-zebes') }}

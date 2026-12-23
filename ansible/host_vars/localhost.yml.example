@@ -363,3 +363,14 @@
 # dg_itc_iso: "{{ dg_rom_heavy_root }}/xbox360/Import Tuner Challenge (USA).iso"
 # dg_itc_version: v0.9.21    # bump + update dg_itc_asset_sha256 to update the port
 # dg_itc_renderer: vulkan-enhanced
+
+# Zebes — Metroid Prime Trilogy native recompilation, source-built on the box
+# (opt-in install-zebes.yml / --tags zebes). Upstream ships Windows only; this
+# role clones the pinned tag, applies the Linux build patch, builds with the
+# box's Clang + Vulkan/SDL3, and recompiles the game from your owned disc. Point
+# dg_zebes_iso at your Metroid Prime Trilogy (USA, R3ME01) dump; wit converts it
+# to a keyless WIA once. Needs ~17 GB free under dg_box_home during the build.
+# dg_zebes_iso: "{{ dg_roms_final_root }}/wii/Metroid Prime Trilogy USA.iso"
+# dg_zebes_version: v0.2.3         # bump to rebuild at a newer upstream tag
+# dg_zebes_internal_resolution: 8  # EFB supersampling 1-8 (lower if not on a big GPU)
+# dg_zebes_display_mode: 1         # 0 windowed, 1 borderless fullscreen, 2 exclusive

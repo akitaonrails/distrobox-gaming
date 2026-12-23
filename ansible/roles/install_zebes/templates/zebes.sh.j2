@@ -1,0 +1,38 @@
+#!/usr/bin/env sh
+set -eu
+# Zebes — Metroid Prime Trilogy native recompilation launcher. Runs the
+# recompiled native binary directly, native Vulkan on the RTX, opens on DP-1.
+# 8BitDo works natively via SDL3. Boots the Trilogy front end (fe); pick MP1 /
+# MP2 / MP3 from its menu (the game re-execs the chosen module in place).
+# Managed by install_zebes. Settings live in zebes.ini beside the binary.
+
+GAME="{{ dg_zebes_game_bin }}"
+DATA="{{ dg_zebes_data_dir }}"
+
+if [ ! -x "$GAME" ]; then
+  printf '%s\n' "ERROR: Zebes not built at $GAME. Run: ansible-playbook install-zebes.yml" >&2
+  exit 1
+fi
+
+# Focus the main landscape 4K monitor (Hyprland >= 0.56 Lua IPC form).
+python3 - <<'PY' 2>/dev/null || true
+import socket, os, glob
+sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+xdg = os.environ.get("XDG_RUNTIME_DIR", "/run/user/1026")
+paths = [f"{xdg}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{xdg}/hypr/*/.socket.sock")
+if paths:
+    s = socket.socket(socket.AF_UNIX); s.connect(paths[0])
+    s.sendall(b'eval hl.dispatch(hl.dsp.focus({ monitor = "{{ dg_zebes_main_output }}" }))'); s.recv(256); s.close()
+PY
+
+# Native Vulkan — pin the nvidia ICD (not the AMD iGPU, which the box default
+# or gamescope would grab and black-screen the discrete-GPU surface).
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/nvidia_icd.json}"
+export __NV_PRIME_RENDER_OFFLOAD="${__NV_PRIME_RENDER_OFFLOAD:-1}"
+export __GLX_VENDOR_LIBRARY_NAME="${__GLX_VENDOR_LIBRARY_NAME:-nvidia}"
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
+
+# Run from the data dir so the game modules (libmpt_<mod>.so), zebes.ini, logs/
+# and nand/ saves resolve beside the binary.
+cd "$DATA"
+exec ./Zebes --data "$DATA" --game fe "$@"

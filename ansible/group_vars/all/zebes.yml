@@ -1,0 +1,67 @@
+# Zebes — Metroid Prime Trilogy native PC recompilation (Azrapha3l/zebes).
+#
+# A from-source static recompilation of the Wii Metroid Prime Trilogy (R3ME01):
+# the game's PowerPC code is recompiled to C++ and linked into native Linux
+# binaries with the project's own renderers — native Vulkan 1.3, NOT an
+# emulator, NOT Wine. Upstream ships Windows only and lists Linux as "future
+# M7" (unverified); this role builds it natively on the box's Clang + the
+# system Vulkan/SDL3 and runs it on the RTX. See docs/zebes.md.
+#
+# Because upstream never builds the game executable (it is recompiled on the
+# user's machine from the user's disc), there is no prebuilt release to pin.
+# The role clones a pinned tag, applies our small Linux build-portability
+# patches (files/zebes-linux-build.patch — see docs), builds the tools, then
+# runs the launcher's headless --prepare to recompile + link the native game.
+#
+# THREE Linux fixes carried as the patch / build inputs:
+#   1. src/app/CMakeLists.txt  — escape ';' in the link-kit staging command so
+#      each -D list reaches `cmake -P` as one argument (unescaped ';' is split
+#      by CMake and treated as a command separator by /bin/sh).
+#   2. cmake/StageLinkKit.cmake — FOLLOW_SYMLINK_CHAIN when copying the external
+#      libs, so the bare .so dev symlinks (vulkan/png/z) bring their targets.
+#   3. VMA include shim: Arch installs vk_mem_alloc.h flat, the source includes
+#      <vma/vk_mem_alloc.h>; we stage a vma/ dir and pass MPT_VMA_HEADER_DIR.
+
+dg_zebes_repo: Azrapha3l/zebes
+dg_zebes_version: v0.2.3
+
+dg_zebes_root: "{{ dg_box_home }}/tools/zebes"
+dg_zebes_src_dir: "{{ dg_zebes_root }}/src"
+dg_zebes_build_dir: "{{ dg_zebes_src_dir }}/build/linux-clang-release"
+dg_zebes_vma_shim: "{{ dg_zebes_root }}/vma-include"
+dg_zebes_rom_dir: "{{ dg_zebes_root }}/rom"
+dg_zebes_wia: "{{ dg_zebes_rom_dir }}/MetroidPrimeTrilogy.wia"
+
+# The install (data) dir the recompiled game lives in: the native Zebes ELF,
+# the four libmpt_<mod>.so game modules, extracted/ (disc files + translated
+# C++), cache/, logs/, zebes.ini and nand/ (saves). nand/ is backed up.
+dg_zebes_data_dir: "{{ dg_zebes_root }}/data"
+dg_zebes_game_bin: "{{ dg_zebes_data_dir }}/Zebes"
+dg_zebes_save_dir: "{{ dg_zebes_data_dir }}/nand"
+dg_zebes_ini: "{{ dg_zebes_data_dir }}/zebes.ini"
+dg_zebes_build_ref: "{{ dg_zebes_data_dir }}/.dg-zebes-ref-{{ dg_zebes_version }}"
+
+dg_zebes_launcher: "{{ dg_box_home }}/bin/zebes"
+dg_zebes_main_output: "DP-1"
+dg_zebes_revert: false
+
+# The user's owned Metroid Prime Trilogy (USA, R3ME01) disc image. wit converts
+# it once to a keyless uncompressed WIA (the launcher reads .rvz/.wia with no
+# Wii key; a raw .iso would need the common key). Override dg_zebes_iso to point
+# at your dump.
+dg_zebes_iso: "{{ dg_roms_final_root }}/wii/Metroid Prime Trilogy USA.iso"
+dg_zebes_game_id: R3ME01
+dg_zebes_target: all      # fe + mp1 + mp2 + mp3 (the full playable Trilogy)
+
+# Max-quality zebes.ini keys the role asserts each run (merged into the ini the
+# runtime writes on first --prepare; your other keys are kept): borderless
+# fullscreen at 4K on DP-1, 8x EFB internal resolution (supersampling — trivial
+# for the RTX on a Wii-era game), vsync on, HD texture packs enabled. The
+# Hyprland rule pins the "Zebes" window fullscreen on DP-1.
+dg_zebes_display_mode: 1          # 0 windowed, 1 borderless fullscreen, 2 exclusive
+dg_zebes_window_width: 3840
+dg_zebes_window_height: 2160
+dg_zebes_internal_resolution: 8   # EFB scale 1-8 (1 = native 640x528)
+dg_zebes_vsync: 1
+dg_zebes_texture_packs: 1
+dg_zebes_dual_stick: 1            # modern dual-stick aiming (vs Wii-pointer scheme)

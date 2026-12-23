@@ -188,6 +188,12 @@ dg_ogm_games:
     category: recomp
     sgdb_query: "Import Tuner Challenge"
     github: "{{ dg_itc_repo }}"
+  - desktop_id: gaming-zebes
+    id: zebes
+    name: "Metroid Prime Trilogy"
+    category: recomp
+    sgdb_query: "Metroid Prime Trilogy"
+    github: "{{ dg_zebes_repo }}"
   - desktop_id: gaming-dude
     id: dude
     category: port
