@@ -50,10 +50,11 @@ not supported by this port.
 
 ## PCSX2 texture packs — GT4 & friends
 
-The optional [GT4 static recompilation](gt4-recomp.md) uses the unpatched USA
-retail SCUS-97328 ISO at `dg_gt4r_iso` under `dg_roms_final_root`. Its pinned
-game code is reconstructed into an executable without copying the 5 GB ISO.
-The Spec II SCUS-97436 image in `dg_rom_heavy_root` remains a PCSX2 asset.
+The optional [GT4 SpecII Revisited](gt4-specii-revisited.md) native Linux
+Vulkan engine reads the patched Gran Turismo 4 Spec II (`SCUS-97436`) ISO at
+`dg_gt4_specii_iso` under `dg_rom_heavy_root` directly in place (replacing the
+retired Wine-based `moesuito/gt4-staticrecomp` setup) and symlinks the same
+PCSX2 HD HUD & UI texture packs below into its `mods/` folder.
 
 **Variable:** `dg_pcsx2_ps2_root` (default `{{ dg_external_games_root }}/ps2`).
 

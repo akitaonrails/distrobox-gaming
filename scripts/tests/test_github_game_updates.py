@@ -48,7 +48,7 @@ class GithubGameUpdatesTests(unittest.TestCase):
             {"tag_name": "v1.2.3", "published_at": "2026-10-22T00:00:00Z", "prerelease": False},
         ]
         with patch.object(GAME_UPDATES.shutil, "which", return_value=None), patch.object(GAME_UPDATES, "urlopen", return_value=io.BytesIO(json.dumps(releases).encode())):
-            release = GAME_UPDATES.latest_release("moesuito/gt4-staticrecomp", "gaming-gt4-recomp", "1.2.3", None)
+            release = GAME_UPDATES.latest_release("sxdot/GT4-SpecII-Revisited", "gaming-gt4-specii", "1.2.3", None)
         self.assertEqual(release["tag_name"], "v1.2.3")
 
     def test_gh_shim_output_is_not_used_as_token(self):
@@ -69,7 +69,7 @@ class GithubGameUpdatesTests(unittest.TestCase):
         with patch.object(GAME_UPDATES.shutil, "which", return_value="/usr/bin/gh"), patch.object(
             GAME_UPDATES.subprocess, "run", return_value=fake
         ):
-            release = GAME_UPDATES.latest_release("example/game", "gaming-gt4-recomp", "1.2.3", None)
+            release = GAME_UPDATES.latest_release("example/game", "gaming-gt4-specii", "1.2.3", None)
         self.assertEqual(release["tag_name"], "v1.2.3")
 
     def test_request_errors_do_not_print_authorization_headers(self):

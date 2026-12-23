@@ -13,7 +13,7 @@ continuous/pinned writes: credits stay at the cap, purchases never drain.
 | GT3 A-spec (PBPX-95503/8AA991B0) | PCSX2 | NAS pnach cheat + `[Cheats] Enable` | pinned at ~1e12 Cr |
 | GT3 PC Enhanced (`1.0.4`, NTSC-U) | Wine + DXVK (`install_gt3_pc_enhanced`) | `gt3pc.ini` `StartingCreditsCustom=100000000` + `FillMoney=1` + SQLite `paramdb_us`/`product` (`10×` prizes, `90%` off cars & parts, `1 Cr` oil/wash/wheels) | 100,000,000 Cr + 10× prizes / 90% off |
 | GT4 Spec II (SCUS-97436/4CE521F2) | PCSX2 | repo pnach `SCUS-97436_4CE521F2-money.pnach` + `[Cheats] Enable` | pinned at 99,999,999 Cr |
-| GT4 Recompiled (`1.3.0-rc16`, SCUS-97328) | Wine (`install_gt4_recomp`) | reversible binary patch to lifted `GameData::GetCredits` & `SetCredits` in `gt4.exe` (`gt4.exe.orig.bak` preserved) | locked at 99,999,999 Cr |
+| GT4 SpecII Revisited (`1.1.0`, SCUS-97436) | Native Linux (`install_gt4_specii`) | reversible 5-site ELF patch to `GameNatives::make_game` credit bindings in `bin/gt4r` (`gt4r.orig.bak` preserved) | locked at 99,999,999 Cr |
 | GT5 (BCUS98114, 2.11 + Master Mod) | RPCS3 | one-shot save edit (see below) + Master Mod free-car shortcuts | cash + cash_limit set to 99,999,999 |
 | GT5 Recomp (`0.1.242`, BCUS98114 2.11 + Master Mod) | Native Linux (`install_gt5_recomp`) | `GT5/mods/economy-boost/mod.json` (`10×` prizes, `90%` off cars) + `GT5.0` save top-up + Master Mod free-car shortcuts | 99,999,999 Cr + 10× prizes / 90% off |
 | GT6 (BCUS98296) | RPCS3 | nothing applied — no save exists yet | — |
@@ -52,11 +52,11 @@ idempotently and can be reverted cleanly (`*.orig.bak` / mod removal):
      and `product.sqlite3`, then sets `services.initial = 100000000`, `1 Cr`
      oil change / car wash / wheels, `10×` `EVENT.Prize1..Prize6`, and `÷10`
      (`90%` off) across `CAR.Price` and every tuning-part `Price` column.
-- **GT4 Recompiled (`install_gt4_recomp`, `dg_gt4r_money_cheat`):**
-  Reversibly patches the two unique lifted x86-64 routines in `game/gt4.exe`
-  that touch GT4's `0x7A726F706C6C525E` XOR key (`GameData::GetCredits` and
-  `GameData::SetCredits`, preserving `gt4.exe.orig.bak`), locking displayed and
-  saved credits at **`99,999,999 Cr`** with zero background trainer processes.
+- **GT4 SpecII Revisited (`install_gt4_specii`, `dg_gt4_specii_money_cheat`):**
+  Reversibly patches the 5 unique `GameNatives::make_game()` credit bindings in
+  `bin/gt4r` (`money` getter, `money` setter, `incMoney`, `setMoneyZero`, and
+  `isEnoughMoney`, preserving `bin/gt4r.orig.bak`), locking displayed, checked,
+  and saved credits at **`99,999,999 Cr`** with zero background trainer processes.
 - **GT5 Recomp (`install_gt5_recomp`, `dg_gt5_recomp_money_cheat`):**
   Deploys `GT5/mods/economy-boost/mod.json` (`GT5_MOD_ECONOMY_BOOST=1`: `10×`
   event prizes + `90%` cheaper dealer cars via `v0.1.242`'s `BCUS98114` `2.11`

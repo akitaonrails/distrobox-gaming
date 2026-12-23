@@ -587,11 +587,11 @@ dg_ogm_games:
       web_url: "https://sonicfangameshq.com/forums/showcase/sonic-momentum-beta-edition.2324/" }
   - { desktop_id: gaming-recasted, id: recasted, category: port,
       sgdb_query: "Ratchet & Clank", web_url: "https://gitlab.com/{{ dg_recasted_project }}" }
-  - desktop_id: gaming-gt4-recomp
-    id: gt4-recomp
-    category: recomp
+  - desktop_id: gaming-gt4-specii
+    id: gt4-specii
+    category: port
     sgdb_query: "Gran Turismo 4"
-    github: "{{ dg_gt4r_repo }}"
+    github: "{{ dg_gt4_specii_repo }}"
   - desktop_id: gaming-mph-recomp
     id: mph-recomp
     category: recomp

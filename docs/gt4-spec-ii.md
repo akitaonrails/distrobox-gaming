@@ -1,5 +1,11 @@
 # Gran Turismo 4 Spec II on PCSX2
 
+> **Native Linux engine available:** For everyday play, see
+> [GT4 SpecII Revisited](gt4-specii-revisited.md) (`install-gt4-specii.yml`) — a
+> native Linux Vulkan + hardware ray-tracing engine (`sxdot/GT4-SpecII-Revisited`)
+> that boots this exact Spec II `SCUS-97436` ISO directly, shares the PCSX2 HD
+> HUD & UI texture packs below, and imports your PCSX2 career save automatically.
+
 Spec II is a community-patched GT4 built on the USA **Online Public Beta**
 disc (not retail), with 480p + GT3 chase cam + trigger sensitivity + real
 widescreen baked into the ELF. It reports as **serial `SCUS-97436`** with

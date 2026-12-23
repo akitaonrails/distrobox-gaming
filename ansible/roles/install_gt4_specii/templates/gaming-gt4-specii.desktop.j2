@@ -1,0 +1,13 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Type=Application
+Name=Gran Turismo 4 · Spec II Revisited
+GenericName=Gran Turismo 4 Spec II Native Engine
+Comment=Native Linux Vulkan reimplementation of Gran Turismo 4 Spec II with hardware ray tracing
+Exec={{ dg_gt4_specii_launcher }}
+Icon={{ dg_gt4_specii_icon }}
+Terminal=false
+Categories=Game;Simulation;
+Keywords=gran turismo;gt4;spec ii;revisited;playstation 2;racing;
+StartupWMClass=gt4r
+{{ ogm_metadata('gaming-gt4-specii') }}

@@ -1,0 +1,10 @@
+---
+# Install or update GT4 SpecII Revisited (sxdot/GT4-SpecII-Revisited) — native
+# Linux x86_64 SDL3 + Vulkan engine for Gran Turismo 4 Spec II (SCUS-97436).
+# Replaces the retired Wine-based moesuito/gt4-staticrecomp role.
+- name: Install GT4 SpecII Revisited
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  roles:
+    - install_gt4_specii

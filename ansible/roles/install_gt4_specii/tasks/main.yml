@@ -1,0 +1,460 @@
+---
+# GT4 SpecII Revisited (sxdot/GT4-SpecII-Revisited) — native Linux x86_64 SDL3 +
+# Vulkan engine for Gran Turismo 4 Spec II (SCUS-97436).
+# Cleanly retires the legacy Wine-based moesuito/gt4-staticrecomp setup.
+# See group_vars/all/gt4_specii.yml and docs/gt4-specii-revisited.md.
+
+- name: Revert GT4 SpecII Revisited when requested
+  when: dg_gt4_specii_revert | bool
+  block:
+    - name: Remove GT4 SpecII Revisited launcher, desktop entry, and install dir (registered saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths:
+          - "{{ dg_gt4_specii_launcher }}"
+          - "{{ dg_gt4_specii_root }}"
+          - "{{ dg_desktop_render_dir }}/gaming-gt4-specii.desktop"
+          - "{{ dg_host_applications_dir }}/gaming-gt4-specii.desktop"
+
+    - name: Refresh host launchers after removing GT4 SpecII Revisited
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      changed_when: true
+
+    - name: Report GT4 SpecII Revisited reverted
+      ansible.builtin.debug:
+        msg: >-
+          GT4 SpecII Revisited removed. Owned Spec II disc image on the NAS is
+          untouched, and registered saves, replays, photos, and config.ini under
+          {{ dg_gt4_specii_data_dir }} were preserved.
+
+- name: Install GT4 SpecII Revisited
+  when: not (dg_gt4_specii_revert | bool)
+  block:
+    - name: Check for a running GT4 SpecII Revisited or legacy GT4Recomp session
+      ansible.builtin.command:
+        argv:
+          - pgrep
+          - -x
+          - "gt4r|gt4.exe"
+      register: _gt4s_running
+      failed_when: false
+      changed_when: false
+
+    - name: Require Gran Turismo 4 to be closed before install or upgrade
+      ansible.builtin.assert:
+        that: _gt4s_running.rc != 0
+        fail_msg: "Close Gran Turismo 4 (gt4r / gt4.exe) before running install-gt4-specii.yml."
+
+    - name: Check whether legacy gt4recomp directory and backup NAS root exist
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ dg_box_home }}/Games/gt4recomp"
+        - "{{ dg_backup_root }}"
+      register: _gt4s_legacy_stats
+
+    - name: Archive any legacy gt4recomp .ps2 memory cards onto backup NAS before retirement
+      when:
+        - _gt4s_legacy_stats.results[0].stat.exists | default(false)
+        - _gt4s_legacy_stats.results[1].stat.isdir | default(false)
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import hashlib, shutil, sys
+            from pathlib import Path
+            legacy_root = Path(sys.argv[1])
+            backup_dir = Path(sys.argv[2]) / "gt4-recomp-retired"
+            changed = False
+            for card in sorted(legacy_root.glob("releases/*/data/memcards/*.ps2")):
+                if not card.is_file():
+                    continue
+                rel_ver = card.parents[2].name
+                dest = backup_dir / f"{rel_ver}-{card.name}"
+                backup_dir.mkdir(parents=True, exist_ok=True)
+                src_sha = hashlib.sha256(card.read_bytes()).hexdigest()
+                dst_sha = hashlib.sha256(dest.read_bytes()).hexdigest() if dest.is_file() else ""
+                if src_sha != dst_sha:
+                    shutil.copy2(card, dest)
+                    changed = True
+            print("archived" if changed else "ok")
+          - "{{ dg_box_home }}/Games/gt4recomp"
+          - "{{ dg_backup_root }}"
+      register: _gt4s_legacy_backup
+      changed_when: (_gt4s_legacy_backup.stdout | trim) == "archived"
+
+    - name: Retire replaced Wine-based gt4recomp install, prefix, cache, launcher, and desktop entries
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop: "{{ dg_gt4_specii_retired_gt4recomp_paths }}"
+
+    - name: Find retired GT4Recomp portable archives in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_gt4_specii_archive | dirname }}"
+        patterns:
+          - "GT4Recomp-*-portable.zip"
+        file_type: file
+        recurse: false
+      register: _gt4s_retired_archives
+
+    - name: Remove retired GT4Recomp portable archives from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _gt4s_retired_archives.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+
+    - name: Verify owned Gran Turismo 4 Spec II disc image (SCUS-97436)
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import os, struct, sys
+            p = sys.argv[1]
+            if not os.path.isfile(p):
+                raise SystemExit(
+                    f"Missing Spec II disc image at {p}. Override dg_gt4_specii_iso in host_vars/localhost.yml "
+                    "or place a patched Gran Turismo 4 Spec II (SCUS-97436) .iso/.chd there (see docs/gt4-specii-revisited.md)."
+                )
+            low = p.lower()
+            if low.endswith(".chd"):
+                with open(p, "rb") as fh:
+                    if fh.read(8) != b"MComprHD":
+                        raise SystemExit(f"{p} does not have a valid CHD header (MComprHD).")
+                print("chd-ok")
+                raise SystemExit(0)
+            with open(p, "rb") as fh:
+                fh.seek(16 * 2048)
+                pvd = fh.read(2048)
+                if pvd[:6] != b"\x01CD001":
+                    raise SystemExit(f"{p} is not a valid ISO9660 disc image.")
+                root_rec = pvd[156:190]
+                root_lba, root_len = struct.unpack_from("<II", root_rec, 2)[0], struct.unpack_from("<II", root_rec, 10)[0]
+                fh.seek(root_lba * 2048)
+                root = fh.read(root_len)
+                pos = 0
+                sys_cnf = None
+                while pos < len(root):
+                    rlen = root[pos]
+                    if rlen == 0:
+                        pos = ((pos // 2048) + 1) * 2048
+                        continue
+                    rec = root[pos:pos + rlen]
+                    nlen = rec[32]
+                    name = rec[33:33 + nlen].decode("latin1", "replace").split(";")[0].upper()
+                    if name == "SYSTEM.CNF":
+                        lba = struct.unpack_from("<I", rec, 2)[0]
+                        size = struct.unpack_from("<I", rec, 10)[0]
+                        fh.seek(lba * 2048)
+                        sys_cnf = fh.read(min(size, 4096)).decode("latin1", "replace")
+                        break
+                    pos += rlen
+                if not sys_cnf or "SCUS_974.36" not in sys_cnf:
+                    raise SystemExit(
+                        f"{p} is not a Gran Turismo 4 Spec II (SCUS_974.36) disc image "
+                        f"(SYSTEM.CNF: {sys_cnf!r}). GT4 SpecII Revisited requires a patched Spec II image."
+                    )
+            print("iso-scus-97436-ok")
+          - "{{ dg_gt4_specii_iso }}"
+      register: _gt4s_disc_check
+      changed_when: false
+
+    - name: Create GT4 SpecII Revisited directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_gt4_specii_archive | dirname }}"
+        - "{{ dg_gt4_specii_releases_dir }}"
+        - "{{ dg_gt4_specii_data_dir }}"
+        - "{{ dg_gt4_specii_data_dir }}/mods"
+        - "{{ dg_gt4_specii_launcher | dirname }}"
+        - "{{ dg_desktop_render_dir }}"
+
+    - name: Stage pinned GT4 SpecII Revisited Linux x86_64 tarball in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_gt4_specii_asset_url }}"
+        dest: "{{ dg_gt4_specii_archive }}"
+        checksum: "sha256:{{ dg_gt4_specii_asset_sha256 }}"
+        mode: "0644"
+
+    - name: Unpack GT4 SpecII Revisited release tree (version+digest gated)
+      ansible.builtin.shell: |
+        set -eu
+        rel_dir="{{ dg_gt4_specii_release_dir }}"
+        ref="{{ dg_gt4_specii_release_tag }}-{{ dg_gt4_specii_asset_sha256[:12] }}"
+        if [ -x "$rel_dir/bin/gt4r" ] && [ -x "$rel_dir/bin/gt4tool" ] && grep -qx "$ref" "$rel_dir/.dg-installed-ref" 2>/dev/null; then
+          exit 0
+        fi
+        rm -rf "$rel_dir.tmp"
+        mkdir -p "$rel_dir.tmp"
+        tar -xzf "{{ dg_gt4_specii_archive }}" --strip-components=1 -C "$rel_dir.tmp"
+        chmod 0755 "$rel_dir.tmp/bin/gt4r" "$rel_dir.tmp/bin/gt4tool"
+        printf '%s\n' "$ref" > "$rel_dir.tmp/.dg-installed-ref"
+        rm -rf "$rel_dir"
+        mv "$rel_dir.tmp" "$rel_dir"
+        printf '%s\n' "installed-gt4-specii"
+      register: _gt4s_extract
+      changed_when: "'installed-gt4-specii' in _gt4s_extract.stdout"
+
+    - name: Assert gt4r and gt4tool link cleanly on the host
+      ansible.builtin.shell: |
+        set -eu
+        c1=$(ldd "{{ dg_gt4_specii_release_dir }}/bin/gt4r" | grep -c "not found" || true)
+        c2=$(ldd "{{ dg_gt4_specii_release_dir }}/bin/gt4tool" | grep -c "not found" || true)
+        printf '%s:%s\n' "$c1" "$c2"
+      register: _gt4s_ldd
+      changed_when: false
+      failed_when: (_gt4s_ldd.stdout | trim) != "0:0"
+
+    - name: Apply or revert GT4 SpecII Revisited credits lock in bin/gt4r
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import shutil, struct, sys
+            from pathlib import Path
+
+            exe = Path(sys.argv[1])
+            enable = sys.argv[2].lower() == "true"
+            target = int(sys.argv[3])
+            if not (0 <= target <= 0x7FFFFFFF):
+                raise SystemExit(f"dg_gt4_specii_target_credits out of int32 range: {target}")
+            bak = exe.with_name(exe.name + ".orig.bak")
+
+            if not enable:
+                if bak.exists():
+                    shutil.copy2(bak, exe)
+                    bak.unlink()
+                    print("restored")
+                else:
+                    print("unchanged")
+                raise SystemExit(0)
+
+            src = bak.read_bytes() if bak.exists() else exe.read_bytes()
+            imm = struct.pack("<i", target)
+
+            # 5 unique GameNatives::make_game() credit handlers in bin/gt4r:
+            getter_orig = bytes.fromhex("48 8b 03 49 89 e4 4c 8d 6c 24 30 4c 89 e7 48 8b b0 70 15 00 00")
+            getter_repl = bytes.fromhex("48 8b 03 49 89 e4 4c 8d 6c 24 30 4c 89 e7 be") + imm + bytes.fromhex("90 90")
+
+            setter_orig = bytes.fromhex(
+                "f3 0f 1e fa 80 3e 01 74 17 f3 48 0f 2c 56 08 48 8b 07 48 89 90 70 15 00 00 c3 "
+                "66 0f 1f 44 00 00 48 63 56 04 48 8b 07 48 89 90 70 15 00 00 c3"
+            )
+            setter_body = bytes.fromhex("f3 0f 1e fa 48 8b 07 48 c7 80 70 15 00 00") + imm + bytes.fromhex("c3")
+            setter_repl = setter_body + b"\x90" * (len(setter_orig) - len(setter_body))
+
+            inc_orig = bytes.fromhex(
+                "f3 0f 1e fa 31 c9 49 83 78 08 00 49 8b 10 48 89 f8 74 0b 80 3a 01 74 20 "
+                "f3 48 0f 2c 4a 08 48 8b 16 66 0f ef c0 48 01 8a 70 15 00 00 0f 11 00 0f 11 40 10 c3 "
+                "0f 1f 40 00 48 63 4a 04 eb e0"
+            )
+            inc_body = (
+                bytes.fromhex("f3 0f 1e fa 48 8b 16 48 c7 82 70 15 00 00")
+                + imm
+                + bytes.fromhex("66 0f ef c0 48 89 f8 0f 11 00 0f 11 40 10 c3")
+            )
+            inc_repl = inc_body + b"\x90" * (len(inc_orig) - len(inc_body))
+
+            zero_orig = bytes.fromhex(
+                "f3 0f 1e fa 48 8b 16 66 0f ef c0 48 89 f8 48 c7 82 70 15 00 00 00 00 00 00 0f 11 07 0f 11 47 10 c3"
+            )
+            zero_repl = (
+                bytes.fromhex("f3 0f 1e fa 48 8b 16 66 0f ef c0 48 89 f8 48 c7 82 70 15 00 00")
+                + imm
+                + bytes.fromhex("0f 11 07 0f 11 47 10 c3")
+            )
+
+            enough_orig = bytes.fromhex(
+                "f3 0f 1e fa 48 8b 16 48 89 f8 49 8b 38 48 8b 8a 70 15 00 00 31 d2 49 83 78 08 00 74 0d "
+                "0f b6 37 44 8d 46 ff 41 80 f8 01 76 1e 48 39 d1 66 0f ef c0 0f 9d c2 0f 11 00 0f b6 d2 "
+                "c6 00 01 89 50 04 0f 11 40 10 c3"
+            )
+            enough_body = (
+                bytes.fromhex("f3 0f 1e fa 48 8b 16 48 c7 82 70 15 00 00")
+                + imm
+                + bytes.fromhex("66 0f ef c0 48 89 f8 0f 11 00 c6 00 01 c7 40 04 01 00 00 00 0f 11 40 10 c3")
+            )
+            enough_repl = enough_body + b"\x90" * (len(enough_orig) - len(enough_body))
+
+            out = src
+            for label, orig, repl in [
+                ("money_getter", getter_orig, getter_repl),
+                ("money_setter", setter_orig, setter_repl),
+                ("incMoney", inc_orig, inc_repl),
+                ("setMoneyZero", zero_orig, zero_repl),
+                ("isEnoughMoney", enough_orig, enough_repl),
+            ]:
+                if len(orig) != len(repl):
+                    raise SystemExit(f"{label} patch length mismatch")
+                cnt = out.count(orig)
+                if cnt != 1:
+                    raise SystemExit(f"Expected 1 occurrence of {label} in bin/gt4r(.orig.bak), found {cnt}")
+                out = out.replace(orig, repl, 1)
+
+            if not bak.exists():
+                shutil.copy2(exe, bak)
+            if exe.read_bytes() != out:
+                tmp = exe.with_name(exe.name + ".tmp")
+                shutil.copy2(exe, tmp)
+                tmp.write_bytes(out)
+                tmp.replace(exe)
+                print("patched")
+            else:
+                print("unchanged")
+          - "{{ dg_gt4_specii_release_dir }}/bin/gt4r"
+          - "{{ dg_gt4_specii_money_cheat | bool | string }}"
+          - "{{ dg_gt4_specii_target_credits }}"
+      register: _gt4s_patch
+      changed_when: (_gt4s_patch.stdout | trim) in ['patched', 'restored']
+
+    - name: Point current symlink at active GT4 SpecII Revisited release
+      ansible.builtin.file:
+        src: "{{ dg_gt4_specii_release_dir }}"
+        dest: "{{ dg_gt4_specii_current }}"
+        state: link
+        force: true
+
+    - name: Find installed GT4 SpecII Revisited release directories
+      ansible.builtin.find:
+        paths: "{{ dg_gt4_specii_releases_dir }}"
+        file_type: directory
+        recurse: false
+      register: _gt4s_installed_releases
+
+    - name: Prune superseded GT4 SpecII Revisited release directories
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _gt4s_installed_releases.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_gt4_specii_release_dir
+
+    - name: Seed maxed 4K + Full Ray Tracing config.ini once (in-game Settings owns it afterwards)
+      ansible.builtin.template:
+        src: config.ini.j2
+        dest: "{{ dg_gt4_specii_config_ini }}"
+        mode: "0644"
+        force: false
+
+    - name: Check available PCSX2 HD HUD & UI texture pack folders on NAS
+      ansible.builtin.stat:
+        path: "{{ item.src }}"
+      loop: "{{ dg_gt4_specii_texture_mods }}"
+      loop_control:
+        label: "{{ item.id }}"
+      register: _gt4s_tex_stats
+
+    - name: Create mod directories for present PCSX2 HD texture packs
+      ansible.builtin.file:
+        path: "{{ dg_gt4_specii_data_dir }}/mods/{{ item.item.id }}"
+        state: directory
+        mode: "0755"
+      loop: "{{ _gt4s_tex_stats.results }}"
+      loop_control:
+        label: "{{ item.item.id }}"
+      when: item.stat.isdir | default(false)
+
+    - name: Write priority mod.ini for present PCSX2 HD texture packs
+      ansible.builtin.copy:
+        dest: "{{ dg_gt4_specii_data_dir }}/mods/{{ item.item.id }}/mod.ini"
+        mode: "0644"
+        content: |
+          [mod]
+          priority = {{ item.item.priority }}
+      loop: "{{ _gt4s_tex_stats.results }}"
+      loop_control:
+        label: "{{ item.item.id }}"
+      when: item.stat.isdir | default(false)
+
+    - name: Symlink PCSX2 HD texture replacement trees into GT4 SpecII Revisited mods/
+      ansible.builtin.file:
+        src: "{{ item.item.src }}"
+        dest: "{{ dg_gt4_specii_data_dir }}/mods/{{ item.item.id }}/replacements"
+        state: link
+        force: true
+        follow: false
+      loop: "{{ _gt4s_tex_stats.results }}"
+      loop_control:
+        label: "{{ item.item.id }}"
+      when: item.stat.isdir | default(false)
+
+    - name: Check native Spec II save slot and PCSX2 memory card seed
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ dg_gt4_specii_data_dir }}/memorycard/BASCUS-97436GAMEDATA"
+        - "{{ dg_gt4_specii_pcsx2_memcard_seed }}"
+      register: _gt4s_save_stats
+
+    - name: Import existing Spec II career save from PCSX2 memory card once on first install
+      when:
+        - not (_gt4s_save_stats.results[0].stat.exists | default(false))
+        - _gt4s_save_stats.results[1].stat.isreg | default(false)
+      ansible.builtin.shell: |
+        set -eu
+        card_dir="{{ dg_gt4_specii_data_dir }}/memorycard"
+        mkdir -p "$card_dir"
+        if "{{ dg_gt4_specii_tool_binary }}" save "{{ dg_gt4_specii_iso }}" import "{{ dg_gt4_specii_pcsx2_memcard_seed }}" "$card_dir" >/dev/null 2>&1 \
+           && [ -d "$card_dir/BASCUS-97436GAMEDATA" ]; then
+          printf '%s\n' "imported-pcsx2-save"
+        else
+          printf '%s\n' "no-specii-save-on-seed-card"
+        fi
+      register: _gt4s_save_import
+      changed_when: "'imported-pcsx2-save' in _gt4s_save_import.stdout"
+
+    - name: Deploy GT4 SpecII Revisited host launcher
+      ansible.builtin.template:
+        src: gt4-specii.sh.j2
+        dest: "{{ dg_gt4_specii_launcher }}"
+        mode: "0755"
+
+    - name: Render GT4 SpecII Revisited desktop entry
+      ansible.builtin.template:
+        src: gaming-gt4-specii.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-gt4-specii.desktop"
+        mode: "0644"
+
+    - name: Publish GT4 SpecII Revisited desktop entry (and remove retired gt4-recomp entry)
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _gt4s_host_launchers
+      changed_when: >-
+        'installed ' in _gt4s_host_launchers.stdout or
+        'removed stale ' in _gt4s_host_launchers.stdout
+
+    - name: Find superseded GT4 SpecII Revisited Linux archives in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_gt4_specii_archive | dirname }}"
+        patterns:
+          - "gt4r-specii-*-linux-x86_64.tar.gz"
+          - "gt4r-specii-linux-x86_64.tar.gz"
+        file_type: file
+        recurse: false
+      register: _gt4s_old_archives
+
+    - name: Prune superseded GT4 SpecII Revisited Linux archives from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _gt4s_old_archives.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_gt4_specii_archive

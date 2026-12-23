@@ -47,7 +47,7 @@
     - { role: install_rygt,                    tags: [rygt, never] }
     - { role: install_code_veronica,           tags: [code_veronica, never] }
     - { role: install_rsc2,                    tags: [rsc2, never] }
-    - { role: install_gt4_recomp,              tags: [gt4_recomp, never] }
+    - { role: install_gt4_specii,              tags: [gt4_specii, gt4_recomp, never] }
     - { role: install_gt5_recomp,              tags: [gt5_recomp, never] }
     - { role: install_gt6_recomp,              tags: [gt6_recomp, never] }
     - { role: install_gt_enhanced,             tags: [gt_enhanced, never] }

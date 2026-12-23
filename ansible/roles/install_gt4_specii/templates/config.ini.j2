@@ -1,0 +1,7 @@
+{% for section, values in dg_gt4_specii_ini_sections.items() -%}
+[{{ section }}]
+{% for key, val in values.items() -%}
+{{ key }} = {{ val }}
+{% endfor %}
+
+{% endfor -%}

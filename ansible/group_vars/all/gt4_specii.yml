@@ -1,0 +1,105 @@
+---
+# GT4 SpecII Revisited (sxdot/GT4-SpecII-Revisited) — native Linux x86_64 SDL3 +
+# Vulkan clean-room engine for Gran Turismo 4 Spec II (SCUS-97436).
+# Replaces the retired Wine-based moesuito/gt4-staticrecomp setup.
+# See docs/gt4-specii-revisited.md.
+
+dg_gt4_specii_repo: "sxdot/GT4-SpecII-Revisited"
+dg_gt4_specii_version: "1.1.0"
+dg_gt4_specii_release_tag: "v{{ dg_gt4_specii_version }}"
+dg_gt4_specii_asset_name: "gt4r-specii-linux-x86_64.tar.gz"
+dg_gt4_specii_archive: "{{ dg_roms_final_root }}/PC/releases/gt4r-specii-v{{ dg_gt4_specii_version }}-linux-x86_64.tar.gz"
+dg_gt4_specii_asset_url: "https://github.com/{{ dg_gt4_specii_repo }}/releases/download/{{ dg_gt4_specii_release_tag }}/{{ dg_gt4_specii_asset_name }}"
+dg_gt4_specii_asset_sha256: "204a2b8a9ad7cdf51c1384fe90cf70c7fdef5b8a91fb0166132ee44313dec869"
+
+# Owned patched Gran Turismo 4 Spec II disc image (SCUS-97436, .iso or .chd).
+dg_gt4_specii_iso: "{{ dg_rom_heavy_root }}/ps2/Gran Turismo 4/Gran Turismo 4 (USA).iso"
+
+# Optional PCSX2 memory card seeded once on first install when a Spec II
+# (BASCUS-97436GAMEDATA) save exists on it and no native save exists yet.
+dg_gt4_specii_pcsx2_memcard_seed: "{{ dg_box_home }}/.config/PCSX2/memcards/Mcd001.ps2"
+
+dg_gt4_specii_root: "{{ dg_box_home }}/tools/gt4-specii-revisited"
+dg_gt4_specii_releases_dir: "{{ dg_gt4_specii_root }}/releases"
+dg_gt4_specii_release_dir: "{{ dg_gt4_specii_releases_dir }}/{{ dg_gt4_specii_version }}"
+dg_gt4_specii_current: "{{ dg_gt4_specii_root }}/current"
+dg_gt4_specii_binary: "{{ dg_gt4_specii_current }}/bin/gt4r"
+dg_gt4_specii_tool_binary: "{{ dg_gt4_specii_current }}/bin/gt4tool"
+dg_gt4_specii_icon: "{{ dg_gt4_specii_current }}/share/icons/hicolor/1024x1024/apps/gt4r.png"
+dg_gt4_specii_data_dir: "{{ dg_gt4_specii_root }}/data"
+dg_gt4_specii_config_ini: "{{ dg_gt4_specii_data_dir }}/config.ini"
+dg_gt4_specii_launcher: "{{ dg_box_home }}/bin/gt4-specii"
+dg_gt4_specii_main_output: "DP-1"
+dg_gt4_specii_revert: false
+
+# Money/credits lock: reversibly patches the 5 GameNatives::make_game() credit
+# bindings in bin/gt4r (money getter/setter, incMoney, setMoneyZero,
+# isEnoughMoney; preserving bin/gt4r.orig.bak) so credits stay locked at
+# 99,999,999 Cr without mutating imported save backups or running a trainer.
+# Set false and re-run install-gt4-specii.yml to restore vanilla credits.
+dg_gt4_specii_money_cheat: true
+dg_gt4_specii_target_credits: 99999999
+
+# PCSX2 HD HUD & UI texture packs linked into data/mods/<id>/replacements in
+# ascending priority order (higher priority overrides lower). Missing NAS source
+# directories are skipped cleanly.
+dg_gt4_specii_texture_mods:
+  - id: "01-gt4-hd-hud-ui"
+    priority: 10
+    src: "{{ dg_pcsx2_ps2_root }}/Gran Turismo 4 Remaster/Gran Turismo 4 HD HUD & UI Texture pack by Silentwarior112/replacements"
+  - id: "02-gt4-hd-hud-ui-update-2.1"
+    priority: 20
+    src: "{{ dg_pcsx2_ps2_root }}/Gran Turismo 4 Remaster/update 2.1/replacements"
+  - id: "03-gt4-blocky-haze-fix"
+    priority: 30
+    src: "{{ dg_pcsx2_ps2_root }}/Gran Turismo 4 Remaster/HD HUD & U.I. blocky haze fix v2/text files jap kor usa pal shared"
+
+# Maxed-out 4K RTX 5090 + 240 Hz DP-1 + 8BitDo Ultimate 2 baseline seeded once
+# into data/config.ini (later in-game Settings edits are preserved on reruns).
+dg_gt4_specii_ini_sections:
+  video:
+    fullscreen: "on"
+    aspect: "fill"
+    stretch_images_to_16_9: "auto"
+    vsync: "on"
+    limit_60fps: "off"
+    msaa: "8"
+    anisotropy: "16"
+    render_scale: "1.00"
+    dynamic_resolution: "off"
+    lighting_shading: "full"
+    ray_tracing: "full"
+    tire_spray: "volumetric"
+    smoke_picture: "full"
+    car_reflection_method: "pixel"
+    scenery_sort: "off"
+    menu_models: "screen"
+    menu_car_stage: "full"
+    weather_effects: "full"
+    car_detail: "full"
+    draw_distance: "unlimited"
+    showroom_wheels: "on"
+    texture_packs: "on"
+    texture_compression: "off"
+    heat_haze: "on"
+    replay_vignette: "on"
+    replay_trail: "on"
+    depth_of_field: "high"
+  audio:
+    interpolation: "sinc"
+    voices: "256"
+    rear_cue: "on"
+  controls:
+    button_icons: "xbox"
+  player1:
+    race: "modern"
+    rumble: "modern"
+
+# Legacy Wine-based moesuito/gt4-staticrecomp paths retired by this role.
+dg_gt4_specii_retired_gt4recomp_paths:
+  - "{{ dg_box_home }}/Games/gt4recomp"
+  - "{{ dg_box_home }}/wineprefixes/gt4recomp"
+  - "{{ dg_box_home }}/cache/gt4recomp"
+  - "{{ dg_box_home }}/bin/gt4-recomp"
+  - "{{ dg_desktop_render_dir }}/gaming-gt4-recomp.desktop"
+  - "{{ dg_host_applications_dir }}/gaming-gt4-recomp.desktop"

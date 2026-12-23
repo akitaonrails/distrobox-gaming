@@ -1,0 +1,69 @@
+#!/usr/bin/env sh
+# GT4 SpecII Revisited (sxdot/GT4-SpecII-Revisited) — native Linux x86_64 SDL3 +
+# Vulkan engine for Gran Turismo 4 Spec II (SCUS-97436).
+# Managed by install_gt4_specii. See docs/gt4-specii-revisited.md.
+#
+# Usage:
+#   gt4-specii              # launch 4K fullscreen on {{ dg_gt4_specii_main_output }}
+#   gt4-specii --version    # print build version and exit
+#   gt4-specii status       # print binary, disc, save, mod, and credits-lock status
+#   gt4-specii tool ...     # run bundled gt4tool against the configured Spec II ISO
+set -eu
+
+BIN="{{ dg_gt4_specii_binary }}"
+TOOL="{{ dg_gt4_specii_tool_binary }}"
+DATA_DIR="{{ dg_gt4_specii_data_dir }}"
+ISO="{{ dg_gt4_specii_iso }}"
+
+case "${1:-}" in
+  status)
+    printf 'GT4 SpecII Revisited (%s)\n' "{{ dg_gt4_specii_release_tag }}"
+    printf '  binary : %s (%s)\n' "$BIN" "$([ -x "$BIN" ] && echo present || echo MISSING)"
+    printf '  disc   : %s (%s)\n' "$ISO" "$([ -f "$ISO" ] && echo present || echo MISSING)"
+    printf '  data   : %s\n' "$DATA_DIR"
+    printf '  credits: %s\n' "$([ -f "${BIN}.orig.bak" ] && echo "locked at {{ dg_gt4_specii_target_credits }} Cr" || echo vanilla)"
+    if [ -x "$TOOL" ] && [ -f "$ISO" ] && [ -d "$DATA_DIR/memorycard/BASCUS-97436GAMEDATA" ]; then
+      printf '  save   : '
+      "$TOOL" save "$ISO" show "$DATA_DIR/memorycard" 2>/dev/null | head -n 1 || printf 'present\n'
+    else
+      printf '  save   : (no BASCUS-97436GAMEDATA yet)\n'
+    fi
+    exit 0
+    ;;
+  tool)
+    shift
+    sub="${1:?usage: gt4-specii tool <subcommand> [args...]}"
+    shift
+    exec "$TOOL" "$sub" "$ISO" "$@"
+    ;;
+  --version|-v|--help|-h)
+    exec "$BIN" "$@"
+    ;;
+esac
+
+if [ ! -x "$BIN" ]; then
+  printf 'ERROR: GT4 SpecII Revisited binary missing at %s. Run: ansible-playbook install-gt4-specii.yml\n' "$BIN" >&2
+  exit 1
+fi
+
+if [ ! -f "$ISO" ]; then
+  printf 'ERROR: Spec II disc image missing at %s.\n' "$ISO" >&2
+  exit 1
+fi
+
+if command -v hyprctl >/dev/null 2>&1; then
+  hyprctl dispatch focusmonitor "{{ dg_gt4_specii_main_output }}" >/dev/null 2>&1 || true
+fi
+
+if [ -f /usr/share/vulkan/icd.d/nvidia_icd.json ]; then
+  export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/nvidia_icd.json
+elif [ -f /usr/share/vulkan/icd.d/nvidia_icd.x86_64.json ]; then
+  export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/nvidia_icd.x86_64.json
+fi
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
+export GT4R_DATA_DIR="$DATA_DIR"
+export RECOMPLAUNCHER=1
+
+exec "$BIN" "$ISO" "$@"

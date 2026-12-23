@@ -47,10 +47,10 @@
 # dg_vf3_rom_dir: "{{ dg_roms_final_root }}/arcade/model3"
 # dg_vf3_main_output: DP-1  # preferred 4K display
 # dg_vf3_data_rel: .local/share/vf3-recomp  # save-backup inventory follows this path
-# GT4 Recomp requires an unpatched USA retail SCUS-97328 ISO with the pinned
-# game code. The Spec II SCUS-97436 image is not supported by v1.2.3.
-# dg_gt4r_iso: "{{ dg_roms_final_root }}/ps2/Gran Turismo 4/Gran Turismo 4.iso"
-# dg_gt4r_monitor: '\\.\DISPLAY2'  # Windows GDI display for a 4K landscape monitor
+# GT4 SpecII Revisited (native Linux Vulkan engine) reads a patched Gran Turismo 4
+# Spec II (SCUS-97436) .iso or .chd directly in place.
+# dg_gt4_specii_iso: "{{ dg_rom_heavy_root }}/ps2/Gran Turismo 4/Gran Turismo 4 (USA).iso"
+# dg_gt4_specii_main_output: DP-1  # preferred 4K display
 # 007: The World Is Not Enough (USA) revision 0, byte-swapped N64 dump.
 # dg_twine_rom_source: "{{ dg_roms_final_root }}/n64/007 - The World Is Not Enough (USA).n64"
 # dg_external_usb_games_root: /run/media/me/STEAM

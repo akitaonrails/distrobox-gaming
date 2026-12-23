@@ -494,3 +494,13 @@ dg_save_sets:
   # gtrecomp.ini, excluding cache/, screenshots/, HD assets, and Proton prefix.
   - { name: gt-enhanced,          src: ["tools/gt-enhanced/data/saves",
                                         "file:tools/gt-enhanced/data/gtrecomp.ini"] }
+  # GT4 SpecII Revisited (native Linux Vulkan engine for PS2 SCUS-97436):
+  # PS2 memorycard folder (with automatic backups/), multi-career games/ slots,
+  # replays, photos, in-race suspended states, and config.ini (excludes mods/
+  # NAS symlinks and runtime logs).
+  - { name: gt4-specii-revisited, src: ["tools/gt4-specii-revisited/data/memorycard",
+                                        "tools/gt4-specii-revisited/data/games",
+                                        "tools/gt4-specii-revisited/data/replays",
+                                        "tools/gt4-specii-revisited/data/photos",
+                                        "tools/gt4-specii-revisited/data/suspended",
+                                        "file:tools/gt4-specii-revisited/data/config.ini"] }

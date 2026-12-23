@@ -82,7 +82,7 @@ PIN_VARS = {
     "gaming-gdiffuser": ("gdiffuser.yml", "dg_gdiffuser_version"),
     "gaming-goldeneye": ("project_midas.yml", "dg_midas_version"),
     "gaming-gow3-rehooked": ("gow3_rehooked.yml", "dg_gow3r_version"),
-    "gaming-gt4-recomp": ("gt4_recomp.yml", "dg_gt4r_130_version"),
+    "gaming-gt4-specii": ("gt4_specii.yml", "dg_gt4_specii_release_tag"),
     "gaming-gt5-recomp": ("gt5_recomp.yml", "dg_gt5_recomp_version"),
     "gaming-lighthouse": ("lighthouse.yml", "dg_lighthouse_version"),
     "gaming-midnightclubla": ("midnightclub_la.yml", "dg_mcla_release_tag"),
