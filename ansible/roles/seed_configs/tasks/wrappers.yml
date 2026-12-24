@@ -1,4 +1,14 @@
 ---
+- name: Install eden wrapper
+  # Unsets QT_STYLE_OVERRIDE (avoids Kvantum stylesheet crash) and sets
+  # APPIMAGE_EXTRACT_AND_RUN=1 so /opt/eden-bin/eden-bin.AppImage runs cleanly
+  # inside the unprivileged gaming container without FUSE.
+  ansible.builtin.copy:
+    src: wrappers/eden
+    dest: "{{ dg_box_home }}/bin/eden"
+    mode: "0755"
+    backup: true
+
 - name: Install flycast-hires wrapper
   ansible.builtin.copy:
     src: wrappers/flycast-hires

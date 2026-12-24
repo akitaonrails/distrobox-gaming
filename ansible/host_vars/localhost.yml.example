@@ -97,6 +97,7 @@
 # dg_ps3_dlc_source: "{{ dg_rom_heavy_root }}/ps3-DLC"
 #
 # Switch updates staging dir (NSP files).
+# dg_switch_roms_source: "{{ dg_rom_heavy_root }}/switch"
 # dg_switch_updates_source: "{{ dg_rom_heavy_root }}/switch_updates"
 #
 # External Steam library root used by optional Steam-game fix roles. Point at

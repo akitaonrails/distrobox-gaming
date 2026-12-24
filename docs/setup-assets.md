@@ -146,14 +146,40 @@ regardless of what PKGs you have.
 - Paid DLC requires RAP files — `extract_ps3_dlc.py` only handles
   unencrypted/free PKGs (type 0x0001 without RAP dependency).
 
-## Switch NSP updates
+## Switch ROMs, updates, DLCs, mods, and cheats (Eden)
 
-**Variable:** `dg_switch_updates_source` (default
-`{{ dg_rom_heavy_root }}/switch_updates`).
+**Variables:**
+- `dg_switch_roms_source` (default `{{ dg_rom_heavy_root }}/switch`)
+- `dg_switch_updates_source` (default `{{ dg_rom_heavy_root }}/switch_updates`)
+- `dg_switch_cheats_source` (default `{{ dg_rom_heavy_root }}/switch_cheats`)
 
-Drop `.nsp` update files into subdirs; the `install_dlcs` role
-extracts them into Eden's NAND tree. BIOS files (prod.keys,
-title.keys) go into Eden's firmware dir — see Eden docs.
+**Base game directory & flat symlink view (`seed_configs`):**
+- `seed_configs` builds a flat directory of `.nsp`/`.xci` symlinks at
+  `dg_eden_roms_dir` (`{{ dg_box_home }}/roms/switch`), skipping any subdirectory
+  marked with `noload.txt` (such as unpacked `romfs/`/`exefs/` dumps or ES-DE
+  `media/` trees that otherwise stall Eden's recursive directory scan) and
+  deduplicating identical copies.
+- `seed_configs` configures Eden's `qt-config.ini` (`[Data%20Storage]` and `[UI]`
+  `Paths\gamedirs`) with `SDMC`, `UserNAND`, `SysNAND`, and `dg_eden_roms_dir`
+  (`deep_scan=false`, `UIGameList\show_add_ons=true`) while preserving all
+  user graphics, audio, and controller settings.
+
+**Updates, DLCs, and LayeredFS mods (`install_dlcs` / `install_switch_updates.py`):**
+- Drop update (`0x81`) and DLC (`0x82`) packages under `dg_switch_updates_source`
+  as `.nsp`, `.nsz` (`.ncz` zstd + AES-CTR re-encryption with SHA-256
+  verification), or `.rar` (single and multi-part `.rar`+`.r00`).
+- `install_switch_updates.py` decrypts `.cnmt.nca` metadata using `prod.keys` +
+  `title.keys` in `dg_eden_keys_dir`, installs strictly the highest `uint32`
+  CNMT version per Title ID into `dg_eden_nand_registered`, and prunes any
+  superseded older `.cnmt.nca`s and orphaned `.nca`s so Eden always loads the
+  latest patch.
+- Atmosphere LayeredFS trees (`**/atmosphere/{contents,titles}/<16-hex-tid>/`)
+  placed under `dg_switch_updates_source` are symlinked automatically into
+  `dg_eden_load_dir/<TID>/<mod>/`.
+
+**Cheats (`switch_cheats`):**
+- Per-title cheat folders (`<16-hex-tid>/cheats/*.txt`) under
+  `dg_switch_cheats_source` are symlinked into `dg_eden_load_dir/<TID>/cheats/`.
 
 ## Xbox 360 / Forza assets
 

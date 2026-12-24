@@ -90,6 +90,7 @@ dg_backup_dir: "{{ dg_box_home }}/backups"
 
 # DLC / patch staging directories. Set to empty string to skip.
 dg_ps3_dlc_source: "{{ dg_rom_heavy_root }}/ps3-DLC"
+dg_switch_roms_source: "{{ dg_rom_heavy_root }}/switch"
 dg_switch_updates_source: "{{ dg_rom_heavy_root }}/switch_updates"
 dg_switch_cheats_source: "{{ dg_rom_heavy_root }}/switch_cheats"
 
@@ -99,9 +100,14 @@ dg_rpcs3_dev_hdd0_game: "{{ dg_rpcs3_config_dir }}/dev_hdd0/game"
 dg_rpcs3_custom_configs: "{{ dg_rpcs3_config_dir }}/custom_configs"
 
 # Eden / Switch paths
+dg_eden_config_dir: "{{ dg_box_home }}/.config/eden"
+dg_eden_qt_config: "{{ dg_eden_config_dir }}/qt-config.ini"
+dg_eden_cache_dir: "{{ dg_box_home }}/.cache/eden"
 dg_eden_data_dir: "{{ dg_box_home }}/.local/share/eden"
+dg_eden_keys_dir: "{{ dg_eden_data_dir }}/keys"
 dg_eden_load_dir: "{{ dg_eden_data_dir }}/load"
 dg_eden_nand_registered: "{{ dg_eden_data_dir }}/nand/user/Contents/registered"
+dg_eden_roms_dir: "{{ dg_box_home }}/roms/switch"
 
 # ES-DE
 dg_esde_media_dir: "{{ dg_box_home }}/ES-DE/downloaded_media"

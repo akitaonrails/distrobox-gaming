@@ -6,6 +6,7 @@
     mode: "0755"
 
 - ansible.builtin.include_tasks: wrappers.yml
+- ansible.builtin.include_tasks: eden.yml
 - ansible.builtin.include_tasks: dolphin.yml
 - ansible.builtin.include_tasks: pcsx2.yml
 - ansible.builtin.include_tasks: duckstation.yml

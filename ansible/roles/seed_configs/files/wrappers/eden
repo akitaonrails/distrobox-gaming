@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Wrapper for Eden that unsets QT_STYLE_OVERRIDE (Kvantum conflicts with Eden's
+# internal stylesheet reload) and sets APPIMAGE_EXTRACT_AND_RUN=1 so the
+# AppImage runs without FUSE / CAP_SYS_ADMIN inside the restricted gaming box.
+unset QT_STYLE_OVERRIDE
+export APPIMAGE_EXTRACT_AND_RUN=1
+exec /opt/eden-bin/eden-bin.AppImage "$@"

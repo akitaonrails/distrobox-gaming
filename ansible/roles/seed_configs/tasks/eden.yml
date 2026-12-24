@@ -1,0 +1,247 @@
+---
+# Reproducible Eden (Nintendo Switch) directory and game-list configuration:
+# 1. Builds a flat symlink directory ({{ dg_eden_roms_dir }}) of .nsp/.xci games
+#    from {{ dg_switch_roms_source }}, skipping noload.txt trees (such as
+#    UltraTears' 306k-file extracted dump and ES-DE media/) and duplicate copies
+#    so Eden populates its game list in <1s instead of stalling 30s+ on a blank UI.
+# 2. Enforces [Data%20Storage] paths and [UI] Paths\gamedirs (SDMC, UserNAND,
+#    SysNAND, and {{ dg_eden_roms_dir }} with deep_scan=false) in qt-config.ini
+#    while preserving all user graphics, audio, and controller settings.
+
+- name: Check whether Eden is currently running before touching qt-config.ini
+  ansible.builtin.command:
+    argv:
+      - pgrep
+      - -f
+      - "/opt/eden-bin/eden-bin.AppImage"
+  register: _eden_running
+  failed_when: false
+  changed_when: false
+
+- name: Require Eden to be closed before updating its configuration
+  ansible.builtin.assert:
+    that: _eden_running.rc != 0
+    fail_msg: "Close Eden before running seed_configs (Eden overwrites qt-config.ini on exit)."
+
+- name: Ensure Eden configuration, data, and flat ROM symlink directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ dg_eden_config_dir }}"
+    - "{{ dg_eden_roms_dir }}"
+    - "{{ dg_eden_data_dir }}/nand"
+    - "{{ dg_eden_data_dir }}/sdmc"
+    - "{{ dg_eden_load_dir }}"
+    - "{{ dg_eden_data_dir }}/dump"
+    - "{{ dg_eden_data_dir }}/tas"
+    - "{{ dg_eden_data_dir }}/screenshots"
+
+- name: Synchronize flat Switch ROM symlinks into Eden ROM directory (skipping noload.txt trees)
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import os, sys
+        from pathlib import Path
+
+        src_root = Path(sys.argv[1])
+        dst_root = Path(sys.argv[2])
+        dst_root.mkdir(parents=True, exist_ok=True)
+
+        wanted = {}  # link_name -> target_path
+        seen_ident = set()  # (filename_lower, file_size) to drop exact duplicate folders
+
+        if src_root.is_dir():
+            for dirpath, dirnames, filenames in os.walk(src_root):
+                dp = Path(dirpath)
+                if (dp / "noload.txt").exists() and dp != src_root:
+                    dirnames[:] = []
+                    continue
+                dirnames[:] = sorted(
+                    d for d in dirnames
+                    if not d.startswith(".") and not (dp / d / "noload.txt").exists()
+                )
+                for fn in sorted(filenames):
+                    if fn.startswith(".") or Path(fn).suffix.lower() not in (".nsp", ".xci"):
+                        continue
+                    full = dp / fn
+                    try:
+                        sz = full.stat().st_size
+                    except OSError:
+                        continue
+                    ident = (fn.strip().lower(), sz)
+                    if ident in seen_ident:
+                        continue
+                    seen_ident.add(ident)
+                    link_name = fn.strip()
+                    if link_name in wanted:
+                        link_name = f"{dp.name} - {link_name}"
+                    wanted[link_name] = str(full)
+
+        changed = False
+        for existing in sorted(dst_root.iterdir()):
+            if existing.name not in wanted:
+                if existing.is_symlink() or existing.is_file():
+                    existing.unlink()
+                    changed = True
+            elif not existing.is_symlink() or os.readlink(existing) != wanted[existing.name]:
+                if existing.exists() or existing.is_symlink():
+                    existing.unlink()
+                existing.symlink_to(wanted[existing.name])
+                changed = True
+
+        for name, target in sorted(wanted.items()):
+            lp = dst_root / name
+            if not lp.exists() and not lp.is_symlink():
+                lp.symlink_to(target)
+                changed = True
+
+        print(f"{'changed' if changed else 'ok'}:{len(wanted)}")
+      - "{{ dg_switch_roms_source }}"
+      - "{{ dg_eden_roms_dir }}"
+  register: _eden_rom_links
+  changed_when: "_eden_rom_links.stdout.startswith('changed:')"
+
+- name: Configure Eden Data Storage and Game Directories in qt-config.ini
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import re, shutil, sys
+        from pathlib import Path
+
+        ini_path = Path(sys.argv[1])
+        data_dir = sys.argv[2]
+        load_dir = sys.argv[3]
+        roms_dir = sys.argv[4]
+        cache_dir = Path(sys.argv[5])
+
+        orig = ini_path.read_text(encoding="utf-8", errors="surrogateescape") if ini_path.is_file() else ""
+
+        ds_updates = [
+            ("dump_directory", f"{data_dir}/dump"),
+            ("dump_directory\\default", "false"),
+            ("load_directory", load_dir),
+            ("load_directory\\default", "false"),
+            ("nand_directory", f"{data_dir}/nand"),
+            ("nand_directory\\default", "false"),
+            ("sdmc_directory", f"{data_dir}/sdmc"),
+            ("sdmc_directory\\default", "false"),
+            ("tas_directory", f"{data_dir}/tas"),
+            ("tas_directory\\default", "false"),
+        ]
+
+        ui_updates = [
+            ("Paths\\romsPath", roms_dir),
+            ("Paths\\romsPath\\default", "false"),
+            ("Paths\\gamedirs\\size", "4"),
+            ("Paths\\gamedirs\\1\\path", "SDMC"),
+            ("Paths\\gamedirs\\1\\deep_scan", "false"),
+            ("Paths\\gamedirs\\1\\deep_scan\\default", "true"),
+            ("Paths\\gamedirs\\1\\expanded", "true"),
+            ("Paths\\gamedirs\\1\\expanded\\default", "true"),
+            ("Paths\\gamedirs\\2\\path", "UserNAND"),
+            ("Paths\\gamedirs\\2\\deep_scan", "false"),
+            ("Paths\\gamedirs\\2\\deep_scan\\default", "true"),
+            ("Paths\\gamedirs\\2\\expanded", "true"),
+            ("Paths\\gamedirs\\2\\expanded\\default", "true"),
+            ("Paths\\gamedirs\\3\\path", "SysNAND"),
+            ("Paths\\gamedirs\\3\\deep_scan", "false"),
+            ("Paths\\gamedirs\\3\\deep_scan\\default", "true"),
+            ("Paths\\gamedirs\\3\\expanded", "true"),
+            ("Paths\\gamedirs\\3\\expanded\\default", "true"),
+            ("Paths\\gamedirs\\4\\path", roms_dir),
+            ("Paths\\gamedirs\\4\\deep_scan", "false"),
+            ("Paths\\gamedirs\\4\\deep_scan\\default", "true"),
+            ("Paths\\gamedirs\\4\\expanded", "true"),
+            ("Paths\\gamedirs\\4\\expanded\\default", "true"),
+            ("UIGameList\\show_add_ons", "true"),
+            ("UIGameList\\show_add_ons\\default", "true"),
+        ]
+
+        # Parse file into sections while preserving exact raw lines and formatting
+        lines = orig.splitlines(keepends=True) if orig else []
+        sections = []  # [(header_or_None, [lines])]
+        cur_hdr = None
+        cur_lines = []
+        for ln in lines:
+            s = ln.strip()
+            if s.startswith("[") and s.endswith("]"):
+                sections.append((cur_hdr, cur_lines))
+                cur_hdr = s
+                cur_lines = []
+            else:
+                cur_lines.append(ln)
+        sections.append((cur_hdr, cur_lines))
+
+        def apply_section(sec_name: str, updates: list, drop_re=None):
+            found = False
+            update_map = dict(updates)
+            for idx, (hdr, slines) in enumerate(sections):
+                if hdr != sec_name:
+                    continue
+                found = True
+                # Preserve trailing blank lines at the end of the section
+                tail = []
+                while slines and slines[-1].strip() == "":
+                    tail.insert(0, slines.pop())
+                seen = set()
+                new_slines = []
+                for ln in slines:
+                    if "=" in ln and not ln.lstrip().startswith(("#", ";")):
+                        k, v = ln.split("=", 1)
+                        k_s = k.strip()
+                        if drop_re and drop_re.match(k_s) and k_s not in update_map:
+                            continue
+                        if k_s == "Paths\\recentFiles" and "--version" in v:
+                            cleaned = re.sub(r'"--version,\s*', '"', v)
+                            cleaned = re.sub(r'^--version,\s*', '', cleaned)
+                            ln = f"{k_s}={cleaned}"
+                        if k_s in update_map:
+                            if k_s in seen:
+                                continue
+                            seen.add(k_s)
+                            new_slines.append(f"{k_s}={update_map[k_s]}\n")
+                            continue
+                    new_slines.append(ln)
+                for k_s, val in updates:
+                    if k_s not in seen:
+                        new_slines.append(f"{k_s}={val}\n")
+                new_slines.extend(tail if tail else ["\n"])
+                sections[idx] = (hdr, new_slines)
+                break
+            if not found:
+                body = [f"{k_s}={val}\n" for k_s, val in updates] + ["\n\n"]
+                sections.append((sec_name, body))
+
+        apply_section("[Data%20Storage]", ds_updates)
+        apply_section("[UI]", ui_updates, drop_re=re.compile(r"^Paths\\gamedirs\\"))
+
+        out_parts = []
+        for hdr, slines in sections:
+            if hdr is not None:
+                out_parts.append(f"{hdr}\n")
+            out_parts.extend(slines)
+        new_text = "".join(out_parts)
+
+        if new_text != orig:
+            tmp = ini_path.with_name("qt-config.ini.tmp")
+            tmp.write_text(new_text, encoding="utf-8", errors="surrogateescape")
+            tmp.replace(ini_path)
+            gl_cache = cache_dir / "game_list"
+            if gl_cache.is_dir():
+                shutil.rmtree(gl_cache)
+            print("changed")
+        else:
+            print("ok")
+      - "{{ dg_eden_qt_config }}"
+      - "{{ dg_eden_data_dir }}"
+      - "{{ dg_eden_load_dir }}"
+      - "{{ dg_eden_roms_dir }}"
+      - "{{ dg_eden_cache_dir }}"
+  register: _eden_ini_cfg
+  changed_when: (_eden_ini_cfg.stdout | trim) == "changed"

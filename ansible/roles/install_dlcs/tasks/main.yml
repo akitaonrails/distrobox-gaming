@@ -72,21 +72,29 @@
     mode: "0755"
   when: dg_switch_updates_source | length > 0 and (_switch_updates_dir.stat.exists | default(false))
 
-- name: Find Switch NSP files in staging directory
+- name: Find Switch update/DLC packages in staging directory
   ansible.builtin.find:
     paths: "{{ dg_switch_updates_source }}"
-    patterns: "*.nsp"
+    patterns:
+      - "*.nsp"
+      - "*.nsz"
+      - "*.rar"
     recurse: true
   register: _switch_nsps
   when: dg_switch_updates_source | length > 0 and (_switch_updates_dir.stat.exists | default(false))
 
-- name: Extract Switch NSPs to Eden NAND
+- name: Extract and deduplicate Switch updates, DLCs, and LayeredFS mods for Eden
   ansible.builtin.command: >-
     python3 {{ dg_box_home }}/scripts/install_switch_updates.py
     {{ dg_switch_updates_source }}
     --dest {{ dg_eden_nand_registered }}
+    --keys-dir {{ dg_eden_keys_dir }}
+    --load-dir {{ dg_eden_load_dir }}
+    --cache-dir {{ dg_eden_cache_dir }}
   register: _switch_extract
-  changed_when: "'extracted' in _switch_extract.stdout and '0 NCAs' not in _switch_extract.stdout"
+  changed_when: >-
+    'Complete:' in _switch_extract.stdout and
+    not ('0 NCAs extracted, 0 tickets, 0 superseded removed, 0 mods linked' in _switch_extract.stdout)
   when:
     - dg_switch_updates_source | length > 0
     - _switch_updates_dir.stat.exists | default(false)
