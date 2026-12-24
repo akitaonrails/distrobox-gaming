@@ -504,3 +504,17 @@ dg_save_sets:
                                         "tools/gt4-specii-revisited/data/photos",
                                         "tools/gt4-specii-revisited/data/suspended",
                                         "file:tools/gt4-specii-revisited/data/config.ini"] }
+  # Gran Turismo Sport (RyGT PS4 recompilation under Wine): GAME-005 per-title
+  # save & /download0 store (user/savedata/CUSA03220), PS4 profile/trophy data
+  # (user/home, user/custom_trophy), user registry (users.json), per-game
+  # renderer/input settings, window layout, custom SVG decals, and carried-over
+  # offline livery scripts (excludes shaders/ and 95 GB NAS game dump).
+  - { name: rygt-gt-sport,        src: ["tools/rygt/releases/{{ dg_rygt_release_tag }}/user/savedata",
+                                        "tools/rygt/releases/{{ dg_rygt_release_tag }}/user/home",
+                                        "tools/rygt/releases/{{ dg_rygt_release_tag }}/user/custom_trophy",
+                                        "tools/rygt/releases/{{ dg_rygt_release_tag }}/user/custom_configs",
+                                        "tools/rygt/releases/{{ dg_rygt_release_tag }}/user/input_config",
+                                        "tools/rygt/releases/{{ dg_rygt_release_tag }}/decals",
+                                        "tools/rygt/releases/{{ dg_rygt_release_tag }}/patches/scripts",
+                                        "file:tools/rygt/releases/{{ dg_rygt_release_tag }}/user/users.json",
+                                        "file:tools/rygt/releases/{{ dg_rygt_release_tag }}/user/imgui.ini"] }

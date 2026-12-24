@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare RyGT's own view of a backported GT Sport dump."""
+"""Prepare RyGT's 1.69 backport update overlay and app0 sce_sys metadata."""
 
 import json
 from pathlib import Path
@@ -12,50 +12,65 @@ overlay = Path(overlay_name)
 release = Path(release_name)
 changed = False
 
+# Sony PS4 retail max DOWNLOAD_DATA_SIZE is 1024 MiB (1 GiB = 1,048,576 KiB).
+# Backported param.sfo files often omit DOWNLOAD_DATA_SIZE, which leaves
+# libkernel's g_downloadDataSizeMiB at 0, causing
+# sceAppContentDownloadDataGetAvailableSpaceKb("/download0") to throw
+# "the title declares no download data" and triggering GT Sport's fatal
+# NOT_ENOUGH_SPACE_DB dialog on database initialization/recovery.
+want_meta = json.dumps({
+    "titleId": "CUSA03220",
+    "defaultLanguage": "en-US",
+    "downloadDataSize": 1024,
+    "localizedParameters": {"en-US": {"titleName": "Gran Turismo Sport"}},
+}, indent=2) + "\n"
+
 if mode == "before":
-    source = (game / "sce_sys/param.sfo").read_bytes()
-    if source.count(b"01.00\0") != 1:
+    overlay_sys = overlay / "sce_sys"
+    overlay_sys.mkdir(parents=True, exist_ok=True)
+    source_sfo = (game / "sce_sys/param.sfo").read_bytes()
+    if source_sfo.count(b"01.00\0") != 1:
         raise SystemExit("expected one backport APP_VER=01.00; inspect dump before conversion")
-    target = overlay / "sce_sys/param.sfo"
-    patched = source.replace(b"01.00\0", b"01.69\0", 1)
-    if not target.exists() or target.read_bytes() != patched:
-        target.write_bytes(patched)
+    target_sfo = overlay_sys / "param.sfo"
+    patched_sfo = source_sfo.replace(b"01.00\0", b"01.69\0", 1)
+    if not target_sfo.exists() or target_sfo.read_bytes() != patched_sfo:
+        target_sfo.write_bytes(patched_sfo)
         changed = True
-    eboot = overlay / "eboot.bin"
-    if not eboot.is_symlink():
-        if eboot.exists():
-            raise SystemExit("refusing to replace existing update eboot.bin")
-        eboot.symlink_to(game / "eboot.bin")
-        changed = True
-elif mode == "after":
-    output = release / "app0/sce_sys"
-    source = game / "sce_sys"
-    if output.is_symlink():
-        if output.resolve() not in {source.resolve(), (overlay / "sce_sys").resolve()}:
-            raise SystemExit("refusing to replace unexpected sce_sys symlink")
-        output.unlink()
-        output.mkdir()
-        changed = True
-    elif output.is_dir():
-        if not list(output.iterdir()):
-            changed = True
-    else:
-        raise SystemExit("converter did not create app0/sce_sys")
-    for entry in source.iterdir():
-        link = output / entry.name
+
+    for entry in sorted((game / "sce_sys").iterdir(), key=lambda p: p.name):
+        if entry.name in {"param.sfo", "param.json"}:
+            continue
+        link = overlay_sys / entry.name
         if link.is_symlink() and link.resolve() == entry.resolve():
             continue
         if link.exists() or link.is_symlink():
             raise SystemExit(f"refusing to replace existing {link}")
         link.symlink_to(entry)
         changed = True
-    metadata = output / "param.json"
-    if not metadata.exists():
-        metadata.write_text(json.dumps({
-            "titleId": "CUSA03220",
-            "defaultLanguage": "en-US",
-            "localizedParameters": {"en-US": {"titleName": "Gran Turismo Sport"}},
-        }, indent=2) + "\n")
+
+    overlay_meta = overlay_sys / "param.json"
+    if not overlay_meta.exists() or overlay_meta.read_text(encoding="utf-8") != want_meta:
+        overlay_meta.write_text(want_meta, encoding="utf-8")
+        changed = True
+
+    eboot = overlay / "eboot.bin"
+    if not eboot.is_symlink() or eboot.resolve() != (game / "eboot.bin").resolve():
+        if eboot.exists() and not eboot.is_symlink():
+            raise SystemExit("refusing to replace existing update eboot.bin")
+        if eboot.is_symlink():
+            eboot.unlink()
+        eboot.symlink_to(game / "eboot.bin")
+        changed = True
+elif mode == "after":
+    # FEAT-GTS-259 & FEAT-GTS-291: /app0 is layered directly from
+    # app0/CUSA03220 -> update-1.69-backport -> CUSA03220 without linking the
+    # 95 GB gt*.vol archives into app0. Ensure app0/CUSA03220/sce_sys/param.json
+    # also carries downloadDataSize so top-layer lookups always resolve cleanly.
+    app0_sys = release / "app0/CUSA03220/sce_sys"
+    app0_sys.mkdir(parents=True, exist_ok=True)
+    app0_meta = app0_sys / "param.json"
+    if not app0_meta.exists() or app0_meta.read_text(encoding="utf-8") != want_meta:
+        app0_meta.write_text(want_meta, encoding="utf-8")
         changed = True
 else:
     raise SystemExit("expected before or after")

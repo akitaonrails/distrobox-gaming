@@ -1,27 +1,87 @@
----
 # Gran Turismo Sport CUSA03220, RyGT Windows port through Wine.
-dg_rygt_repo: mlgprorektm8/RyGT
-dg_rygt_release_tag: gt-sport-2026-10-22
-dg_rygt_asset_name: GTSport-Ryty-shadGT-2026-10-22-prerelease.zip
+dg_rygt_repo: RyGT-Team/RyGT
+dg_rygt_release_tag: rygt-2026-12-23
+dg_rygt_asset_name: RyGT-2026-12-23.zip
 dg_rygt_asset_url: "https://github.com/{{ dg_rygt_repo }}/releases/download/{{ dg_rygt_release_tag }}/{{ dg_rygt_asset_name }}"
-dg_rygt_asset_sha256: 299a3aa1dfbe48924c2b046427f40cc7fab15f5f36a270a083a6914ccffd57a5
+dg_rygt_asset_sha256: c68049c7ba08a7e98beba70b7a057b73ee134593ad6f96f2dcf4f12bc4a81b72
+dg_rygt_staged_zip: "{{ dg_roms_final_root }}/PC/releases/{{ dg_rygt_asset_name }}"
 dg_rygt_cache_dir: "{{ dg_box_home }}/cache/rygt"
-dg_rygt_game_dir: "{{ dg_ps4_rom_root }}/CUSA03220"
-dg_rygt_release_dir: "{{ dg_rom_rare_root }}/ps4-ports/rygt/releases/{{ dg_rygt_release_tag }}"
-dg_rygt_previous_release_tag: gt-sport-2026-10-15
-dg_rygt_previous_user_dir: "{{ dg_rom_rare_root }}/ps4-ports/rygt/releases/{{ dg_rygt_previous_release_tag }}/user"
+dg_rygt_title_id: CUSA03220
+dg_rygt_game_exe: "Gran Turismo Sport.exe"
+dg_rygt_game_dir: "{{ dg_ps4_rom_root }}/{{ dg_rygt_title_id }}"
+# RyGT writes shaders/, user/ (PS4 saves under user/savedata/CUSA03220), temp0/,
+# and logs/ directly inside its release directory. Keep the runtime folder on
+# writable local storage under dg_box_home while CUSA03220.RyGT.ini layers /app0
+# directly from the read-only NAS game dump so container-hardened read-only NAS
+# mounts never block shader/save writes.
+dg_rygt_root: "{{ dg_box_home }}/tools/rygt"
+dg_rygt_release_dir: "{{ dg_rygt_root }}/releases/{{ dg_rygt_release_tag }}"
+dg_rygt_previous_release_tag: gt-sport-2026-10-22
+dg_rygt_previous_release_dir: "{{ dg_rygt_root }}/releases/{{ dg_rygt_previous_release_tag }}"
+dg_rygt_legacy_nas_previous_dir: "{{ dg_rom_rare_root }}/ps4-ports/rygt/releases/{{ dg_rygt_previous_release_tag }}"
 dg_rygt_update_overlay: "{{ dg_rygt_release_dir }}/update-1.69-backport"
 dg_rygt_font_source: "{{ dg_rygt_release_dir }}/.dg-font-source"
 dg_rygt_font2_source: "{{ dg_box_home }}/.local/share/shadPS4/sys_fonts/font2"
 dg_rygt_prefix: "{{ dg_box_home }}/wineprefixes/rygt"
+dg_rygt_shader_cache_dir: "{{ dg_box_home }}/.cache/rygt-nvidia"
+dg_rygt_fast_shaders_dir: "{{ dg_rygt_root }}/fast-shaders-shim"
 dg_rygt_launcher: "{{ dg_box_home }}/bin/rygt-gt-sport"
-# The game is an ImGui windowed app: user/imgui.ini sizes its main window,
-# and a layout saved on the portrait monitor (or a default) leaves a small
-# sliver that looks like "did not launch". Portrait-sized windows are repaired
-# to this landscape size by the role; a sane landscape layout is left alone.
+
+# PS4 Pro preset ("full" enables GT Sport's native 4K UI + 3200x1800 -> 4K Pro
+# reconstruction, 1.3x level-of-detail distance, 60 FPS replays/photo mode, and
+# race motion blur via RYGT_NEO/SHADGT_NEO/SHADGT_PS4_PRO=2160; set "off" for
+# base PS4 1080p).
+dg_rygt_pro_mode: full
+
+# Maximal documented-safe RTX 5090 / 4K GPU settings enforced in
+# user/custom_configs/CUSA03220.json:
+# - Borderless 3840x2160 output, Fast Flips frame pacing, 4K UI, wet-road
+#   reflections, 32 GB+ RAM budget (512 MiB image recycle), PS4 Pro Full preset;
+# - precompile_shaders: true + shader_pretranslate: true + compile_mode: 2
+#   ("Keep going (objects pop in)", async background builds without 0-FPS pause
+#   or 50 ms slow-motion throttling).
+dg_rygt_gpu_shader_config:
+  native_renderer: true
+  full_screen: true
+  full_screen_mode: Borderless
+  window_width: 3840
+  window_height: 2160
+  system_ram_gb: 32
+  image_recycle_mb: 512
+  fast_flips: true
+  ui_hires: true
+  wet_reflections: true
+  ps4_pro_mode: "{{ dg_rygt_pro_mode }}"
+  ps4_pro_checkerboard: true
+  ps4_pro_blur: true
+  ps4_pro_replays60: true
+  ps4_pro_lod: true
+  precompile_shaders: true
+  shader_pretranslate: true
+  compile_mode: 2
+  compile_freeze: false
+
 dg_rygt_display_size: "3840,2160"
 
 # Enable Polyphony Digital's built-in GT Sport 1.69 Debug Menu ("product" -> "debug"
-# at 0x02b82af0 in GTSport.exe / 0x02ab2af0 in convert/eboot.elf; reversible) for
-# adding credits up to the cap, cars, tickets, and unlocking inventory offline.
+# in Gran Turismo Sport.exe and convert/CUSA03220/eboot.elf; reversible, updates
+# Gran Turismo Sport.exe.sha256 so RyGTLauncher's integrity check stays clean).
 dg_rygt_debug_menu: true
+
+# Route WineBus through Linux SDL2 (/dev/input/event*) instead of raw hidraw so
+# the 8BitDo Ultimate 2 works inside the hardened gaming container even after
+# controller sleep/reconnect assigns a new host /dev/hidrawN node.
+dg_rygt_winebus_registry:
+  - { name: DisableHidraw, value: 1 }
+  - { name: DisableInput, value: 1 }
+  - { name: "Enable SDL", value: 1 }
+  - { name: "Map Controllers", value: 1 }
+
+# Wine's GDI+ FontFamily.GenericMonospace looks up "Courier New" (and RyGTLauncher's
+# Dark.Mono requests "Consolas"). Map them to Noto Sans Mono / Noto Sans inside the
+# prefix so headless --setup and the WinForms launcher UI run without corefonts.
+dg_rygt_font_substitutes:
+  - { name: "Courier New", value: "Noto Sans Mono" }
+  - { name: "Consolas", value: "Noto Sans Mono" }
+  - { name: "Segoe UI", value: "Noto Sans" }
+  - { name: "Arial", value: "Noto Sans" }

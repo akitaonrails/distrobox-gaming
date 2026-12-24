@@ -11,7 +11,46 @@ if [ ! -e /.dockerenv ]; then
 fi
 
 cd "{{ dg_rygt_release_dir }}"
+mkdir -p "{{ dg_rygt_shader_cache_dir }}" "{{ dg_rygt_release_dir }}/logs/{{ dg_rygt_title_id }}"
 export WINEPREFIX="{{ dg_rygt_prefix }}"
 export WINEDEBUG=-all
+# Disable Wine's broken Windows.Gaming.Input stub so RyGT's SDL2/XInput pad
+# enumeration always binds the WineBus SDL controller cleanly.
+export WINEDLLOVERRIDES="${WINEDLLOVERRIDES:-windows.gaming.input=d}"
 export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/nvidia_icd.json}"
-exec wine ./GTSport.exe "$@"
+# RyGT relies on the graphics driver's own Vulkan pipeline cache; use a
+# dedicated uncapped NVIDIA cache dir on local NVMe so the default 1 GiB
+# GLCache limit never evicts GT Sport's compiled shaders.
+export __GL_SHADER_DISK_CACHE=1
+export __GL_SHADER_DISK_CACHE_PATH="{{ dg_rygt_shader_cache_dir }}"
+export __GL_SHADER_DISK_CACHE_SKIP_CLEANUP=1
+# Bypass Wine's O(N^2) case-insensitive getdents64 directory scans on any loose
+# files in shaders/ by reporting FS_CASEFOLD_FL on .../shaders directory fds.
+export LD_LIBRARY_PATH="{{ dg_rygt_fast_shaders_dir }}/lib64:{{ dg_rygt_fast_shaders_dir }}/lib32${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LD_PRELOAD="librygt_fast_shaders.so${LD_PRELOAD:+:$LD_PRELOAD}"
+# Standard unified-launcher runtime switches for GT Sport (StartGameGts),
+# keeping FIX-SGT-364's SHADGT_MANIFEST_RECORD=0 default (avoids re-running the
+# shader frontend on the command thread during play) and keeping all precompiled
+# pipelines resident in RAM/VRAM on this RTX 5090 host (SHADGT_PRECOMPILE_KEEP=-1):
+export SHADGT_GAME="${SHADGT_GAME:-gts}"
+export SHADGT_SHADER_OBJECT="${SHADGT_SHADER_OBJECT:-0}"
+export SHADGT_MANIFEST_PRETRANSLATE="${SHADGT_MANIFEST_PRETRANSLATE:-1}"
+export SHADGT_PREWARM="${SHADGT_PREWARM:-1}"
+export SHADGT_PRECOMPILE_KEEP="${SHADGT_PRECOMPILE_KEEP:--1}"
+export SHADGT_PRECOMPILE_COMPUTE="${SHADGT_PRECOMPILE_COMPUTE:-1}"
+{% if dg_rygt_pro_mode == 'full' %}
+# PS4 Pro Full preset (ConfigurePro): 4K UI + 3200x1800 -> 4K reconstruction,
+# 1.3x LOD distance, 60 FPS replays/photo mode, and race motion blur.
+export RYGT_NEO="${RYGT_NEO:-1}"
+export SHADGT_NEO="${SHADGT_NEO:-1}"
+export SHADGT_PS4_PRO="${SHADGT_PS4_PRO:-2160}"
+export SHADGT_NEO_EXTRAS="${SHADGT_NEO_EXTRAS:-blur,replays60,lod}"
+export RYGT_NEO_EXTRAS="${RYGT_NEO_EXTRAS:-blur,replays60,lod}"
+{% endif %}
+# Disable shadGT's hybrid/slow-core thread affinity filter so shader translation
+# and pipeline compilation schedule across all logical CPU threads (all 32
+# threads on Ryzen 9 7950X3D instead of half the CPU).
+export SHADGT_COMPILE_CORES="${SHADGT_COMPILE_CORES:-0}"
+export SHADGT_FAST_CORES="${SHADGT_FAST_CORES:-0}"
+export SHADGT_BUILD_ON_SLOW_CORES="${SHADGT_BUILD_ON_SLOW_CORES:-0}"
+exec wine "./{{ dg_rygt_game_exe }}" "$@"

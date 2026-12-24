@@ -24,18 +24,49 @@
   loop:
     - "{{ dg_rygt_cache_dir }}"
     - "{{ dg_rygt_release_dir }}"
+    - "{{ dg_rygt_release_dir }}/user/custom_configs"
     - "{{ dg_rygt_font_source }}/font"
     - "{{ dg_rygt_update_overlay }}/sce_sys"
+    - "{{ dg_rygt_shader_cache_dir }}"
+    - "{{ dg_rygt_fast_shaders_dir }}/lib64"
+    - "{{ dg_rygt_fast_shaders_dir }}/lib32"
     - "{{ dg_box_home }}/bin"
 
-- name: Download pinned RyGT release
+- name: Check cached RyGT release archive checksum
+  ansible.builtin.stat:
+    path: "{{ dg_rygt_cache_dir }}/{{ dg_rygt_asset_name }}"
+    checksum_algorithm: sha256
+  register: _rygt_cached_zip
+
+- name: Check staged RyGT release archive in PC/releases
+  ansible.builtin.stat:
+    path: "{{ dg_rygt_staged_zip }}"
+    checksum_algorithm: sha256
+  register: _rygt_staged_zip_stat
+  when: not (_rygt_cached_zip.stat.exists and _rygt_cached_zip.stat.checksum == dg_rygt_asset_sha256)
+
+- name: Populate RyGT cache from staged PC/releases archive
+  ansible.builtin.copy:
+    src: "{{ dg_rygt_staged_zip }}"
+    dest: "{{ dg_rygt_cache_dir }}/{{ dg_rygt_asset_name }}"
+    remote_src: true
+    mode: "0644"
+  when:
+    - not (_rygt_cached_zip.stat.exists and _rygt_cached_zip.stat.checksum == dg_rygt_asset_sha256)
+    - _rygt_staged_zip_stat.stat.exists | default(false)
+    - _rygt_staged_zip_stat.stat.checksum == dg_rygt_asset_sha256
+
+- name: Download pinned RyGT release when not already cached or staged
   ansible.builtin.get_url:
     url: "{{ dg_rygt_asset_url }}"
     dest: "{{ dg_rygt_cache_dir }}/{{ dg_rygt_asset_name }}"
     checksum: "sha256:{{ dg_rygt_asset_sha256 }}"
     mode: "0644"
+  when:
+    - not (_rygt_cached_zip.stat.exists and _rygt_cached_zip.stat.checksum == dg_rygt_asset_sha256)
+    - not ((_rygt_staged_zip_stat.stat.exists | default(false)) and _rygt_staged_zip_stat.stat.checksum == dg_rygt_asset_sha256)
 
-- name: Extract RyGT without duplicating the large game files
+- name: Extract RyGT release archive
   ansible.builtin.command:
     argv:
       - bsdtar
@@ -45,34 +76,79 @@
       - '1'
       - -C
       - "{{ dg_rygt_release_dir }}"
-    creates: "{{ dg_rygt_release_dir }}/RyGT.exe"
+    creates: "{{ dg_rygt_release_dir }}/RyGTLauncher.exe"
 
-- name: Check the previous RyGT user directory
+- name: Seed packaged default CUSA03220.json before merging prior user data
+  ansible.builtin.copy:
+    src: "{{ dg_rygt_release_dir }}/launcher/defaults/user/custom_configs/{{ dg_rygt_title_id }}.json"
+    dest: "{{ dg_rygt_release_dir }}/user/custom_configs/{{ dg_rygt_title_id }}.json"
+    remote_src: true
+    force: false
+    mode: "0644"
+
+- name: Check previous local and legacy NAS RyGT release directories for save/patch migration
   ansible.builtin.stat:
-    path: "{{ dg_rygt_previous_user_dir }}"
-  register: _rygt_previous_user
+    path: "{{ item }}"
+  loop:
+    - "{{ dg_rygt_previous_release_dir }}"
+    - "{{ dg_rygt_legacy_nas_previous_dir }}"
+  register: _rygt_prev_dirs
 
-- name: Bring existing saves and settings into the new release
+- name: Migrate saves, profile data, decals, and offline livery scripts from previous RyGT release
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import os, pathlib, shutil, subprocess, sys
+        dst = pathlib.Path(sys.argv[1])
+        serial = sys.argv[2]
+        candidates = [pathlib.Path(p) for p in sys.argv[3:] if p]
+        srcs = [p for p in candidates if p.is_dir() and p.resolve() != dst.resolve()]
+        changed = False
+        def sync_dir(s, d, excludes=()):
+            global changed
+            if not s.is_dir():
+                return
+            d.mkdir(parents=True, exist_ok=True)
+            cmd = ["rsync", "-rlpt", "--ignore-existing", "--itemize-changes"]
+            for ex in excludes:
+                cmd.append(f"--exclude={ex}")
+            cmd.extend([str(s) + "/", str(d) + "/"])
+            res = subprocess.run(cmd, check=True, capture_output=True, text=True)
+            if any(ln[:1] in {">", "c"} for ln in res.stdout.splitlines()):
+                changed = True
+        for src in srcs:
+            # Preserve packaged 2026-12-23 custom_configs schema while bringing over
+            # user/home, user/custom_trophy, user/input_config, users.json, imgui.ini.
+            sync_dir(src / "user", dst / "user", excludes=("/custom_configs/", "/cache/", "/log/"))
+            # GAME-005 per-serial savedata layout (_sd and download0 moved under user/savedata/CUSA03220/)
+            sync_dir(src / "user/savedata" / serial, dst / "user/savedata" / serial)
+            sync_dir(src / "_sd", dst / "user/savedata" / serial / "_sd")
+            sync_dir(src / "download0", dst / "user/savedata" / serial / "download0")
+            sync_dir(src / "decals", dst / "decals")
+            # Preserve offline livery & decal .ADC scripts carried from pre-2026-11-16 installs
+            sync_dir(src / "patches/scripts", dst / "patches/scripts")
+        if changed:
+            print("rygt-migrated")
+      - "{{ dg_rygt_release_dir }}"
+      - "{{ dg_rygt_title_id }}"
+      - "{{ dg_rygt_previous_release_dir if (_rygt_prev_dirs.results[0].stat.isdir | default(false)) else '' }}"
+      - "{{ dg_rygt_legacy_nas_previous_dir if (_rygt_prev_dirs.results[1].stat.isdir | default(false)) else '' }}"
+  register: _rygt_migrate
+  changed_when: "'rygt-migrated' in _rygt_migrate.stdout"
+
+- name: Stage owned PS4 fonts for RyGT converter
   ansible.builtin.command:
     argv:
       - rsync
-      - -a
+      - -rlpt
       - --ignore-existing
       - --itemize-changes
-      - "{{ dg_rygt_previous_user_dir }}/"
-      - "{{ dg_rygt_release_dir }}/user/"
-  register: _rygt_user_sync
-  # --itemize-changes prints a line per file even when nothing transferred
-  # (".f..." for up-to-date); only ">" (file) / "c" (dir) lines are changes.
-  changed_when: _rygt_user_sync.stdout_lines | select('match', '^[>c]') | list | length > 0
-  when: _rygt_previous_user.stat.isdir | default(false)
-
-- name: Stage owned PS4 fonts for RyGT converter
-  ansible.builtin.copy:
-    src: "{{ dg_rygt_font2_source }}/"
-    dest: "{{ dg_rygt_font_source }}/font2/"
-    remote_src: true
-    mode: preserve
+      - "{{ dg_rygt_font2_source }}/"
+      - "{{ dg_rygt_font_source }}/font2/"
+  register: _rygt_fonts_sync
+  changed_when: _rygt_fonts_sync.stdout_lines | select('match', '^[>c]') | list | length > 0
 
 - name: Install RyGT overlay preparation script
   ansible.builtin.template:
@@ -92,91 +168,55 @@
   register: _rygt_before
   changed_when: "'changed' in _rygt_before.stdout"
 
-- name: Configure RyGT setup paths
+- name: Configure per-title CUSA03220.RyGT.ini setup and app0 layer paths
   ansible.builtin.template:
     src: RyGT.ini.j2
-    dest: "{{ dg_rygt_release_dir }}/RyGT.ini"
+    dest: "{{ dg_rygt_release_dir }}/{{ dg_rygt_title_id }}.RyGT.ini"
     mode: "0644"
 
-- name: Convert GT Sport once in the dedicated Wine prefix
+- name: Configure Wine GDI+ monospace and UI font substitutes for RyGTLauncher
+  ansible.builtin.shell: |
+    set -eu
+    distrobox-enter -T -n "{{ dg_box_name }}" -- sh -lc '
+      set -eu
+      export WINEPREFIX="{{ dg_rygt_prefix }}"
+      export WINEDEBUG=-all
+      key="HKEY_LOCAL_MACHINE\Software\Microsoft\Windows NT\CurrentVersion\FontSubstitutes"
+      name="{{ item.name }}"
+      value="{{ item.value }}"
+      if env -u PYTHONHOME -u PYTHONPATH wine reg query "$key" /v "$name" 2>/dev/null | grep -Fq "$value"; then
+        exit 0
+      fi
+      env -u PYTHONHOME -u PYTHONPATH wine reg add "$key" /v "$name" /t REG_SZ /d "$value" /f >/dev/null
+      printf "%s\n" "fontsub-updated"
+    '
+  args:
+    chdir: "{{ dg_box_home }}"
+  register: _rygt_fontsub
+  changed_when: "'fontsub-updated' in _rygt_fontsub.stdout"
+  loop: "{{ dg_rygt_font_substitutes }}"
+  loop_control:
+    label: "{{ item.name }}={{ item.value }}"
+
+- name: Convert GT Sport once in the dedicated Wine prefix via headless RyGTLauncher --setup
   ansible.builtin.command:
     argv:
-      - timeout
-      - --signal=TERM
-      - --kill-after=10s
-      - 120s
-      - distrobox
-      - enter
+      - distrobox-enter
+      - -T
+      - -n
       - "{{ dg_box_name }}"
       - --
-      - env
-      - "WINEPREFIX={{ dg_rygt_prefix }}"
-      - WINEDEBUG=-all
-      - wine
-      - "{{ dg_rygt_release_dir }}/RyGT.exe"
-      - --setup
-    chdir: "{{ dg_rygt_release_dir }}"
-    creates: "{{ dg_rygt_release_dir }}/GTSport.exe"
-  register: _rygt_setup
-  # Newer prereleases keep the launcher open after writing the converted game.
-  failed_when: _rygt_setup.rc not in [0, 124]
+      - sh
+      - -lc
+      - >-
+        cd '{{ dg_rygt_release_dir }}' &&
+        exec timeout --signal=TERM --kill-after=10s 180s
+        env 'WINEPREFIX={{ dg_rygt_prefix }}' WINEDEBUG=-all
+        wine '{{ dg_rygt_release_dir }}/RyGTLauncher.exe' --setup --game gts
+    chdir: "{{ dg_box_home }}"
+    creates: "{{ dg_rygt_release_dir }}/{{ dg_rygt_game_exe }}"
 
-- name: Verify the converted RyGT executable and linked game files
-  ansible.builtin.stat:
-    path: "{{ dg_rygt_release_dir }}/{{ item }}"
-  loop:
-    - GTSport.exe
-    - app0/gt00.vol
-    - app0/gt.idx
-  register: _rygt_converted_files
-
-- name: Require complete RyGT setup output
-  ansible.builtin.assert:
-    that: _rygt_converted_files.results | selectattr('stat.isreg', 'defined') | selectattr('stat.isreg') | list | length == 3
-
-- name: Configure GT Sport 1.69 native Debug Menu mode in GTSport.exe (credits/cars/inventory)
-  ansible.builtin.command:
-    argv:
-      - python3
-      - -c
-      - |
-        import os, shutil, sys
-        rel = sys.argv[1]
-        enable = sys.argv[2].lower() == "true"
-        want = b"debug\x00\x00\x00" if enable else b"product\x00"
-        other = b"product\x00" if enable else b"debug\x00\x00\x00"
-        targets = [
-            (os.path.join(rel, "GTSport.exe"), 0x02B82AF0),
-            (os.path.join(rel, "convert", "eboot.elf"), 0x02AB2AF0),
-        ]
-        changed = False
-        for path, off in targets:
-            if not os.path.isfile(path):
-                continue
-            with open(path, "r+b") as f:
-                f.seek(off - 16)
-                window = f.read(32)
-                assert window[:16] == b"\x00" * 16 and window[24:32] == b"\x00" * 8, (
-                    f"Unexpected context around {hex(off)} in {path}: {window!r}"
-                )
-                cur = window[16:24]
-                if cur == want:
-                    continue
-                assert cur == other, f"Unexpected mode string at {hex(off)} in {path}: {cur!r}"
-                bak = path + ".orig.bak"
-                if enable and not os.path.exists(bak):
-                    shutil.copy2(path, bak)
-                f.seek(off)
-                f.write(want)
-                changed = True
-        if changed:
-            print("rygt-debug-updated")
-      - "{{ dg_rygt_release_dir }}"
-      - "{{ dg_rygt_debug_menu | bool | string }}"
-  register: _rygt_debug
-  changed_when: "'rygt-debug-updated' in _rygt_debug.stdout"
-
-- name: Repair the converter's unsupported NAS junction and seed title metadata
+- name: Ensure top-layer app0/CUSA03220/sce_sys/param.json metadata is present
   ansible.builtin.command:
     argv:
       - python3
@@ -188,11 +228,163 @@
   register: _rygt_after
   changed_when: "'changed' in _rygt_after.stdout"
 
+- name: Verify converted Gran Turismo Sport executable and guest PRX modules
+  ansible.builtin.stat:
+    path: "{{ dg_rygt_release_dir }}/{{ item }}"
+    follow: true
+  loop:
+    - "{{ dg_rygt_game_exe }}"
+    - "app0/{{ dg_rygt_title_id }}/sce_module/libc.prx.guest.prx"
+  register: _rygt_converted_files
+
+- name: Require complete RyGT setup output
+  ansible.builtin.assert:
+    that: _rygt_converted_files.results | selectattr('stat.isreg', 'defined') | selectattr('stat.isreg') | list | length == 2
+
+- name: Configure GT Sport 1.69 native Debug Menu mode in Gran Turismo Sport.exe (credits/cars/inventory)
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import hashlib, os, shutil, sys
+        rel = sys.argv[1]
+        exe_name = sys.argv[2]
+        serial = sys.argv[3]
+        enable = sys.argv[4].lower() == "true"
+        want = b"debug\x00\x00\x00" if enable else b"product\x00"
+        other = b"product\x00" if enable else b"debug\x00\x00\x00"
+        guard_pre = b"\x00" * 16
+        guard_post = b"\x00" * 8
+        changed = False
+
+        def locate_offset(data, hint_off):
+            if hint_off is not None and 16 <= hint_off <= len(data) - 16:
+                w = data[hint_off - 16 : hint_off + 16]
+                if w[:16] == guard_pre and w[24:32] == guard_post and w[16:24] in (want, other):
+                    return hint_off
+            # Fallback: scan for the exact 32-byte build-mode slot near "online_debug" / "qa" literals
+            matches = []
+            for needle in (guard_pre + want + guard_post, guard_pre + other + guard_post):
+                idx = 0
+                while True:
+                    idx = data.find(needle, idx)
+                    if idx == -1:
+                        break
+                    # Verify nearby GT Sport build-mode table markers within +/- 256 bytes
+                    neighborhood = data[max(0, idx - 256) : min(len(data), idx + 288)]
+                    if b"qa\x00" in neighborhood or b"autotest" in neighborhood or b"boot" in neighborhood:
+                        matches.append(idx + 16)
+                    idx += 1
+            uniq = sorted(set(matches))
+            assert len(uniq) == 1, f"Expected exactly 1 GT Sport build-mode slot, found {[hex(x) for x in uniq]}"
+            return uniq[0]
+
+        targets = [
+            (os.path.join(rel, exe_name), 0x02B82AF0, True),
+            (os.path.join(rel, "convert", serial, "eboot.elf"), 0x02AB2AF0, False),
+        ]
+        for path, hint, update_sha in targets:
+            if not os.path.isfile(path):
+                continue
+            with open(path, "rb") as f:
+                data = f.read()
+            off = locate_offset(data, hint)
+            cur = data[off : off + 8]
+            if cur != want:
+                assert cur == other, f"Unexpected mode string at {hex(off)} in {path}: {cur!r}"
+                bak = path + ".orig.bak"
+                if enable and not os.path.exists(bak):
+                    shutil.copy2(path, bak)
+                with open(path, "r+b") as f:
+                    f.seek(off)
+                    f.write(want)
+                changed = True
+            if update_sha:
+                sha_path = path + ".sha256"
+                with open(path, "rb") as f:
+                    digest = hashlib.sha256(f.read()).hexdigest() + "\n"
+                cur_sha = open(sha_path, "r", encoding="utf-8").read() if os.path.isfile(sha_path) else ""
+                if cur_sha.strip().lower() != digest.strip().lower():
+                    with open(sha_path, "w", encoding="utf-8") as sf:
+                        sf.write(digest)
+                    changed = True
+        if changed:
+            print("rygt-debug-updated")
+      - "{{ dg_rygt_release_dir }}"
+      - "{{ dg_rygt_game_exe }}"
+      - "{{ dg_rygt_title_id }}"
+      - "{{ dg_rygt_debug_menu | bool | string }}"
+  register: _rygt_debug
+  changed_when: "'rygt-debug-updated' in _rygt_debug.stdout"
+
+- name: Install Wine FS_CASEFOLD_FL fast-shaders shim source
+  ansible.builtin.copy:
+    src: rygt_fast_shaders.c
+    dest: "{{ dg_rygt_fast_shaders_dir }}/rygt_fast_shaders.c"
+    mode: "0644"
+  register: _rygt_fast_shaders_src
+
+- name: Check compiled 64-bit and 32-bit fast-shaders shim libraries
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - "{{ dg_rygt_fast_shaders_dir }}/lib64/librygt_fast_shaders.so"
+    - "{{ dg_rygt_fast_shaders_dir }}/lib32/librygt_fast_shaders.so"
+  register: _rygt_fast_shaders_libs
+
+- name: Compile 64-bit and 32-bit Wine fast-shaders LD_PRELOAD shim inside gaming box
+  ansible.builtin.command:
+    argv:
+      - distrobox-enter
+      - -T
+      - -n
+      - "{{ dg_box_name }}"
+      - --
+      - sh
+      - -lc
+      - >-
+        set -eu &&
+        gcc -shared -fPIC -O2 -Wall -Wextra -Werror
+        '{{ dg_rygt_fast_shaders_dir }}/rygt_fast_shaders.c'
+        -o '{{ dg_rygt_fast_shaders_dir }}/lib64/librygt_fast_shaders.so' -ldl &&
+        gcc -m32 -shared -fPIC -O2 -Wall -Wextra -Werror
+        '{{ dg_rygt_fast_shaders_dir }}/rygt_fast_shaders.c'
+        -o '{{ dg_rygt_fast_shaders_dir }}/lib32/librygt_fast_shaders.so' -ldl
+    chdir: "{{ dg_box_home }}"
+  when: >-
+    _rygt_fast_shaders_src.changed or
+    (_rygt_fast_shaders_libs.results | selectattr('stat.exists') | list | length < 2)
+
+- name: Configure 4K PS4 Pro Full, Fast Flips, and non-stalling shader settings in CUSA03220.json
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import json, pathlib, sys
+        cfg_path = pathlib.Path(sys.argv[1])
+        want_gpu = json.loads(sys.argv[2])
+        cfg_path.parent.mkdir(parents=True, exist_ok=True)
+        if cfg_path.exists():
+            data = json.loads(cfg_path.read_text(encoding="utf-8"))
+        else:
+            data = {}
+        gpu = data.setdefault("GPU", {})
+        changed = False
+        for k, v in want_gpu.items():
+            if gpu.get(k) != v:
+                gpu[k] = v
+                changed = True
+        if changed:
+            cfg_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+            print("rygt-gpu-config-updated")
+      - "{{ dg_rygt_release_dir }}/user/custom_configs/{{ dg_rygt_title_id }}.json"
+      - "{{ dg_rygt_gpu_shader_config | to_json }}"
+  register: _rygt_gpu_cfg
+  changed_when: "'rygt-gpu-config-updated' in _rygt_gpu_cfg.stdout"
+
 - name: Repair a portrait-sized ImGui window layout
-  # The game saves its window layout to user/imgui.ini on exit. A layout saved
-  # portrait (the second monitor, or a default) leaves a small window that
-  # looks like a failed launch, so portrait Size= lines become the landscape
-  # baseline; a sane landscape layout is preserved untouched.
   ansible.builtin.shell: |
     set -eu
     f='{{ dg_rygt_release_dir }}/user/imgui.ini'
@@ -206,6 +398,30 @@
     printf '%s\n' resized
   register: _rygt_imgui
   changed_when: "'resized' in _rygt_imgui.stdout"
+
+- name: Configure RyGT WineBus SDL controller policy in Wine prefix
+  ansible.builtin.shell: |
+    set -eu
+    distrobox-enter -T -n "{{ dg_box_name }}" -- sh -lc '
+      set -eu
+      export WINEPREFIX="{{ dg_rygt_prefix }}"
+      export WINEDEBUG=-all
+      key="HKEY_LOCAL_MACHINE\System\CurrentControlSet\Services\winebus"
+      name="{{ item.name }}"
+      value="{{ item.value }}"
+      if env -u PYTHONHOME -u PYTHONPATH wine reg query "$key" /v "$name" 2>/dev/null | grep -Eq "REG_DWORD[[:space:]]+0x0*${value}"; then
+        exit 0
+      fi
+      env -u PYTHONHOME -u PYTHONPATH wine reg add "$key" /v "$name" /t REG_DWORD /d "$value" /f >/dev/null
+      printf "%s\n" "winebus-updated"
+    '
+  args:
+    chdir: "{{ dg_box_home }}"
+  register: _rygt_winebus
+  changed_when: "'winebus-updated' in _rygt_winebus.stdout"
+  loop: "{{ dg_rygt_winebus_registry }}"
+  loop_control:
+    label: "{{ item.name }}={{ item.value }}"
 
 - name: Install RyGT launcher
   ansible.builtin.template:

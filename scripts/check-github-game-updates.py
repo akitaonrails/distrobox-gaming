@@ -44,7 +44,6 @@ AUTO_LATEST = {
 }
 GONE_REPOS = {
     # upstream deleted/renamed; the installed pinned copy is kept as-is
-    "gaming-rygt-gt-sport": "mlgprorektm8/RyGT is gone (HTTP 404); installed release kept",
     "gaming-doa2u-re": "Moonalesca/doa2u-re is gone (HTTP 404); installed release kept",
     "gaming-fukami-rrv": "danisandoval/fukami is gone (HTTP 404); installed release kept",
     "gaming-gt2-pc-port": "CurtisSlone/GT2-PC-Port-Mod-Kit is gone (HTTP 404); installed 0.5.1 release kept from NAS",

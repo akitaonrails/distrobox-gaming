@@ -239,7 +239,10 @@
 # dg_gow3r_base_dir: "/path/to/CUSA01623"  # owned GOW3 base dump: eboot.bin, sce_module/, sce_sys/
 # dg_rygt_game_dir: "{{ dg_ps4_rom_root }}/CUSA03220"  # decrypted GT Sport base + 1.69 backport
 # dg_rygt_font2_source: "{{ dg_box_home }}/.local/share/shadPS4/sys_fonts/font2"
-# dg_rygt_release_dir: "{{ dg_rom_rare_root }}/ps4-ports/rygt/releases/{{ dg_rygt_release_tag }}"
+# dg_rygt_root: "{{ dg_box_home }}/tools/rygt"
+# dg_rygt_release_dir: "{{ dg_rygt_root }}/releases/{{ dg_rygt_release_tag }}"
+# dg_rygt_pro_mode: full      # "full" = PS4 Pro 4K + 1.3x LOD + 60 FPS replays + blur; "off" = base PS4 1080p
+# dg_rygt_debug_menu: true    # reversible 1.69 Debug Menu ("product" -> "debug") for offline credits/cars
 # dg_rsc2_iso: "{{ dg_rom_heavy_root }}/xbox/RalliSport Challenge 2 (World) (En,Ja,Fr,De,Es,It).iso"
 # dg_rsc2_game_dir: "{{ dg_roms_final_root }}/xbox/RalliSport Challenge 2 (World) (extracted)"
 # dg_rsc2_scale: 6
