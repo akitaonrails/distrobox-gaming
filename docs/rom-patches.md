@@ -1,12 +1,14 @@
 # ROM romhack patches (`install_rom_patches`)
 
-Data-driven patcher for GBA/console romhacks distributed as **IPS** or **BPS**
-patches. Each entry hard-patches a hash-verified base ROM and writes a finished
-ROM into a library the emulators already scan (EmuDeck `roms/`, `roms_mid/…`),
-so it plays with nothing to load at runtime. Entries can also install a
+Data-driven patcher for GBA/console/handheld romhacks distributed as **IPS**,
+**BPS**, or **xdelta** (`.xdelta`) patches. Each entry hard-patches a
+hash-verified base ROM/ISO and writes a finished ROM (or deterministic CISO v1
+`.cso`) into a library the emulators already scan (EmuDeck `roms/`,
+`roms_mid/…`), so it plays with nothing to load at runtime. Entries can also
+fetch a SHA-256-pinned remote patch (`patch_url` + `patch_sha256`) or install a
 **pre-patched ROM** instead (`prepatched_src`, hash-verified copy; with
-`backup: true` it can replace a library ROM in place, keeping the original as
-`<name>.bak` and restoring it on revert).
+`backup: true` an entry can replace a library ROM in place, keeping the previous
+file as `<name>.bak` and restoring it on revert).
 
 The applier asserts the **base** SHA-1 before touching a byte and the **output**
 SHA-1 after, so a wrong-region/revision base or a corrupt patch fails loudly
@@ -42,6 +44,7 @@ correct result.
 | **Sonic the Hedgehog Vol.2 v1.7b (Terwilf, NES)** — turns Somari into a full Sonic 1 port: redesigned levels, fixed physics + spin dash, new soundtrack (EPSM expansion audio on Mesen2, classic OST otherwise), Super Sonic with all 7 emeralds, level select on Select, Konami-code secret menu. **Pre-patched ROM installed in place** (`prepatched_src`, no base check): the hack expects the "Somari (Sonic Retro Version)" dump (CRC `51589DAF`) but the box's Somari.nes is a different dump (CRC `bc879cab`). Original kept as `Somari.nes.bak`; revert restores it. | n/a — prebuilt ROM (NAS-staged `ROMS_FINAL/nes/romhack-patches/Sonic Vol 2 (v1.7b).nes`) | `nes/Somari.nes` **replaced in place** (`2b8ad733…`, 768 KiB) |
 | **Castlevania: The Holy Relics (Optomon, NES, 2017)** — complete CV1 overhaul: all-new stages, graphics, music, sub-weapons and relics. Patches the **PRG1 (Rev 1)** ROM per the author. Installed **alongside** the untouched original (second ES-DE entry). User's zip in `ROMS_FINAL/PC/mods/romhacks/`; patch NAS-staged in `ROMS_FINAL/nes/romhack-patches/`. | `nes/Castlevania (USA) (Rev 1).nes` — `2d1dcd85…` | `nes/Castlevania (USA) (Rev 1) - The Holy Relics.nes` (`7ac40468…`) |
 | **Fantasia Gameplay Hack v0.1 (tryphon, Genesis, RHDN #8579)** — removes turnaround, jump-prep and landing lag animations so Mickey keeps momentum, lightens swimming physics, shrinks Mickey's hurtbox when attacking, and adds built-in cheats (`A+B+C+Start` on title = invulnerability; while paused: `A+B+C+Right` = next scene, `A+B+C+Up` = next stage). Committed in `roles/install_rom_patches/files/fantasia_gameplay_hack_v0.1.ips` (zip archived in `ROMS_FINAL/PC/mods/romhacks/fantasia-0.1.zip` and `ROMS_FINAL/genesis/romhack-patches/`) and registered in ES-DE's cached `genesis` gamelist so `LoadGamelistOnly` picks it up immediately. | `ROMS_FINAL/genesis/Fantasia.gen` (World Rev 00 `GM MK-1021 -00`, CRC `34e04627`) — `e1d84357…` | `genesis/Fantasia (World) (Gameplay Hack v0.1).md` (`2316aba8…`, expands 512 → 640 KiB) |
+| **Gran Turismo PSP Career v1.2 (Memetrix, PSP)** — upgrades our earlier Career v1.0.0 install in place (`Gran Turismo.cso.bak` kept; vanilla disc preserved at `roms_mid/psp/originals/Gran Turismo.cso`). Full 289-event GT4-style career across 9 halls, 74 championships, 18 segmented endurance races, 46 added cars (14 new in v1.2 incl. McLaren F1, F40, 330 P4, Ford Mark IV, Miura, Murciélago SV, LFA, SLS AMG, Zonda R, Red Bull X1, FT-86, Vector W8/M12 LM, Dacia Lodgy), 5 restored cut tracks in Career/Single Race/Time Trial, up to 8-car grids (PPSSPP `PSPModel = 1`), 5-tab `R`-button tuning menu (gear ratios, LSD, brake balance, suspension, factory repaints), HUD editor, right-stick analog pedals, and Chase View presets. Career saves (`UCUS98632-CAREER`) carry over; stock save (`UCUS98632-GAMEDAT`) seeds starting garage & credits. | `ROMS_FINAL/psp/Gran Turismo (USA) (En,Fr,Es).iso` (USA UMD v1.00, CRC `9613AC93`) — `37b7ccb3…` | `roms_mid/psp/Gran Turismo.cso` **replaced in place** (`0882d124…`; intermediate ISO SHA-256 `defe5669…`, CRC `5C3DC3FA`) |
 
 ### F-Zero CGP — MSU-1 audio sidecars
 

@@ -399,6 +399,11 @@ dg_ogm_games:
     category: port
     sgdb_query: "God of War III Remastered"
     github: "{{ dg_gow3r_repo }}"
+  - desktop_id: gaming-gr2port
+    id: gr2port
+    category: port
+    sgdb_query: "Gravity Rush 2"
+    github: "{{ dg_gr2_repo }}"
   - desktop_id: gaming-rygt-gt-sport
     id: rygt-gt-sport
     category: port

@@ -518,3 +518,16 @@ dg_save_sets:
                                         "tools/rygt/releases/{{ dg_rygt_release_tag }}/patches/scripts",
                                         "file:tools/rygt/releases/{{ dg_rygt_release_tag }}/user/users.json",
                                         "file:tools/rygt/releases/{{ dg_rygt_release_tag }}/user/imgui.ini"] }
+  # Gravity Rush 2 (GR2port native Linux Vulkan port): PS4 save slots
+  # (userdata/savedata), unlocked trophy state (NPWR09071_00.xml), Photo Mode
+  # gallery (Capture Gallery), guest /data, and settings/bindings (config.json,
+  # users.json, input_config); excludes bundled 57 MB dlss/, 2 MB fsr4_lite/,
+  # 13 MB prompt_mods/, 5.7 MB re-extracted trophy/NPWR09071_00/{Icons,Xml},
+  # shader/, cache/, and log/.
+  - { name: gr2port,              src: ["tools/gr2port/userdata/savedata",
+                                        "tools/gr2port/userdata/Capture Gallery",
+                                        "tools/gr2port/userdata/data",
+                                        "tools/gr2port/userdata/input_config",
+                                        "file:tools/gr2port/userdata/trophy/NPWR09071_00.xml",
+                                        "file:tools/gr2port/userdata/config.json",
+                                        "file:tools/gr2port/userdata/users.json"] }

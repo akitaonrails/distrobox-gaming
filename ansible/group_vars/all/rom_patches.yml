@@ -169,3 +169,27 @@ dg_rom_patches:
     out_sha1: "2316aba85d0d1920d16f1936dd5d9540e765e694"
     esde_system: "genesis"
     esde_name: "Fantasia (Gameplay Hack v0.1)"
+
+  # Gran Turismo PSP Career v1.2 (Memetrix/gran-turismo-psp-career, 2026-12-23) —
+  # replaces the earlier Career v1.0.0 CSO in EmuDeck/roms_mid/psp/Gran Turismo.cso
+  # (keeping the previous CSO as Gran Turismo.cso.bak while originals/Gran Turismo.cso
+  # keeps the vanilla disc). Adds a full GT4-style career (289 events across 9
+  # halls, 74 championships, 18 segmented endurance races, 262 prize-car events),
+  # 46 added cars (14 new in 1.2 incl. McLaren F1 '94, Ferrari F40 '92, 330 P4 '67,
+  # Ford Mark IV '67, Miura '67, Murcielago SV '09, LFA '10, SLS AMG '10, Zonda R
+  # '09, Red Bull X1 '10, FT-86 '09, Vector W8/M12 LM, Dacia Lodgy '12), 5 restored
+  # cut tracks in Career/Single Race/Time Trial, up to 8-car grids (requires
+  # PPSSPP PSPModel = 1, already configured), 5-tab R-button tuning shop (gearbox
+  # ratios, LSD, brake balance, suspension, factory repaints), HUD editor, right-
+  # stick analog pedals, and Chase View presets.
+  - name: "Gran Turismo PSP Career v1.2 (USA)"
+    base: "{{ dg_roms_final_root }}/psp/Gran Turismo (USA) (En,Fr,Es).iso"
+    base_sha1: "37b7ccb3d702cced12bd8e0c51fe2e94f09aa3b4"
+    ips: "Gran-Turismo-PSP-Career-v1.2.xdelta"
+    patch_url: "https://github.com/Memetrix/gran-turismo-psp-career/releases/download/v1.2/Gran-Turismo-PSP-Career-v1.2.xdelta"
+    patch_sha256: "8125d94aaf60d65272575599775f4178e5c17d3c75513d4e91860d79641e8cc6"
+    patch_src: "{{ dg_roms_final_root }}/psp/romhack-patches/Gran-Turismo-PSP-Career-v1.2.xdelta"
+    patched_raw_sha256: "defe5669b210300a40e3c8df888c83df8d7a176d3ec1c2527e96f2f36da749c6"
+    out: "{{ dg_rom_mid_root }}/psp/Gran Turismo.cso"
+    out_sha1: "0882d124feb8fbe51701361b5b6e69f89cf92755"
+    backup: true

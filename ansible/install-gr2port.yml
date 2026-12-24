@@ -1,0 +1,6 @@
+---
+- name: Install Gravity Rush 2 native PC port (GR2port)
+  hosts: localhost
+  connection: local
+  roles:
+    - install_gr2port

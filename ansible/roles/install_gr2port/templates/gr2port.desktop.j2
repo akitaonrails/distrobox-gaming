@@ -1,0 +1,11 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Name=Gravity Rush 2 · GR2port (on {{ dg_box_name }})
+Exec={{ dg_gr2_launcher }}
+Terminal=false
+Type=Application
+Icon={{ dg_gr2_icon if (_gr2_icon_stat.stat.exists | default(false)) else 'applications-games' }}
+Comment=Native Linux Vulkan PC port of Gravity Rush 2 using owned PS4 v1.11 game files.
+Categories=Game;ActionGame;AdventureGame;
+Keywords=gravity rush 2;gravity daze 2;gr2port;kat;raven;ps4;port;
+{{ ogm_metadata('gaming-gr2port') }}

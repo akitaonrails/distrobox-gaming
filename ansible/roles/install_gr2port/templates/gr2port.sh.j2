@@ -1,0 +1,61 @@
+#!/usr/bin/env sh
+# Gravity Rush 2 — GR2port (junminlee2004/GR2port, native Linux x86_64 Vulkan
+# port). Focuses DP-1 on the host, then re-enters the gaming box and executes
+# the pre-extracted AppDir (AppRun -nolauncher --game) over XWayland so
+# Hyprland's force_zero_scaling gives a 1:1 3840x2160 Vulkan swapchain and
+# container startup needs neither FUSE nor /tmp extraction. Pass "launcher" to
+# open GR2port's Setup GUI instead of booting straight into the game.
+set -eu
+
+if [ ! -e /.dockerenv ]; then
+  if [ "${1:-}" != --help ] && [ "${1:-}" != -h ]; then
+    python3 - <<'PY' 2>/dev/null || true
+import glob, os, socket
+sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+xdg = os.environ.get("XDG_RUNTIME_DIR", "/run/user/{{ dg_host_uid }}")
+paths = [f"{xdg}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{xdg}/hypr/*/.socket.sock")
+if paths:
+    s = socket.socket(socket.AF_UNIX)
+    s.connect(paths[0])
+    s.sendall(b'eval hl.dispatch(hl.dsp.focus({ monitor = "{{ dg_gr2_main_output }}" }))')
+    s.recv(256)
+    s.close()
+PY
+  fi
+  cd '{{ dg_box_home }}'
+  exec /usr/bin/distrobox-enter -T -n "{{ dg_box_name }}" -- sh "$0" "$@"
+fi
+
+APP_DIR='{{ dg_gr2_current }}/appdir'
+APP_ENTRY="$APP_DIR/AppRun"
+GAME_ROOT='{{ dg_gr2_game_root }}'
+GAME_DIR='{{ dg_gr2_game_root }}/{{ dg_gr2_title_id }}'
+
+if [ ! -x "$APP_ENTRY" ]; then
+  printf 'GR2port is not installed at %s (run: cd ansible && ansible-playbook install-gr2port.yml).\n' "$APP_ENTRY" >&2
+  exit 1
+fi
+if [ ! -f "$GAME_DIR/eboot.bin" ]; then
+  printf 'Gravity Rush 2 v1.11 dump missing at %s/eboot.bin.\n' "$GAME_DIR" >&2
+  exit 1
+fi
+
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-x11}"
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}"
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS="${SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS:-1}"
+export SDL_VIDEO_ALLOW_SCREENSAVER=0
+unset APPIMAGE APPDIR
+
+cd "$APP_DIR"
+if [ "${1:-}" = launcher ] || [ "${1:-}" = --launcher ]; then
+  shift
+  exec "$APP_ENTRY" --game "$GAME_ROOT" "$@"
+fi
+if [ "${1:-}" = --help ] || [ "${1:-}" = -h ]; then
+  exec "$APP_ENTRY" "$@"
+fi
+
+exec "$APP_ENTRY" -nolauncher --game "$GAME_ROOT" "$@"

@@ -82,23 +82,48 @@
     - item.prepatched_src is defined
     - _rp_verify.stat.checksum != item.out_sha1
 
+- name: "{{ item.name }} — ensure patch staging dir exists"
+  ansible.builtin.file:
+    path: "{{ item.patch_src | dirname }}"
+    state: directory
+    mode: "0755"
+  when:
+    - item.patch_url is defined
+    - not _rp_out.stat.exists or _rp_out.stat.checksum != item.out_sha1
+
+- name: "{{ item.name }} — download SHA256-pinned patch archive/file"
+  ansible.builtin.get_url:
+    url: "{{ item.patch_url }}"
+    dest: "{{ item.patch_src }}"
+    checksum: "sha256:{{ item.patch_sha256 }}"
+    mode: "0644"
+  when:
+    - item.patch_url is defined
+    - not _rp_out.stat.exists or _rp_out.stat.checksum != item.out_sha1
+
 - name: "{{ item.name }} — apply patch (hash-verified)"
   # The applier asserts the base sha1 before patching and the output sha1 after,
   # so a wrong base or bad patch fails instead of writing a broken ROM. The
-  # applier is chosen by the patch extension: apply_bps.py for BPS (which also
-  # checks the format's built-in source/target/patch CRC32s), else apply_ips.py.
+  # applier is chosen by the patch extension: apply_xdelta.py for .xdelta
+  # (optional .cso compression + intermediate raw SHA-256 check), apply_bps.py
+  # for .bps (which also checks built-in source/target/patch CRC32s), else
+  # apply_ips.py.
   ansible.builtin.command:
-    argv:
-      - python3
-      - "{{ role_path }}/files/{{ 'apply_bps.py' if item.ips is search('\\.bps$') else 'apply_ips.py' }}"
-      - "{{ item.base }}"
-      # Small patches live in the role's files/ (committed); large ones (e.g. a
-      # multi-MB BPS that is effectively the whole hacked ROM) are NAS-staged and
-      # referenced via item.patch_src so they never bloat the repo.
-      - "{{ item.patch_src | default(role_path ~ '/files/' ~ item.ips) }}"
-      - "{{ item.out }}"
-      - "{{ item.base_sha1 }}"
-      - "{{ item.out_sha1 }}"
+    argv: >-
+      {{
+        [
+          'python3',
+          role_path ~ '/files/' ~ (
+            'apply_xdelta.py' if item.ips.endswith('.xdelta')
+            else ('apply_bps.py' if item.ips.endswith('.bps') else 'apply_ips.py')
+          ),
+          item.base,
+          item.patch_src | default(role_path ~ '/files/' ~ item.ips),
+          item.out,
+          item.base_sha1,
+          item.out_sha1
+        ] + ([item.patched_raw_sha256] if (item.patched_raw_sha256 is defined) else [])
+      }}
   changed_when: true
   when: >-
     item.prepatched_src is not defined

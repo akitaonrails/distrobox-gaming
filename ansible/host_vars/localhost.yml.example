@@ -237,6 +237,14 @@
 # if the untouched PC game data is not at dg_pc_racing_source_root's default.
 # dg_opencmr2_game_data: "/path/to/Colin McRae Rally 2"
 # dg_gow3r_base_dir: "/path/to/CUSA01623"  # owned GOW3 base dump: eboot.bin, sce_module/, sce_sys/
+# Gravity Rush 2 — GR2port native Linux Vulkan port (opt-in install-gr2port.yml / --tags gr2port).
+# Defaults to EU CUSA04943 v1.11; US CUSA03694 / JP CUSA01114 / Asia CUSA04945 v1.11 also work.
+# dg_gr2_title_id: CUSA04943
+# dg_gr2_game_dir: "{{ dg_ps4_rom_root }}/{{ dg_gr2_title_id }}"
+# dg_gr2_addon_dir: "{{ dg_shadps4_addon_install_dir }}"
+# dg_gr2_main_output: DP-1
+# dg_gr2_monitor_point: [4080, 1080]  # XWayland point inside DP-1; set [] on single-monitor setups
+# dg_gr2_fps: 120
 # dg_rygt_game_dir: "{{ dg_ps4_rom_root }}/CUSA03220"  # decrypted GT Sport base + 1.69 backport
 # dg_rygt_font2_source: "{{ dg_box_home }}/.local/share/shadPS4/sys_fonts/font2"
 # dg_rygt_root: "{{ dg_box_home }}/tools/rygt"

@@ -51,6 +51,7 @@ GONE_REPOS = {
 REQUIRED_ASSET_PATTERNS = {
     # native Linux role where upstream occasionally publishes Windows-only point releases
     "gaming-mph-recomp": r"linux",
+    "gaming-gr2port": r"\.Linux\.zip$",
 }
 
 # Values remain in group_vars; this only tells the sweep which pin to compare.
@@ -74,6 +75,7 @@ PIN_VARS = {
     "gaming-fukami-rrv": ("fukami.yml", "dg_fukami_version"),
     "gaming-fzero": ("fzero_recomp.yml", "dg_fzero_version"),
     "gaming-gravity-rush": ("gravity_rush.yml", "dg_gr_version"),
+    "gaming-gr2port": ("gr2port.yml", "dg_gr2_version"),
     "gaming-gt2-pc-port": ("gt2_pc.yml", "dg_gt2_version"),
     "gaming-gt3-pc-enhanced": ("gt3_pc_enhanced.yml", "dg_gt3pc_version"),
     "gaming-sotc-pc": ("sotc_pc.yml", "dg_sotc_version"),

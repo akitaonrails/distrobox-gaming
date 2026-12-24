@@ -1,0 +1,498 @@
+---
+# Gravity Rush 2 — GR2port (junminlee2004/GR2port, native Linux x86_64 Vulkan
+# port). Reads the owned decrypted CUSA04943 v1.11 dump and ps4-addons DLCs
+# directly in place, unpacks the AppImage once into appdir/ (no FUSE required),
+# shares persistent userdata/ across versioned releases, imports any existing
+# shadPS4 CUSA04943 save once, and seeds a maxed 4K 120 FPS config.json.
+
+- name: Revert GR2port when requested
+  when: dg_gr2_revert | bool
+  block:
+    - name: Remove GR2port launcher, desktop entry, and install tree (registered saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths:
+          - "{{ dg_gr2_launcher }}"
+          - "{{ dg_gr2_root }}"
+          - "{{ dg_desktop_render_dir }}/gaming-gr2port.desktop"
+
+    - name: Remove GR2port host desktop entry
+      ansible.builtin.file:
+        path: "{{ dg_host_applications_dir }}/gaming-gr2port.desktop"
+        state: absent
+
+    - name: Refresh host launchers after reverting GR2port
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _gr2_revert_launchers
+      changed_when: >-
+        'installed ' in _gr2_revert_launchers.stdout or
+        'removed stale ' in _gr2_revert_launchers.stdout
+
+- name: Install Gravity Rush 2 (GR2port)
+  when: not (dg_gr2_revert | bool)
+  block:
+    - name: Check for a running GR2port session
+      ansible.builtin.command:
+        argv:
+          - pgrep
+          - -f
+          - "gr2port/.*/usr/bin/gr2port"
+      register: _gr2_running
+      failed_when: false
+      changed_when: false
+
+    - name: Require Gravity Rush 2 to be closed before install
+      ansible.builtin.assert:
+        that: _gr2_running.rc != 0
+        fail_msg: "Close Gravity Rush 2 (GR2port) before running install-gr2port.yml."
+
+    - name: Check owned Gravity Rush 2 v1.11 game and patch archives
+      ansible.builtin.stat:
+        path: "{{ dg_gr2_game_dir }}/{{ item }}"
+        get_checksum: false
+      loop:
+        - eboot.bin
+        - Gravite2_Chunk0.psarc
+        - Gravite2_Chunk1.psarc
+        - Gravite2_Patch_Chunk0.psarc
+        - Gravite2_Patch_Chunk1.psarc
+        - sce_module/libc.prx
+        - sce_sys/param.sfo
+      register: _gr2_game_files
+
+    - name: Require the owned decrypted Gravity Rush 2 v1.11 game folder
+      ansible.builtin.assert:
+        that: >-
+          _gr2_game_files.results
+          | selectattr('stat.isreg', 'defined')
+          | selectattr('stat.isreg')
+          | list | length == 7
+        fail_msg: >-
+          Missing owned decrypted Gravity Rush 2 v1.11 files at
+          {{ dg_gr2_game_dir }} (need eboot.bin, Gravite2_Chunk0/1.psarc,
+          Gravite2_Patch_Chunk0/1.psarc, sce_module/libc.prx, sce_sys/param.sfo).
+          See docs/gr2port.md.
+
+    - name: Create GR2port directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_roms_final_root }}/PC/releases"
+        - "{{ dg_gr2_root }}"
+        - "{{ dg_gr2_root }}/releases"
+        - "{{ dg_gr2_release_dir }}"
+        - "{{ dg_gr2_game_root }}"
+        - "{{ dg_gr2_userdata_dir }}"
+        - "{{ dg_gr2_userdata_dir }}/savedata"
+        - "{{ dg_box_home }}/bin"
+
+    - name: Stage the pinned GR2port Linux x86_64 archive in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_gr2_asset_url }}"
+        dest: "{{ dg_gr2_archive }}"
+        checksum: "sha256:{{ dg_gr2_asset_sha256 }}"
+        mode: "0644"
+
+    - name: Assemble read-only Gravity Rush 2 symlink and v1.11 sce_sys patch overlay in game/
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            {% raw %}
+            import hashlib, os, pathlib, re, shutil, struct, subprocess, sys
+
+            src_dir = pathlib.Path(sys.argv[1])
+            game_link = pathlib.Path(sys.argv[2])
+            patch_dir = pathlib.Path(sys.argv[3])
+            base_pkg = pathlib.Path(sys.argv[4])
+            upd_pkg = pathlib.Path(sys.argv[5])
+            keys_hdr = pathlib.Path(sys.argv[6])
+            icon_out = pathlib.Path(sys.argv[7])
+            changed = False
+
+            # 1. Single directory symlink CUSA04943 -> src_dir so std::filesystem::relative(file, game_folder)
+            # resolves cleanly inside the target directory without escaping /app0.
+            t_str = str(src_dir)
+            if game_link.is_symlink():
+                if os.readlink(game_link) != t_str:
+                    game_link.unlink()
+                    os.symlink(t_str, game_link)
+                    changed = True
+            elif game_link.exists():
+                shutil.rmtree(game_link)
+                os.symlink(t_str, game_link)
+                changed = True
+            else:
+                os.symlink(t_str, game_link)
+                changed = True
+
+            def write_if_changed(path, payload):
+                global changed
+                path.parent.mkdir(parents=True, exist_ok=True)
+                if path.is_symlink():
+                    path.unlink()
+                    changed = True
+                if not path.is_file() or path.stat().st_size != len(payload) or path.read_bytes() != payload:
+                    path.write_bytes(payload)
+                    os.chmod(path, 0o644)
+                    changed = True
+
+            def read_pkg_entries(pkg_path):
+                with pkg_path.open("rb") as f:
+                    hdr = f.read(64)
+                    if hdr[:4] != b"\x7fCNT":
+                        raise RuntimeError(f"{pkg_path} is not a PS4 PKG")
+                    count = struct.unpack_from(">I", hdr, 0x10)[0]
+                    table_off = struct.unpack_from(">I", hdr, 0x18)[0]
+                    f.seek(table_off)
+                    raw = [f.read(32) for _ in range(count)]
+                return {struct.unpack(">I", r[:4])[0]: (r, struct.unpack(">IIIIIIQ", r)) for r in raw}
+
+            def read_pkg_plain(pkg_path, entries, eid):
+                if eid not in entries:
+                    return None
+                _, (_, _, fl1, _, off, sz, _) = entries[eid]
+                if fl1 & 0x80000000:
+                    return None
+                with pkg_path.open("rb") as f:
+                    f.seek(off)
+                    return f.read(sz)
+
+            def read_pkg_npdrm(pkg_path, entries, eid):
+                if eid not in entries or 0x0010 not in entries or not keys_hdr.is_file():
+                    return None
+                txt = keys_hdr.read_text(encoding="utf-8")
+                m_cls = re.search(r"class\s+PkgDerivedKey3Keyset\s*\{(.*?)^\};", txt, re.S | re.M)
+                if not m_cls:
+                    return None
+                body = m_cls.group(1)
+                def arr(name):
+                    m = re.search(rf"{name}\[\]\s*=\s*\{{(.*?)\}};", body, re.S)
+                    return bytes(int(x, 16) for x in re.findall(r"0x[0-9a-fA-F]+", m.group(1)))
+                mod = int.from_bytes(arr("Modulus"), "big")
+                priv = int.from_bytes(arr("PrivateExponent"), "big")
+                _, (_, _, _, _, off10, _, _) = entries[0x0010]
+                raw_e, (_, _, _, _, off, sz, _) = entries[eid]
+                with pkg_path.open("rb") as f:
+                    f.seek(off10 + 32 + 7 * 32 + 3 * 256)
+                    key1_3 = f.read(256)
+                    f.seek(off)
+                    ct = f.read((sz + 15) & ~15)
+                em = pow(int.from_bytes(key1_3, "big"), priv, mod).to_bytes(256, "big")
+                if em[:2] != b"\x00\x02":
+                    return None
+                sep = em.index(b"\x00", 2)
+                dk3 = em[sep + 1 : sep + 1 + 32]
+                ivkey = hashlib.sha256(raw_e + dk3).digest()
+                pt = subprocess.check_output(
+                    ["openssl", "enc", "-d", "-aes-128-cbc", "-nopad",
+                     "-K", ivkey[16:32].hex(), "-iv", ivkey[:16].hex()],
+                    input=ct,
+                )[:sz]
+                return pt
+
+            src_sys = src_dir / "sce_sys"
+            src_sfo = (src_sys / "param.sfo").read_bytes()
+            src_has_111 = b"01.11\x00" in src_sfo
+            src_has_npbind = (src_sys / "npbind.dat").is_file()
+            src_has_trp = (src_sys / "trophy" / "trophy00.trp").is_file()
+
+            upd_entries = read_pkg_entries(upd_pkg) if upd_pkg.is_file() else {}
+            base_entries = read_pkg_entries(base_pkg) if base_pkg.is_file() else {}
+
+            need_patch_overlay = (not src_has_111) or (not src_has_npbind and bool(upd_entries)) or (not src_has_trp and bool(upd_entries))
+            if need_patch_overlay:
+                patch_sys = patch_dir / "sce_sys"
+                patch_sys.mkdir(parents=True, exist_ok=True)
+                pkg_sfo = read_pkg_plain(upd_pkg, upd_entries, 0x1000) if upd_entries else None
+                if pkg_sfo and pkg_sfo.startswith(b"\x00PSF") and b"01.11\x00" in pkg_sfo:
+                    write_if_changed(patch_sys / "param.sfo", pkg_sfo)
+                elif src_has_111:
+                    write_if_changed(patch_sys / "param.sfo", src_sfo)
+                else:
+                    if src_sfo.count(b"01.00\x00") != 1:
+                        raise RuntimeError("Expected APP_VER=01.00 or 01.11 in param.sfo")
+                    write_if_changed(patch_sys / "param.sfo", src_sfo.replace(b"01.00\x00", b"01.11\x00", 1))
+
+                dst_npbind = patch_sys / "npbind.dat"
+                if not src_has_npbind and not dst_npbind.is_file() and upd_entries:
+                    npbind = read_pkg_npdrm(upd_pkg, upd_entries, 0x0403)
+                    if npbind and npbind[:4] == b"\xd2\x94\xa0\x18":
+                        write_if_changed(dst_npbind, npbind)
+
+                dst_trp = patch_sys / "trophy" / "trophy00.trp"
+                if not src_has_trp and not dst_trp.is_file() and upd_entries:
+                    trp = read_pkg_plain(upd_pkg, upd_entries, 0x1400)
+                    if trp and trp[:4] == b"\xdc\xa2\x4d\x00":
+                        write_if_changed(dst_trp, trp)
+
+                if not (src_sys / "pic1.png").is_file() and not (patch_sys / "pic1.png").is_file() and base_entries:
+                    pic1 = read_pkg_plain(base_pkg, base_entries, 0x1006)
+                    if pic1 and pic1.startswith(b"\x89PNG"):
+                        write_if_changed(patch_sys / "pic1.png", pic1)
+
+            if (src_sys / "icon0.png").is_file():
+                write_if_changed(icon_out, (src_sys / "icon0.png").read_bytes())
+            elif base_entries:
+                dst_icon = (patch_dir / "sce_sys" / "icon0.png") if need_patch_overlay else icon_out
+                if not icon_out.is_file() or (need_patch_overlay and not dst_icon.is_file()):
+                    icon_bytes = read_pkg_plain(base_pkg, base_entries, 0x1200)
+                    if icon_bytes and icon_bytes.startswith(b"\x89PNG"):
+                        if need_patch_overlay:
+                            write_if_changed(dst_icon, icon_bytes)
+                        write_if_changed(icon_out, icon_bytes)
+
+            if changed:
+                print("gr2-overlay-updated")
+            {% endraw %}
+          - "{{ dg_gr2_game_dir }}"
+          - "{{ dg_gr2_game_root }}/{{ dg_gr2_title_id }}"
+          - "{{ dg_gr2_game_root }}/{{ dg_gr2_title_id }}-patch"
+          - "{{ dg_gr2_base_pkg }}"
+          - "{{ dg_gr2_update_pkg }}"
+          - "{{ dg_gr2_shadpkg_keys_header }}"
+          - "{{ dg_gr2_icon }}"
+      register: _gr2_overlay
+      changed_when: "'gr2-overlay-updated' in _gr2_overlay.stdout"
+
+    - name: Unpack GR2port release and extract AppDir once for no-FUSE startup
+      ansible.builtin.shell: |
+        set -eu
+        tmp=$(mktemp -d "{{ dg_gr2_root }}/.unpack.XXXXXX")
+        trap 'rm -rf "$tmp"' EXIT
+        bsdtar -xf "{{ dg_gr2_archive }}" -C "$tmp"
+        appimg=$(find "$tmp" -maxdepth 1 -name '*.AppImage' | head -n1)
+        chmod 0755 "$appimg"
+        (cd "$tmp" && "$appimg" --appimage-extract >/dev/null)
+        rm -rf "{{ dg_gr2_appdir }}" "{{ dg_gr2_release_dir }}/bundled_userdata"
+        mv "$tmp/squashfs-root" "{{ dg_gr2_appdir }}"
+        if [ -d "$tmp/userdata" ]; then
+          mv "$tmp/userdata" "{{ dg_gr2_release_dir }}/bundled_userdata"
+        fi
+        if [ -f "$tmp/README.txt" ]; then
+          mv "$tmp/README.txt" "{{ dg_gr2_release_dir }}/README.txt"
+        fi
+      args:
+        creates: "{{ dg_gr2_appdir }}/AppRun"
+
+    - name: Sync bundled DLSS NGX and FSR4 Lite shader assets into persistent userdata
+      ansible.builtin.command:
+        argv:
+          - rsync
+          - -rlpt
+          - --itemize-changes
+          - "{{ dg_gr2_release_dir }}/bundled_userdata/"
+          - "{{ dg_gr2_userdata_dir }}/"
+      register: _gr2_bundled_sync
+      changed_when: _gr2_bundled_sync.stdout_lines | select('match', '^[>c]') | list | length > 0
+
+    - name: Link unpacked AppDir userdata to persistent tools/gr2port/userdata
+      ansible.builtin.file:
+        src: "{{ dg_gr2_userdata_dir }}"
+        dest: "{{ dg_gr2_appdir }}/userdata"
+        state: link
+        force: true
+
+    - name: Point current symlink at the active GR2port release
+      ansible.builtin.file:
+        src: "{{ dg_gr2_release_dir }}"
+        dest: "{{ dg_gr2_current }}"
+        state: link
+        force: true
+
+    - name: Find superseded GR2port release directories
+      ansible.builtin.find:
+        paths: "{{ dg_gr2_root }}/releases"
+        file_type: directory
+        recurse: false
+      register: _gr2_old_releases
+
+    - name: Prune superseded GR2port release directories
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _gr2_old_releases.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_gr2_release_dir
+
+    - name: Find superseded GR2port Linux archives in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_gr2_archive | dirname }}"
+        patterns:
+          - "GR2port.build.*.Linux.zip"
+        file_type: file
+        recurse: false
+      register: _gr2_old_archives
+
+    - name: Prune superseded GR2port Linux archives from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _gr2_old_archives.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_gr2_archive
+
+    - name: Check existing shadPS4 and GR2port save directories for one-time save import
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ dg_gr2_shadps4_savedata_dir }}"
+        - "{{ dg_gr2_userdata_dir }}/savedata/{{ dg_gr2_title_id }}"
+      register: _gr2_save_import_check
+
+    - name: Import existing shadPS4 Gravity Rush 2 save into GR2port once when present
+      ansible.builtin.command:
+        argv:
+          - rsync
+          - -rlpt
+          - --ignore-existing
+          - --itemize-changes
+          - "{{ dg_gr2_shadps4_savedata_dir }}/"
+          - "{{ dg_gr2_userdata_dir }}/savedata/{{ dg_gr2_title_id }}/"
+      register: _gr2_save_import
+      changed_when: _gr2_save_import.stdout_lines | select('match', '^[>c]') | list | length > 0
+      when:
+        - _gr2_save_import_check.results[0].stat.isdir | default(false)
+        - not (_gr2_save_import_check.results[1].stat.exists | default(false))
+
+    - name: Seed maxed 4K 120 FPS GR2port config.json once and keep game/addon paths synced
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import json, pathlib, sys
+
+            cfg_path = pathlib.Path(sys.argv[1])
+            seed_mark = pathlib.Path(sys.argv[2])
+            payload = json.loads(sys.argv[3])
+
+            if cfg_path.exists():
+                data = json.loads(cfg_path.read_text(encoding="utf-8"))
+            else:
+                data = {}
+
+            changed = False
+            general = data.setdefault("General", {})
+            for k in ("game_directory", "addon_install_dir"):
+                if general.get(k) != payload["General"][k]:
+                    general[k] = payload["General"][k]
+                    changed = True
+
+            if not seed_mark.exists():
+                for sec, vals in payload.items():
+                    target = data.setdefault(sec, {})
+                    for k, v in vals.items():
+                        if target.get(k) != v:
+                            target[k] = v
+                            changed = True
+                cfg_path.parent.mkdir(parents=True, exist_ok=True)
+                cfg_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+                seed_mark.write_text("1\n", encoding="utf-8")
+                print("gr2-config-updated")
+            elif changed:
+                cfg_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+                print("gr2-config-updated")
+          - "{{ dg_gr2_config_file }}"
+          - "{{ dg_gr2_root }}/.dg-gr2port-settings-v1"
+          - >-
+            {{
+              {
+                "General": {
+                  "game_directory": dg_gr2_game_root,
+                  "addon_install_dir": dg_gr2_addon_dir,
+                  "show_fps_counter": (dg_gr2_show_fps_counter | bool),
+                  "nvidia_driver_notice": false
+                },
+                "Input": {
+                  "background_controller_input": (dg_gr2_background_controller_input | bool),
+                  "vibration_enabled": true,
+                  "motion_controls_enabled": true,
+                  "cursor_state": 1
+                },
+                "GR2port": {
+                  "fullscreen": true,
+                  "exclusive_fullscreen": false,
+                  "monitor": (dg_gr2_monitor_point if (dg_gr2_monitor_point | length == 2) else None),
+                  "automatic_size": false,
+                  "width": (dg_gr2_width | int),
+                  "height": (dg_gr2_height | int),
+                  "refresh_rate": 0,
+                  "vsync": dg_gr2_vsync,
+                  "frame_rate": (dg_gr2_fps | int),
+                  "aspect": dg_gr2_aspect,
+                  "render_size": dg_gr2_render_size,
+                  "render_internal": false,
+                  "dynamic_resolution": "off",
+                  "dlc_entitlements": (dg_gr2_dlc_entitlements | bool),
+                  "halloween_items": (dg_gr2_halloween_items | bool),
+                  "prompts": "auto",
+                  "on_screen_controls": false,
+                  "graphics_preset": dg_gr2_preset,
+                  "shadow_quality": "max",
+                  "fog_quality": "original",
+                  "ambient_occlusion": "original",
+                  "motion_blur": "original",
+                  "antialiasing": true,
+                  "bloom": true,
+                  "outlines": "original",
+                  "decals": true,
+                  "glass_refraction": true,
+                  "fog_shadows": true,
+                  "half_resolution_particles": false,
+                  "smoke_and_dust": true,
+                  "distortion": true,
+                  "anisotropic_filtering": 16,
+                  "far_environment_detail": 400,
+                  "near_environment_detail": 400,
+                  "character_detail": 400,
+                  "shadow_distance": 200,
+                  "object_distance": 400,
+                  "texture_streaming_mb": 0,
+                  "upscaler": dg_gr2_upscaler,
+                  "upscale_quality": dg_gr2_upscale_quality,
+                  "frame_generation": (dg_gr2_frame_generation | bool),
+                  "low_latency": dg_gr2_low_latency
+                }
+              } | to_json
+            }}
+      register: _gr2_cfg
+      changed_when: "'gr2-config-updated' in _gr2_cfg.stdout"
+
+    - name: Install GR2port launcher script
+      ansible.builtin.template:
+        src: gr2port.sh.j2
+        dest: "{{ dg_gr2_launcher }}"
+        mode: "0755"
+
+    - name: Check whether official Gravity Rush 2 icon was staged
+      ansible.builtin.stat:
+        path: "{{ dg_gr2_icon }}"
+      register: _gr2_icon_stat
+
+    - name: Render GR2port desktop entry
+      ansible.builtin.template:
+        src: gr2port.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-gr2port.desktop"
+        mode: "0644"
+
+    - name: Publish GR2port host desktop entry
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _gr2_host_launchers
+      changed_when: >-
+        'installed ' in _gr2_host_launchers.stdout or
+        'removed stale ' in _gr2_host_launchers.stdout

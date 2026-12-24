@@ -1,0 +1,67 @@
+---
+# Gravity Rush 2 — GR2port (junminlee2004/GR2port, native Linux x86_64 Vulkan
+# port). Executes the owned decrypted CUSA04943 v1.11 dump and ps4-addons DLCs
+# directly in place from the read-only NAS mount inside the gaming box, unpacks
+# the Linux AppImage once into appdir/ (no FUSE required), persists userdata/
+# across version bumps, imports any existing shadPS4 CUSA04943 save once, and
+# seeds a maxed 4K 120 FPS + Max preset + DLAA + Reflex config.json.
+# See docs/gr2port.md.
+
+dg_gr2_revert: false
+
+dg_gr2_repo: junminlee2004/GR2port
+dg_gr2_version: v1.25
+dg_gr2_build_hash: dee3d8ba
+dg_gr2_asset_name: "GR2port.build.{{ dg_gr2_build_hash }}.Linux.zip"
+dg_gr2_asset_url: "https://github.com/{{ dg_gr2_repo }}/releases/download/{{ dg_gr2_version }}/{{ dg_gr2_asset_name }}"
+dg_gr2_asset_sha256: 62ae4f8aac535d5a472b4e3bc931ee4b74098c5279f00f6fc86c17de8cd06b00
+dg_gr2_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_gr2_asset_name }}"
+
+# Owned decrypted PS4 Gravity Rush 2 v1.11 folder (EU CUSA04943 by default;
+# US CUSA03694 / JP CUSA01114 / Asia CUSA04945 v1.11 dumps also work when
+# dg_gr2_title_id and dg_gr2_game_dir are overridden in host_vars/localhost.yml).
+dg_gr2_title_id: CUSA04943
+dg_gr2_game_dir: "{{ dg_ps4_rom_root }}/{{ dg_gr2_title_id }}"
+dg_gr2_addon_dir: "{{ dg_shadps4_addon_install_dir }}"
+dg_gr2_shadps4_savedata_dir: "{{ dg_box_home }}/.local/share/shadPS4/home/1000/savedata/{{ dg_gr2_title_id }}"
+# Optional owned PS4 PKGs used to backfill sce_sys/{param.sfo,npbind.dat,
+# trophy/trophy00.trp,icon0.png} when a merged backport dump omitted them:
+dg_gr2_base_pkg: "{{ dg_rom_rare_root }}/ps4-pkgs/{{ dg_gr2_title_id }}/Gravity.Rush.2.PS4-DUPLEX.pkg"
+dg_gr2_update_pkg: "{{ dg_rom_rare_root }}/ps4-pkgs/{{ dg_gr2_title_id }}/updates/Gravity.Rush.2.UPDATE.v1.11.PS4-PRELUDE.pkg"
+dg_gr2_shadpkg_keys_header: "{{ dg_box_home }}/tools/ShadPKG/core/crypto/keys.h"
+
+# Local install layout inside the gaming box home.
+dg_gr2_root: "{{ dg_box_home }}/tools/gr2port"
+dg_gr2_icon: "{{ dg_gr2_root }}/icon.png"
+dg_gr2_release_dir: "{{ dg_gr2_root }}/releases/{{ dg_gr2_version }}"
+dg_gr2_appdir: "{{ dg_gr2_release_dir }}/appdir"
+dg_gr2_current: "{{ dg_gr2_root }}/current"
+dg_gr2_game_root: "{{ dg_gr2_root }}/game"
+dg_gr2_userdata_dir: "{{ dg_gr2_root }}/userdata"
+dg_gr2_config_file: "{{ dg_gr2_userdata_dir }}/config.json"
+dg_gr2_launcher: "{{ dg_box_home }}/bin/gr2port"
+
+# Documented-safe maximal RTX 5090 + 4K 240 Hz DP-1 baseline (seeded once via
+# .dg-gr2port-settings-v1 so later in-game System Menu -> Graphics Settings
+# changes survive reruns):
+dg_gr2_main_output: DP-1
+# XWayland desktop pixel point inside DP-1 (3840x2160+2160+0 when portrait DP-2
+# is at +0+0); set []/null in host_vars/localhost.yml on single-monitor setups.
+dg_gr2_monitor_point:
+  - 4080
+  - 1080
+dg_gr2_width: 3840
+dg_gr2_height: 2160
+dg_gr2_aspect: "16:9"
+dg_gr2_render_size: "4K"
+dg_gr2_fps: 120
+dg_gr2_vsync: "off"
+dg_gr2_preset: "max"
+dg_gr2_upscaler: "dlss"
+dg_gr2_upscale_quality: "native"
+dg_gr2_low_latency: "reflex"
+dg_gr2_frame_generation: false
+dg_gr2_dlc_entitlements: true
+dg_gr2_halloween_items: true
+dg_gr2_background_controller_input: true
+dg_gr2_show_fps_counter: false
