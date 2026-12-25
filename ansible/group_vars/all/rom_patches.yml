@@ -193,3 +193,23 @@ dg_rom_patches:
     out: "{{ dg_rom_mid_root }}/psp/Gran Turismo.cso"
     out_sha1: "0882d124feb8fbe51701361b5b6e69f89cf92755"
     backup: true
+
+  # Donkey Kong DX v1.0 (kensuyjin33, Jorge2D, toruzz & marc_max, 2026-12-25) —
+  # full Game Boy Color remaster of Donkey Kong (Game Boy, 1994): full color
+  # conversion across all 100 levels, slowdowns removed, GBC hardware compatible,
+  # RetroAchievements support (#692). Expands the 512 KiB World Rev 1 GB dump
+  # (CRC32 f777a5d8) to a 1 MiB CGB ROM (CRC32 f6d88ee0, title DONKEY KONG DX).
+  # Output matches the basename of the GB ROM so RetroArch Gambatte reuses the
+  # existing SRAM save (Donkey Kong (World) (Rev 1) (SGB Enhanced).srm); the
+  # monochrome original is archived in ROMS_FINAL/gb (removed from EmuDeck/roms/gb),
+  # and Donkey Kong Country in EmuDeck/roms/gbc is untouched.
+  # Zip archived in ROMS_FINAL/PC/mods/romhacks/donkey_kong_dx_v1.zip and
+  # ROMS_FINAL/gbc/romhack-patches/; 151 KiB BPS committed in role files/.
+  - name: "Donkey Kong DX v1.0 (GBC)"
+    base: "{{ dg_roms_final_root }}/gb/Donkey Kong (World) (Rev 1) (SGB Enhanced).gb"
+    base_sha1: "397ad2ff25627b83e02c71b54c72bb4deb39e0c0"
+    ips: "donkey_kong_dx_world_rev1_v1.bps"
+    out: "{{ dg_rom_root }}/gbc/Donkey Kong (World) (Rev 1) (SGB Enhanced).gbc"
+    out_sha1: "bc5b97695161e18e8732c371ccc1600384a4e488"
+    esde_system: "gbc"
+    esde_name: "Donkey Kong DX"
