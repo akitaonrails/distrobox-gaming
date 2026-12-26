@@ -364,6 +364,14 @@
 # dg_nsmbw_main_output: DP-1
 # dg_nsmbw_frame_interpolation_fps: 1  # 1 = Match display (240 Hz on DP-1)
 #
+# New Super Mario Bros. DS — Vanilla Deluxe (opt-in install-vanilla-deluxe.yml).
+# Requires clean USA (A2DE) .nds ROM and host GE-Proton; optional decrypted NSMBU
+# Wii U dump unlocks Wii U style, HD Deluxe models/menus, and extra power-up sounds.
+# dg_vd_rom: "{{ dg_roms_final_root }}/nds/New Super Mario Bros. (USA).nds"
+# dg_vd_wiiu_dir: "{{ dg_roms_final_root }}/wiiu/New Super Mario Bros U [USA]"
+# dg_vd_proton: "{{ ansible_facts.env.HOME }}/.steam/steam/compatibilitytools.d/GE-Proton11-1/proton"
+# dg_vd_main_output: DP-1
+#
 # Final Fantasy XIII Trilogy — ArmyOfOne overhaul (opt-in install-ff13-armyofone.yml / --tags ff13_armyofone).
 # Applies NovaFix 1.0.2, 4GB LAA + XIII CEG dinput8 shim, Save Anywhere, XIII-2
 # Audio Fix, Lightning Returns Engine Fixes / Sharper Shadows / Ambient Occlusion,

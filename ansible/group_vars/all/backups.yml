@@ -546,3 +546,11 @@ dg_save_sets:
                                         "tools/nsmbw-recomp/user/SaveBackups",
                                         "file:tools/nsmbw-recomp/user/Config.toml",
                                         "file:tools/nsmbw-recomp/user/nsmbw_controls.ini"] }
+  # New Super Mario Bros. DS — Vanilla Deluxe (seiiimy/VanillaDeluxeGodot via
+  # GE-Proton): Vanilla/Deluxe 8 KB DS saves, per-device controller profiles,
+  # settings.json, and core/options.cfg (excludes prepared rom/, nsmb_ds_cache.bin,
+  # extracted wiiu/ assets, logs, reports, and Proton prefix).
+  - { name: vanilla-deluxe,       src: ["tools/vanilla-deluxe/data/VanillaDeluxe/saves",
+                                        "tools/vanilla-deluxe/data/VanillaDeluxe/core/controls",
+                                        "file:tools/vanilla-deluxe/data/VanillaDeluxe/settings.json",
+                                        "file:tools/vanilla-deluxe/data/VanillaDeluxe/core/options.cfg"] }

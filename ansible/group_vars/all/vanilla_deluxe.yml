@@ -1,0 +1,76 @@
+---
+# New Super Mario Bros. DS — Vanilla Deluxe (seiiimy/VanillaDeluxeGodot).
+# Native C++ decomp core + Godot 4.8 Forward+ Vulkan frontend (official Windows
+# x64 DLSS5 build run from the host via GE-Proton). Prepares the owned USA
+# (A2DE) .nds ROM and optional decrypted New Super Mario Bros. U Wii U dump
+# headlessly once via `--headless --prepare` into persistent data/VanillaDeluxe/
+# via RECOMPLAUNCHER_DATA, and seeds maxed 4K 240 Hz Ultra/Wii U settings once.
+# See docs/vanilla-deluxe.md.
+
+dg_vd_revert: false
+
+dg_vd_repo: seiiimy/VanillaDeluxeGodot
+dg_vd_version: v1.0.6
+dg_vd_version_num: "{{ dg_vd_version | regex_replace('^v', '') }}"
+dg_vd_asset_name: "VanillaDeluxe-{{ dg_vd_version_num }}-Windows-x64-DLSS5.zip"
+dg_vd_asset_url: >-
+  https://github.com/{{ dg_vd_repo }}/releases/download/{{ dg_vd_version }}/{{ dg_vd_asset_name }}
+dg_vd_asset_sha256: 2a8611b8c7f9a1a7f2a80e830637ea2d3b6a06970b6f1ef0c102f6558f6c89cd
+dg_vd_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_vd_asset_name }}"
+
+# Owned USA (A2DE) New Super Mario Bros. DS ROM (required) and optional
+# decrypted New Super Mario Bros. U Wii U dump (unlocks Wii U style, HD
+# character/enemy models in Deluxe style, menus, scenery, and extra power-up
+# sounds from content/CAFE/sound/cafe_redpro_sound.bfsar).
+dg_vd_rom: "{{ dg_roms_final_root }}/nds/New Super Mario Bros. (USA).nds"
+dg_vd_rom_sha1: a22713711b5cd58dfbafc9688dadea66c59888ce
+dg_vd_wiiu_dir: "{{ dg_roms_final_root }}/wiiu/New Super Mario Bros U [USA]"
+
+# Persistent layout under dg_box_home (outside releases/<ver> so updates keep
+# prepared ROM cache, extracted Wii U assets, saves, controls, and settings).
+dg_vd_root: "{{ dg_box_home }}/tools/vanilla-deluxe"
+dg_vd_release_dir: "{{ dg_vd_root }}/releases/{{ dg_vd_version }}"
+dg_vd_app_dir: "{{ dg_vd_release_dir }}/VanillaDeluxe-{{ dg_vd_version_num }}-Windows-x64-DLSS5"
+dg_vd_current: "{{ dg_vd_root }}/current"
+dg_vd_data_dir: "{{ dg_vd_root }}/data"
+dg_vd_game_data_dir: "{{ dg_vd_data_dir }}/VanillaDeluxe"
+dg_vd_settings_file: "{{ dg_vd_game_data_dir }}/settings.json"
+dg_vd_options_file: "{{ dg_vd_game_data_dir }}/core/options.cfg"
+dg_vd_compatdata: "{{ dg_box_home }}/compatdata/vanilla-deluxe"
+dg_vd_proton: "{{ ansible_facts.env.HOME }}/.steam/steam/compatibilitytools.d/GE-Proton11-1/proton"
+dg_vd_steam_root: "{{ ansible_facts.env.HOME }}/.steam/steam"
+dg_vd_launcher: "{{ dg_box_home }}/bin/vanilla-deluxe"
+
+dg_vd_bs: '\'
+dg_vd_rom_win: 'Z:{{ dg_vd_rom | replace("/", dg_vd_bs) }}'
+dg_vd_wiiu_dir_win: 'Z:{{ dg_vd_wiiu_dir | replace("/", dg_vd_bs) }}'
+dg_vd_data_dir_win: 'Z:{{ dg_vd_data_dir | replace("/", dg_vd_bs) }}'
+
+# Maxed RTX 5090 + 4K 240 Hz DP-1 baseline (seeded once via .dg-vd-settings-v1
+# so in-game Options edits and F8 style switches survive reruns):
+# - Borderless fullscreen (window=1) at 3840x2160 (size=4)
+# - Monitor refresh cap with V-Sync (fps_mode=1, fps_cap=240, vsync=true) and
+#   Run-Ahead=2 (upstream default) + Low Delay=1
+# - Wii U style (look=2, scenery="N_wiiu") when Wii U dump is prepared, else
+#   Deluxe 3D style (look=3, scenery="clean"); press F8 anytime to cycle all 5
+#   styles (Original, Original Widescreen, Original + New UI, Wii U, Deluxe)
+# - Deluxe Quality = Ultra (3) at 100% native 4K (fits_itself=false)
+# - Classic Look = HD (Redrawn) (2) with Widescreen enabled
+# - More Options unlocked (more=1) for optional DLSS/DLAA, Ray Tracing, and
+#   DLSS 5 Neural Rendering toggles in Options -> Video
+dg_vd_main_output: DP-1
+dg_vd_window_mode: 1
+dg_vd_window_size: 4
+dg_vd_fps_mode: 1
+dg_vd_fps_cap: 240
+dg_vd_vsync: true
+dg_vd_low_delay: 1
+dg_vd_run_ahead: 2
+dg_vd_deluxe_quality: 3
+dg_vd_deluxe_share: 100
+dg_vd_classic_look: 2
+dg_vd_classic_wide: true
+dg_vd_upscale: 0
+dg_vd_rays: 0
+dg_vd_neural: 0
+dg_vd_language: 1

@@ -54,6 +54,7 @@ REQUIRED_ASSET_PATTERNS = {
     "gaming-gr2port": r"\.Linux\.zip$",
     "gaming-otherm-recomp": r"x86_64\.AppImage$",
     "gaming-nsmbw-recomp": r"NSMBWCompiled-.*\.zip$",
+    "gaming-vanilla-deluxe": r"VanillaDeluxe-.*-Windows-x64-DLSS5\.zip$",
 }
 
 # Values remain in group_vars; this only tells the sweep which pin to compare.
@@ -97,6 +98,7 @@ PIN_VARS = {
     "gaming-msr2ds": ("msr2ds.yml", "dg_msr2ds_release_tag"),
     "gaming-otherm-recomp": ("otherm_recomp.yml", "dg_otherm_version"),
     "gaming-nsmbw-recomp": ("nsmbw_recomp.yml", "dg_nsmbw_version"),
+    "gaming-vanilla-deluxe": ("vanilla_deluxe.yml", "dg_vd_version"),
     "gaming-ki-ultimate": ("ki_ultimate.yml", "dg_ki_ultimate_release_tag"),
     "gaming-mk-recomp": ("mk_recomp.yml", "dg_mk_recomp_release_tag"),
     "gaming-opencmr2": ("opencmr2.yml", "dg_opencmr2_version"),

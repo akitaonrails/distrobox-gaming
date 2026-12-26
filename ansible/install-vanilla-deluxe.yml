@@ -1,0 +1,7 @@
+---
+- name: Install New Super Mario Bros. DS — Vanilla Deluxe (seiiimy/VanillaDeluxeGodot)
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  roles:
+    - install_vanilla_deluxe

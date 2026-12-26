@@ -1,0 +1,366 @@
+---
+# New Super Mario Bros. DS — Vanilla Deluxe (seiiimy/VanillaDeluxeGodot).
+# Runs the official Windows x64 DLSS5 Vulkan build from the host via GE-Proton.
+# Prepares the owned USA (A2DE) .nds ROM and optional decrypted NSMBU Wii U dump
+# headlessly once via `--headless --prepare` into persistent data/VanillaDeluxe/
+# via RECOMPLAUNCHER_DATA, and seeds maxed 4K 240 Hz Ultra settings once.
+
+- name: Revert Vanilla Deluxe when requested
+  when: dg_vd_revert | bool
+  block:
+    - name: Remove Vanilla Deluxe launcher, desktop entry, compatdata, and install tree (registered saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths:
+          - "{{ dg_vd_launcher }}"
+          - "{{ dg_vd_root }}"
+          - "{{ dg_vd_compatdata }}"
+          - "{{ dg_desktop_render_dir }}/gaming-vanilla-deluxe.desktop"
+
+    - name: Remove Vanilla Deluxe host desktop entry
+      ansible.builtin.file:
+        path: "{{ dg_host_applications_dir }}/gaming-vanilla-deluxe.desktop"
+        state: absent
+
+    - name: Refresh host launchers after reverting Vanilla Deluxe
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _vd_revert_launchers
+      changed_when: >-
+        'installed ' in _vd_revert_launchers.stdout or
+        'removed stale ' in _vd_revert_launchers.stdout
+
+- name: Install New Super Mario Bros. DS — Vanilla Deluxe
+  when: not (dg_vd_revert | bool)
+  block:
+    - name: Check for a running Vanilla Deluxe session
+      ansible.builtin.command:
+        argv:
+          - pgrep
+          - -f
+          - "Vanilla Deluxe\\.exe|nsmb_core\\.exe"
+      register: _vd_running
+      failed_when: false
+      changed_when: false
+
+    - name: Require Vanilla Deluxe to be closed before install
+      ansible.builtin.assert:
+        that: _vd_running.rc != 0
+        fail_msg: "Close Vanilla Deluxe before running install-vanilla-deluxe.yml."
+
+    - name: Check owned NSMB DS USA ROM, optional Wii U dump, and host GE-Proton
+      ansible.builtin.stat:
+        path: "{{ item }}"
+        get_checksum: false
+      loop:
+        - "{{ dg_vd_rom }}"
+        - "{{ dg_vd_proton }}"
+        - "{{ dg_vd_wiiu_dir }}/content"
+      register: _vd_prereqs
+
+    - name: Require owned NSMB DS USA ROM (A2DE) and GE-Proton
+      ansible.builtin.assert:
+        that:
+          - _vd_prereqs.results[0].stat.isreg | default(false)
+          - _vd_prereqs.results[1].stat.executable | default(false)
+        fail_msg: >-
+          Vanilla Deluxe needs the owned USA (A2DE) New Super Mario Bros. DS ROM
+          at {{ dg_vd_rom }} and GE-Proton at {{ dg_vd_proton }}.
+          See docs/vanilla-deluxe.md.
+
+    - name: Verify USA (A2DE) header and SHA-1 on owned NSMB DS ROM
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import hashlib, sys
+            p, want_sha1 = sys.argv[1], sys.argv[2]
+            data = open(p, "rb").read()
+            code = data[12:16]
+            sha1 = hashlib.sha1(data).hexdigest()
+            if code != b"A2DE":
+                raise SystemExit(f"Unsupported NSMB DS region in {p}: code={code!r} (need USA A2DE)")
+            if want_sha1 and sha1 != want_sha1:
+                raise SystemExit(f"Unexpected NSMB DS SHA-1 in {p}: {sha1} != {want_sha1}")
+          - "{{ dg_vd_rom }}"
+          - "{{ dg_vd_rom_sha1 }}"
+      changed_when: false
+
+    - name: Record whether optional NSMBU Wii U dump is available
+      ansible.builtin.set_fact:
+        _vd_has_wiiu: "{{ _vd_prereqs.results[2].stat.isdir | default(false) }}"
+
+    - name: Create Vanilla Deluxe directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_roms_final_root }}/PC/releases"
+        - "{{ dg_vd_root }}"
+        - "{{ dg_vd_root }}/releases"
+        - "{{ dg_vd_release_dir }}"
+        - "{{ dg_vd_data_dir }}"
+        - "{{ dg_vd_compatdata }}"
+        - "{{ dg_box_home }}/bin"
+
+    - name: Stage the pinned Vanilla Deluxe Windows DLSS5 zip in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_vd_asset_url }}"
+        dest: "{{ dg_vd_archive }}"
+        checksum: "sha256:{{ dg_vd_asset_sha256 }}"
+        mode: "0644"
+
+    - name: Extract Vanilla Deluxe release into versioned directory
+      ansible.builtin.command:
+        argv:
+          - python3
+          - "{{ dg_project_root }}/scripts/zip-extract-posix.py"
+          - "{{ dg_vd_archive }}"
+          - "{{ dg_vd_release_dir }}"
+        creates: "{{ dg_vd_app_dir }}/Vanilla Deluxe.exe"
+
+    - name: Ensure portable.txt exists beside Vanilla Deluxe.exe as fallback guard
+      ansible.builtin.file:
+        path: "{{ dg_vd_app_dir }}/portable.txt"
+        state: touch
+        mode: "0644"
+        modification_time: preserve
+        access_time: preserve
+
+    - name: Point current symlink at the active Vanilla Deluxe release
+      ansible.builtin.file:
+        src: "{{ dg_vd_app_dir }}"
+        dest: "{{ dg_vd_current }}"
+        state: link
+        force: true
+
+    - name: Prepare NSMB DS ROM (and optional Wii U assets) headlessly via GE-Proton once
+      ansible.builtin.command:
+        argv: >-
+          {{ [
+            dg_vd_proton,
+            'run',
+            dg_vd_app_dir + '/Vanilla Deluxe.exe',
+            '--headless',
+            '--prepare',
+            '--game=' + dg_vd_rom_win
+          ] + (['--wiiu=' + dg_vd_wiiu_dir_win] if _vd_has_wiiu else []) }}
+        chdir: "{{ dg_vd_app_dir }}"
+        creates: "{{ dg_vd_game_data_dir }}/nsmb_ds_cache.bin"
+      environment:
+        STEAM_COMPAT_CLIENT_INSTALL_PATH: "{{ dg_vd_steam_root }}"
+        STEAM_COMPAT_DATA_PATH: "{{ dg_vd_compatdata }}"
+        SteamAppId: "0"
+        SteamGameId: "0"
+        RECOMPLAUNCHER_DATA: "{{ dg_vd_data_dir_win }}"
+
+    - name: Prepare optional Wii U assets headlessly if Wii U dump was added after initial ROM prepare
+      ansible.builtin.command:
+        argv:
+          - "{{ dg_vd_proton }}"
+          - run
+          - "{{ dg_vd_app_dir }}/Vanilla Deluxe.exe"
+          - --headless
+          - --prepare
+          - "--game={{ dg_vd_rom_win }}"
+          - "--wiiu={{ dg_vd_wiiu_dir_win }}"
+        chdir: "{{ dg_vd_app_dir }}"
+        creates: "{{ dg_vd_game_data_dir }}/wiiu/made.txt"
+      environment:
+        STEAM_COMPAT_CLIENT_INSTALL_PATH: "{{ dg_vd_steam_root }}"
+        STEAM_COMPAT_DATA_PATH: "{{ dg_vd_compatdata }}"
+        SteamAppId: "0"
+        SteamGameId: "0"
+        RECOMPLAUNCHER_DATA: "{{ dg_vd_data_dir_win }}"
+      when: _vd_has_wiiu
+
+    - name: Find superseded Vanilla Deluxe release directories
+      ansible.builtin.find:
+        paths: "{{ dg_vd_root }}/releases"
+        file_type: directory
+        recurse: false
+      register: _vd_old_releases
+
+    - name: Prune superseded Vanilla Deluxe release directories
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _vd_old_releases.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_vd_release_dir
+
+    - name: Find superseded Vanilla Deluxe archives in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_vd_archive | dirname }}"
+        patterns:
+          - "VanillaDeluxe-*.zip"
+        file_type: file
+        recurse: false
+      register: _vd_old_archives
+
+    - name: Prune superseded Vanilla Deluxe archives from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _vd_old_archives.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_vd_archive
+
+    - name: Check whether Wii U style assets are ready
+      ansible.builtin.stat:
+        path: "{{ dg_vd_game_data_dir }}/wiiu/made.txt"
+        get_checksum: false
+      register: _vd_wiiu_ready
+
+    - name: Seed maxed 4K 240 Hz Ultra settings once (preserving later in-game edits)
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            {% raw %}
+            import json, pathlib, sys
+
+            settings_path = pathlib.Path(sys.argv[1])
+            options_path = pathlib.Path(sys.argv[2])
+            seed_mark = pathlib.Path(sys.argv[3])
+            has_wiiu = sys.argv[4] == "true"
+            params = json.loads(sys.argv[5])
+
+            if seed_mark.exists() and settings_path.is_file() and options_path.is_file():
+                raise SystemExit(0)
+
+            settings_path.parent.mkdir(parents=True, exist_ok=True)
+            options_path.parent.mkdir(parents=True, exist_ok=True)
+
+            # UiStyles: 2 = WIIU (N_wiiu scenery + Wii U models/menus), 3 = DELUXE (clean 3D)
+            look = 2 if has_wiiu else 3
+            scenery = "N_wiiu" if has_wiiu else "clean"
+
+            settings = {
+                "window": params["window_mode"],
+                "size": params["window_size"],
+                "monitor": 0,
+                "smooth": 0,
+                "music": 10,
+                "effects": 10,
+                "mute": 0,
+                "confirm": 0,
+                "pics": 0,
+                "pointer": 5,
+                "wall": 0,
+                "touch": 0,
+                "boot": 0,
+                "file": 0,
+                "who": 0,
+                "split": 0,
+                "mic": 0,
+                "micgain": 5,
+                "micname": "",
+                "mode": "",
+                "look": look,
+                "look_wanted": look,
+                "kept": {},
+                "lang": params["language"],
+                "styles_of": 106,
+                "wiiu_asked": 0,
+                "hinted": 0,
+                "deluxe_told": 0,
+                "more": 1,
+            }
+            settings_path.write_text(json.dumps(settings, indent="\t") + "\n", encoding="utf-8")
+
+            vsync_str = "true" if params["vsync"] else "false"
+            wide_str = "true" if params["classic_wide"] else "false"
+            options_lines = [
+                "[core]",
+                "",
+                f'fps_mode={params["fps_mode"]}',
+                f'fps_cap={params["fps_cap"]}',
+                f"vsync={vsync_str}",
+                "layout=0",
+                "sharp=true",
+                "volume=1.0",
+                "music=10",
+                "effects=10",
+                "direct_sound=false",
+                "late_input=false",
+                f'low_delay={params["low_delay"]}',
+                f'run_ahead={params["run_ahead"]}',
+                "share_adapter=true",
+                "adapter=true",
+                'rom_path=""',
+                "graphics=1",
+                f'deluxe_quality={params["deluxe_quality"]}',
+                f'deluxe_style="{scenery}"',
+                f'classic_look={params["classic_look"]}',
+                f"classic_wide={wide_str}",
+                f'upscale={params["upscale"]}',
+                f'rays={params["rays"]}',
+                f'neural={params["neural"]}',
+                "asked=1",
+                "fits_itself=false",
+                f'deluxe_share={params["deluxe_share"]}',
+                "own_share=false",
+                "classic_fits=true",
+                "",
+            ]
+            options_path.write_text("\n".join(options_lines), encoding="utf-8")
+            seed_mark.write_text("1\n", encoding="utf-8")
+            print("vd-settings-seeded")
+            {% endraw %}
+          - "{{ dg_vd_settings_file }}"
+          - "{{ dg_vd_options_file }}"
+          - "{{ dg_vd_root }}/.dg-vd-settings-v1"
+          - "{{ 'true' if (_vd_wiiu_ready.stat.exists | default(false)) else 'false' }}"
+          - >-
+            {{ {
+              'window_mode': dg_vd_window_mode | int,
+              'window_size': dg_vd_window_size | int,
+              'fps_mode': dg_vd_fps_mode | int,
+              'fps_cap': dg_vd_fps_cap | int,
+              'vsync': dg_vd_vsync | bool,
+              'low_delay': dg_vd_low_delay | int,
+              'run_ahead': dg_vd_run_ahead | int,
+              'deluxe_quality': dg_vd_deluxe_quality | int,
+              'deluxe_share': dg_vd_deluxe_share | int,
+              'classic_look': dg_vd_classic_look | int,
+              'classic_wide': dg_vd_classic_wide | bool,
+              'upscale': dg_vd_upscale | int,
+              'rays': dg_vd_rays | int,
+              'neural': dg_vd_neural | int,
+              'language': dg_vd_language | int,
+            } | to_json }}
+      register: _vd_cfg
+      changed_when: "'vd-settings-seeded' in _vd_cfg.stdout"
+
+    - name: Install Vanilla Deluxe launcher script
+      ansible.builtin.template:
+        src: vanilla-deluxe.sh.j2
+        dest: "{{ dg_vd_launcher }}"
+        mode: "0755"
+
+    - name: Render Vanilla Deluxe desktop entry
+      ansible.builtin.template:
+        src: vanilla-deluxe.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-vanilla-deluxe.desktop"
+        mode: "0644"
+
+    - name: Publish Vanilla Deluxe host desktop entry
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _vd_host_launchers
+      changed_when: >-
+        'installed ' in _vd_host_launchers.stdout or
+        'removed stale ' in _vd_host_launchers.stdout

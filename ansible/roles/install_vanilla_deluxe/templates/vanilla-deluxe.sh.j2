@@ -1,0 +1,76 @@
+#!/usr/bin/env sh
+# New Super Mario Bros. DS — Vanilla Deluxe (seiiimy/VanillaDeluxeGodot).
+# Runs the official Windows x64 DLSS5 Vulkan build from the host via GE-Proton.
+# Do NOT wrap in distrobox-enter.
+#
+#   vanilla-deluxe                              boot straight into Vanilla Deluxe
+#   vanilla-deluxe status                       verify binary, ROM cache, Wii U assets, and config
+#   vanilla-deluxe --rendering-driver opengl3   optional OpenGL fallback
+set -eu
+
+APP_DIR="{{ dg_vd_current }}"
+DATA_DIR="{{ dg_vd_data_dir }}"
+GAME_DATA="{{ dg_vd_game_data_dir }}"
+PROTON="{{ dg_vd_proton }}"
+
+if [ "${1:-}" = status ]; then
+  test -f "$APP_DIR/Vanilla Deluxe.exe"
+  test -f "$APP_DIR/nsmb_core.exe"
+  test -f "$GAME_DATA/rom/nsmb.nds"
+  test -f "$GAME_DATA/nsmb_ds_cache.bin"
+  test -f "$GAME_DATA/settings.json"
+  test -f "$GAME_DATA/core/options.cfg"
+  wiiu_state="absent"
+  if [ -f "$GAME_DATA/wiiu/made.txt" ]; then
+    wiiu_state="ready"
+  fi
+  printf 'Vanilla Deluxe ready: %s (data: %s, wiiu: %s)\n' \
+    "$APP_DIR/Vanilla Deluxe.exe" "$GAME_DATA" "$wiiu_state"
+  exit 0
+fi
+
+if [ ! -f "$APP_DIR/Vanilla Deluxe.exe" ]; then
+  printf 'Vanilla Deluxe binary missing at %s/Vanilla Deluxe.exe (run install-vanilla-deluxe.yml).\n' "$APP_DIR" >&2
+  exit 1
+fi
+if [ ! -f "$GAME_DATA/nsmb_ds_cache.bin" ]; then
+  printf 'Vanilla Deluxe prepared ROM cache missing at %s (run install-vanilla-deluxe.yml).\n' "$GAME_DATA" >&2
+  exit 1
+fi
+if [ ! -x "$PROTON" ]; then
+  printf 'Configured GE-Proton missing at %s.\n' "$PROTON" >&2
+  exit 1
+fi
+
+python3 - <<'PY' 2>/dev/null || true
+import glob, os, socket
+sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+xdg = os.environ.get("XDG_RUNTIME_DIR", "/run/user/{{ dg_host_uid }}")
+paths = [f"{xdg}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{xdg}/hypr/*/.socket.sock")
+if paths:
+    s = socket.socket(socket.AF_UNIX)
+    s.connect(paths[0])
+    s.sendall(b'eval hl.dispatch(hl.dsp.focus({ monitor = "{{ dg_vd_main_output }}" }))')
+    s.recv(256)
+    s.close()
+PY
+
+export STEAM_COMPAT_CLIENT_INSTALL_PATH="{{ dg_vd_steam_root }}"
+export STEAM_COMPAT_DATA_PATH="{{ dg_vd_compatdata }}"
+export SteamAppId=0
+export SteamGameId=0
+export RECOMPLAUNCHER_DATA="{{ dg_vd_data_dir_win }}"
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export PROTON_ENABLE_NVAPI=1
+export DXVK_ENABLE_NVAPI=1
+export PROTON_HIDE_NVIDIA_GPU=0
+export PROTON_USE_XALIA=0
+export SDL_JOYSTICK_WGI=0
+export WINEDLLOVERRIDES="windows.gaming.input=d${WINEDLLOVERRIDES:+;$WINEDLLOVERRIDES}"
+
+mkdir -p "$STEAM_COMPAT_DATA_PATH" "$DATA_DIR"
+
+cd "$APP_DIR"
+exec "$PROTON" run "$APP_DIR/Vanilla Deluxe.exe" "$@"
