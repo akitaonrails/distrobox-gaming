@@ -1,0 +1,7 @@
+---
+- name: Install New Super Mario Bros. Wii Recompiled (ral1009/NSMBWiicompiled)
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  roles:
+    - install_nsmbw_recomp

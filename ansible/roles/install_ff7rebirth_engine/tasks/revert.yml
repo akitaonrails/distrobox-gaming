@@ -28,3 +28,24 @@
     echo "engineini-reverted"
   register: _ff7re_rev_ini
   changed_when: "'engineini-reverted' in _ff7re_rev_ini.stdout"
+
+- name: Remove Shader Injector (restore any original dsound.dll and clear PSO caches)
+  ansible.builtin.shell: |
+    set -eu
+    game={{ dg_ff7re_game_dir | quote }}
+    win64="$game/{{ dg_ff7re_win64_subdir }}"
+    dest="$win64/{{ dg_ff7re_shader_injector_dll }}"
+    marker="$game/.dg-ff7re-shader-injector"
+    [ -f "$marker" ] || { echo "nochange"; exit 0; }
+    if [ -e "$dest.dg-orig" ]; then mv -f "$dest.dg-orig" "$dest"; else rm -f "$dest"; fi
+    rm -rf "$win64/ShaderInjector"
+    rm -f "$win64/vkd3d-proton.cache" "$win64/vkd3d-proton.cache.write"
+    saved_docs={{ dg_ff7re_prefix_saved_docs | quote }}
+    if [ -d "$saved_docs" ]; then
+      find "$saved_docs" -maxdepth 1 -type f \
+        \( -name '*.ushaderprecache' -o -name '*.upipelinecache' \) -delete
+    fi
+    rm -f "$marker"
+    echo "shader-injector-reverted"
+  register: _ff7re_rev_si
+  changed_when: "'shader-injector-reverted' in _ff7re_rev_si.stdout"

@@ -1,0 +1,67 @@
+#!/usr/bin/env sh
+# Metroid: Other M Recompiled (gminustwo/otherm-recomp).
+# Native Linux x86_64 static PowerPC-to-C++ recompilation (Aurora/Vulkan + SDL3).
+# Focuses DP-1 on the host, re-enters the gaming box, and launches the unpacked
+# AppDir directly with RECOMPLAUNCHER_DATA pointing at persistent data/ so
+# container startup needs no FUSE mount and saves/Disc/DATA survive upgrades.
+# Pass "launcher" to open the pre-game start screen instead of booting straight
+# into the game.
+set -eu
+
+if [ ! -e /.dockerenv ]; then
+  if [ "${1:-}" != status ]; then
+    python3 - <<'PY' 2>/dev/null || true
+import glob, os, socket
+sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+xdg = os.environ.get("XDG_RUNTIME_DIR", "/run/user/{{ dg_host_uid }}")
+paths = [f"{xdg}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{xdg}/hypr/*/.socket.sock")
+if paths:
+    s = socket.socket(socket.AF_UNIX)
+    s.connect(paths[0])
+    s.sendall(b'eval hl.dispatch(hl.dsp.focus({ monitor = "{{ dg_otherm_main_output }}" }))')
+    s.recv(256)
+    s.close()
+PY
+  fi
+  cd '{{ dg_box_home }}'
+  exec /usr/bin/distrobox-enter -T -n "{{ dg_box_name }}" -- sh "$0" "$@"
+fi
+
+APP_DIR='{{ dg_otherm_current }}/appdir'
+APP_ENTRY="$APP_DIR/AppRun"
+DATA_DIR='{{ dg_otherm_data_dir }}'
+
+if [ "${1:-}" = status ]; then
+  test -x "$APP_ENTRY"
+  test -f "$DATA_DIR/game-files-ready.txt"
+  test -d "$DATA_DIR/Disc/DATA"
+  test -f "$DATA_DIR/UserData/Config.toml"
+  printf 'Other M Recompiled ready: %s (data: %s)\n' "$APP_ENTRY" "$DATA_DIR"
+  exit 0
+fi
+
+if [ ! -x "$APP_ENTRY" ]; then
+  printf 'Other M Recompiled is not installed at %s (run: cd ansible && ansible-playbook install-otherm-recomp.yml).\n' "$APP_ENTRY" >&2
+  exit 1
+fi
+if [ ! -f "$DATA_DIR/game-files-ready.txt" ]; then
+  printf 'Metroid: Other M disc data not prepared at %s (run install-otherm-recomp.yml).\n' "$DATA_DIR" >&2
+  exit 1
+fi
+
+export RECOMPLAUNCHER_DATA="$DATA_DIR"
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-x11}"
+export SDL_VIDEO_ALLOW_SCREENSAVER=0
+# Aurora sets SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS via SDL_SetHint and aborts
+# if the env var is already set in the environment.
+unset SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS APPIMAGE APPDIR
+
+cd "$APP_DIR"
+if [ "${1:-}" = launcher ] || [ "${1:-}" = --launcher ]; then
+  shift
+  exec "$APP_ENTRY" "$@"
+fi
+exec "$APP_ENTRY" --play "$@"

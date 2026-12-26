@@ -531,3 +531,18 @@ dg_save_sets:
                                         "file:tools/gr2port/userdata/trophy/NPWR09071_00.xml",
                                         "file:tools/gr2port/userdata/config.json",
                                         "file:tools/gr2port/userdata/users.json"] }
+  # Metroid: Other M Recompiled (gminustwo/otherm-recomp native Linux Vulkan):
+  # Wii NAND saves, save states, Config.toml, controller profile (Metroid.ini),
+  # and RetroAchievements login token (excludes 7.5 GB Disc/DATA, caches, logs).
+  - { name: otherm-recomp,        src: ["tools/otherm-recomp/data/UserData/NAND",
+                                        "tools/otherm-recomp/data/UserData/Saves",
+                                        "file:tools/otherm-recomp/data/UserData/Config.toml",
+                                        "file:tools/otherm-recomp/data/Metroid.ini",
+                                        "file:tools/otherm-recomp/data/UserData/RetroAchievements.ini"] }
+  # New Super Mario Bros. Wii Recompiled (ral1009/NSMBWiicompiled via GE-Proton):
+  # Wii NAND saves (00010004/534d4e45/wiimj2d.sav), automatic SaveBackups,
+  # Config.toml, and nsmbw_controls.ini (excludes extracted disc/ and shader caches).
+  - { name: nsmbw-recomp,         src: ["tools/nsmbw-recomp/user/NAND/title/00010004",
+                                        "tools/nsmbw-recomp/user/SaveBackups",
+                                        "file:tools/nsmbw-recomp/user/Config.toml",
+                                        "file:tools/nsmbw-recomp/user/nsmbw_controls.ini"] }

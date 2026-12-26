@@ -364,6 +364,16 @@ dg_ogm_games:
     category: recomp
     sgdb_query: "Metal Gear Solid: The Twin Snakes"
     github: "{{ dg_mgs_snakes_repo }}"
+  - desktop_id: gaming-otherm-recomp
+    id: otherm-recomp
+    category: recomp
+    sgdb_query: "Metroid: Other M"
+    github: "{{ dg_otherm_repo }}"
+  - desktop_id: gaming-nsmbw-recomp
+    id: nsmbw-recomp
+    category: recomp
+    sgdb_query: "New Super Mario Bros. Wii"
+    github: "{{ dg_nsmbw_repo }}"
   - desktop_id: gaming-super-hang-on-ultimate
     id: super-hang-on-ultimate
     category: recomp

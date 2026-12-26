@@ -90,6 +90,65 @@
       register: _ff7re_ini
       changed_when: "'engineini-installed' in _ff7re_ini.stdout"
 
+    - name: Verify staged Shader Injector archive (Nexus mod {{ dg_ff7re_shader_injector.id }})
+      ansible.builtin.stat:
+        path: "{{ dg_ff7re_staging_root }}/{{ dg_ff7re_shader_injector.dir }}/{{ dg_ff7re_shader_injector.archive }}"
+        checksum_algorithm: sha256
+      register: _ff7re_si_archive
+      when: dg_ff7re_shader_injector_enabled | bool
+
+    - name: Fail when Shader Injector archive is missing or hash mismatches
+      ansible.builtin.fail:
+        msg: >-
+          Expected {{ dg_ff7re_shader_injector.name }} at
+          {{ dg_ff7re_staging_root }}/{{ dg_ff7re_shader_injector.dir }}/{{ dg_ff7re_shader_injector.archive }}
+          (sha256 {{ dg_ff7re_shader_injector.sha256 }}). Download Nexus mod
+          {{ dg_ff7re_shader_injector.id }} (https://www.nexusmods.com/finalfantasy7rebirth/mods/{{ dg_ff7re_shader_injector.id }})
+          and stage it there, or set dg_ff7re_shader_injector_enabled=false.
+      when:
+        - dg_ff7re_shader_injector_enabled | bool
+        - (not _ff7re_si_archive.stat.exists) or (_ff7re_si_archive.stat.checksum != dg_ff7re_shader_injector.sha256)
+
+    - name: Install Shader Injector ({{ dg_ff7re_shader_injector.version }}) into End/Binaries/Win64 and clear PSO caches
+      ansible.builtin.shell: |
+        set -eu
+        game={{ dg_ff7re_game_dir | quote }}
+        win64="$game/{{ dg_ff7re_win64_subdir }}"
+        dest="$win64/{{ dg_ff7re_shader_injector_dll }}"
+        marker="$game/.dg-ff7re-shader-injector"
+        expected="{{ dg_ff7re_shader_injector.version }} {{ dg_ff7re_shader_injector.sha256 }}"
+        if [ -f "$marker" ] && [ "$(cat "$marker")" = "$expected" ] && [ -f "$dest" ] && [ -d "$win64/ShaderInjector" ]; then
+          echo "skip"
+          exit 0
+        fi
+        arch={{ (dg_ff7re_staging_root + '/' + dg_ff7re_shader_injector.dir + '/' + dg_ff7re_shader_injector.archive) | quote }}
+        tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+        7z x -y -o"$tmp" "$arch" >/dev/null
+        dll="$(find "$tmp" -maxdepth 3 -type f -name 'dsound.dll' | head -1)"
+        si_dir="$(find "$tmp" -maxdepth 3 -type d -name 'ShaderInjector' | head -1)"
+        [ -n "$dll" ] || { echo "NO-DSOUND-DLL" >&2; exit 4; }
+        [ -n "$si_dir" ] || { echo "NO-SHADERINJECTOR-DIR" >&2; exit 5; }
+        if [ -e "$dest" ] && [ ! -e "$dest.dg-orig" ] && [ ! -f "$marker" ]; then
+          cp -a "$dest" "$dest.dg-orig"
+        fi
+        cp -f "$dll" "$dest"
+        mkdir -p "$win64/ShaderInjector"
+        rsync -a --delete \
+          --exclude='Logs/*' --exclude='Dumps/*' --exclude='UncapturedPSOs/*' \
+          "$si_dir/" "$win64/ShaderInjector/"
+        # Clear vkd3d-proton and UE shader/PSO caches once so Shader Injector hooks fresh pipeline compilation.
+        rm -f "$win64/vkd3d-proton.cache" "$win64/vkd3d-proton.cache.write"
+        saved_docs={{ dg_ff7re_prefix_saved_docs | quote }}
+        if [ -d "$saved_docs" ]; then
+          find "$saved_docs" -maxdepth 1 -type f \
+            \( -name '*.ushaderprecache' -o -name '*.upipelinecache' \) -delete
+        fi
+        printf '%s\n' "$expected" > "$marker"
+        echo "shader-injector-installed"
+      register: _ff7re_si
+      changed_when: "'shader-injector-installed' in _ff7re_si.stdout"
+      when: dg_ff7re_shader_injector_enabled | bool
+
     # --- Steam launch override (loader dll) ---
     - name: Auto-discover the in-box Steam localconfig.vdf
       ansible.builtin.find:
@@ -139,6 +198,6 @@
     - name: Report
       ansible.builtin.debug:
         msg:
-          - "FF7 Rebirth: FFVIIHook ({{ dg_ff7re_loader_dll }}) + Ultimate Engine Tweaks Engine.ini installed."
-          - "{{ 'Launch override set.' if (_ff7re_localconfig | length > 0 and _ff7re_steam_running.rc != 0) else 'Set launch option manually: ' + dg_ff7re_launch_options }}"
+          - "FF7 Rebirth: FFVIIHook ({{ dg_ff7re_loader_dll }}) + Ultimate Engine Tweaks Engine.ini{{ (' + ' + dg_ff7re_shader_injector.name + ' (' + dg_ff7re_shader_injector_dll + ')') if (dg_ff7re_shader_injector_enabled | bool) else '' }} installed."
+          - "{{ 'Launch override set: ' + dg_ff7re_launch_options if (_ff7re_localconfig | length > 0 and _ff7re_steam_running.rc != 0) else 'Set launch option manually: ' + dg_ff7re_launch_options }}"
           - "If the game overwrites Engine.ini on first launch, re-run this role. Revert: -e dg_ff7re_revert=true."

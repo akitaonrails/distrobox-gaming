@@ -1,32 +1,46 @@
-# FF7 Rebirth "Ultimate Engine Tweaks" (mod 3) + FFVIIHook (mod 4) — opt-in role
-# install_ff7rebirth_engine. See docs/nexusmods.md. appid 2909400 (USB library).
-# Un-defers the FF7 Rebirth Engine.ini tweak (anti-stutter / performance / clarity).
+# FF7 Rebirth "Ultimate Engine Tweaks" (mod 3) + FFVIIHook (mod 4) +
+# "Shader Injector" (mod 2153) — opt-in role install_ff7rebirth_engine.
+# See docs/nexusmods.md. appid 2909400 (dg_steam_iscsi_root).
 #
 # FFVIIHook is a DLL-hijack loader dropped into End/Binaries/Win64. It ships as
 # xinput1_3.dll, but under Proton that name EATS THE CONTROLLER (the game's
 # XInput calls hit the hook and its passthrough never reaches Wine's xinput) —
 # the mod author's documented fix is to install it under a different proxy
 # name; dxgi.dll "works on Proton and is not used by other dll injectors".
+# Shader Injector (mod 2153, frostbone25) intercepts DX12 shader/PSO creation
+# via dsound.dll + ShaderInjector/ (no collision with FFVIIHook's dxgi.dll) to
+# replace flat lighting/shadow shaders with upgraded HLSL builds.
 # The mod's Engine.ini goes into the UE per-user config dir inside the Proton
 # prefix. The No-VRR variant is the safe default.
 
 dg_ff7re_appid: "2909400"
-dg_ff7re_steam_library_root: >-
-  {{ dg_external_usb_games_root if (dg_external_usb_games_root | length > 0)
-     else dg_box_home + '/.local/share/Steam' }}
+dg_ff7re_steam_library_root: "{{ dg_steam_iscsi_root }}"
 dg_ff7re_game_dir: "{{ dg_ff7re_steam_library_root }}/steamapps/common/FINAL FANTASY VII REBIRTH"
 dg_ff7re_win64_subdir: "End/Binaries/Win64"
 
-# UE per-user config inside the Proton prefix (project name is "End").
+# UE per-user config & shader-cache dirs inside the Proton prefix.
 dg_ff7re_prefix_config: "{{ dg_ff7re_steam_library_root }}/steamapps/compatdata/{{ dg_ff7re_appid }}/pfx/drive_c/users/steamuser/AppData/Local/End/Saved/Config/Windows"
+dg_ff7re_prefix_saved_docs: "{{ dg_ff7re_steam_library_root }}/steamapps/compatdata/{{ dg_ff7re_appid }}/pfx/drive_c/users/steamuser/Documents/My Games/FINAL FANTASY VII REBIRTH/Saved"
 
 dg_ff7re_steam_root: "{{ dg_box_home }}/.local/share/Steam"
 dg_ff7re_loader_dll: dxgi.dll   # NOT xinput1_3.dll — that name breaks the pad under Proton
-dg_ff7re_launch_options: 'WINEDLLOVERRIDES="dxgi=n,b" %command%'
+dg_ff7re_shader_injector_enabled: true
+dg_ff7re_shader_injector_dll: dsound.dll
+dg_ff7re_launch_options: >-
+  {{ 'WINEDLLOVERRIDES="dxgi=n,b;dsound=n,b" %command%'
+     if (dg_ff7re_shader_injector_enabled | bool)
+     else 'WINEDLLOVERRIDES="dxgi=n,b" %command%' }}
 dg_ff7re_steam_localconfig: ""
 
 dg_ff7re_ffviihook: { id: "4", file: "9565", name: "FFVIIHook v2.2i" }
 dg_ff7re_engineini: { id: "3", file: "9705", name: "Ultimate Engine Tweaks v131 (No VRR)" }
+dg_ff7re_shader_injector:
+  id: "2153"
+  name: "Shader Injector v2.2.0 (Maximum Quality Preset)"
+  version: "2.2.0"
+  dir: "2153-shader-injector"
+  archive: "Shader Injector v2.2.0 (Maximum Quality Preset) 2153 2.2.0 2026-07-30T21-10Z 5XGTjw0su.zip"
+  sha256: "1d0adedd4c9a406e29122b3a4873fcdbbb87ffe7684458c5b0d752784647f980"
 dg_ff7re_staging_root: "{{ dg_roms_final_root }}/PC/mods/NexusMods/ff7rebirth"
 
 dg_ff7re_revert: false

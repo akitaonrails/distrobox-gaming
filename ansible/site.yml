@@ -234,6 +234,8 @@
     - { role: install_rom_patches,             tags: [rom_patches, dkc_gba_restoration, ffoae, never] }
     - { role: install_7th_heaven,              tags: [seven_heaven, "7th_heaven", materiaforge, ffvii_7th_heaven, never] }
     - { role: install_mgs_snakes,              tags: [mgs_snakes, twin_snakes, never] }
+    - { role: install_otherm_recomp,           tags: [otherm_recomp, otherm, never] }
+    - { role: install_nsmbw_recomp,            tags: [nsmbw_recomp, nsmbw, never] }
     - { role: install_fm2_recomp,              tags: [fm2_recomp, never] }
     - { role: install_ff13_armyofone,          tags: [ff13_armyofone, never] }
     - { role: ogm_catalog,                     tags: [ogm, never] }

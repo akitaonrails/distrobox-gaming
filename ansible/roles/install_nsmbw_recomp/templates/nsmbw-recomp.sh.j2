@@ -1,0 +1,72 @@
+#!/usr/bin/env sh
+# New Super Mario Bros. Wii — NSMBWiicompiled (ral1009/NSMBWiicompiled).
+# Runs the official Windows x64 AVX2 Vulkan build from the host via GE-Proton.
+# Do NOT wrap in distrobox-enter.
+#
+#   nsmbw-recomp            boot straight into NSMBWCompiled.exe (4K 240 Hz Vulkan)
+#   nsmbw-recomp --setup    reopen the setup window (disc, HD texture pack, mods)
+#   nsmbw-recomp status     verify binary, extracted disc, and Config.toml
+set -eu
+
+APP_DIR="{{ dg_nsmbw_current }}"
+DISC_DIR="{{ dg_nsmbw_disc_dir }}"
+USER_DIR="{{ dg_nsmbw_user_dir }}"
+PROTON="{{ dg_nsmbw_proton }}"
+
+if [ "${1:-}" = status ]; then
+  test -f "$APP_DIR/NSMBWCompiled.exe"
+  test -f "$DISC_DIR/sys/boot.bin"
+  test -f "$USER_DIR/Config.toml"
+  printf 'NSMBWiicompiled ready: %s (disc: %s, user: %s)\n' \
+    "$APP_DIR/NSMBWCompiled.exe" "$DISC_DIR" "$USER_DIR"
+  exit 0
+fi
+
+if [ ! -f "$APP_DIR/NSMBWCompiled.exe" ]; then
+  printf 'NSMBWiicompiled binary missing at %s/NSMBWCompiled.exe (run install-nsmbw-recomp.yml).\n' "$APP_DIR" >&2
+  exit 1
+fi
+if [ ! -f "$DISC_DIR/sys/boot.bin" ]; then
+  printf 'NSMBWiicompiled disc data missing at %s (run install-nsmbw-recomp.yml).\n' "$DISC_DIR" >&2
+  exit 1
+fi
+if [ ! -x "$PROTON" ]; then
+  printf 'Configured GE-Proton missing at %s.\n' "$PROTON" >&2
+  exit 1
+fi
+
+python3 - <<'PY' 2>/dev/null || true
+import glob, os, socket
+sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+xdg = os.environ.get("XDG_RUNTIME_DIR", "/run/user/{{ dg_host_uid }}")
+paths = [f"{xdg}/hypr/{sig}/.socket.sock"] if sig else glob.glob(f"{xdg}/hypr/*/.socket.sock")
+if paths:
+    s = socket.socket(socket.AF_UNIX)
+    s.connect(paths[0])
+    s.sendall(b'eval hl.dispatch(hl.dsp.focus({ monitor = "{{ dg_nsmbw_main_output }}" }))')
+    s.recv(256)
+    s.close()
+PY
+
+export STEAM_COMPAT_CLIENT_INSTALL_PATH="{{ dg_nsmbw_steam_root }}"
+export STEAM_COMPAT_DATA_PATH="{{ dg_nsmbw_compatdata }}"
+export SteamAppId=0
+export SteamGameId=0
+export RECOMPLAUNCHER_DATA="{{ dg_nsmbw_user_dir_win }}"
+export NSMBW_NO_UPDATE_CHECK=1
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-{{ dg_nvidia_icd }}}"
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export PROTON_ENABLE_NVAPI=1
+export PROTON_HIDE_NVIDIA_GPU=0
+export PROTON_USE_XALIA=0
+export SDL_JOYSTICK_WGI=0
+export WINEDLLOVERRIDES="windows.gaming.input=d${WINEDLLOVERRIDES:+;$WINEDLLOVERRIDES}"
+# Aurora sets SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS via SDL_SetHint and aborts
+# if the env var is already set in the environment.
+unset SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS
+
+mkdir -p "$STEAM_COMPAT_DATA_PATH" "$USER_DIR"
+
+cd "$APP_DIR"
+exec "$PROTON" run "$APP_DIR/NSMBWCompiled.exe" "$@"

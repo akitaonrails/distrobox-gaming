@@ -1,0 +1,56 @@
+---
+# Metroid: Other M — Other M Recompiled (gminustwo/otherm-recomp).
+# Native Linux x86_64 static PowerPC-to-C++ recompilation (Aurora/Vulkan + SDL3).
+# Unpacks the Linux AppImage once into appdir/ (no FUSE required inside the
+# hardened gaming box), prepares Disc/DATA headlessly from the owned USA R3OE01
+# RVZ via `AppRun --prepare`, persists UserData/ + Metroid.ini via
+# RECOMPLAUNCHER_DATA across release bumps, and seeds a maxed 4K 120 FPS SMAA
+# Config.toml once. See docs/otherm-recomp.md.
+
+dg_otherm_revert: false
+
+dg_otherm_repo: gminustwo/otherm-recomp
+dg_otherm_version: v1.0.7
+dg_otherm_asset_name: "OtherMRecompiled-{{ dg_otherm_version }}-x86_64.AppImage"
+dg_otherm_asset_url: >-
+  https://github.com/{{ dg_otherm_repo }}/releases/download/{{ dg_otherm_version }}/{{ dg_otherm_asset_name }}
+dg_otherm_asset_sha256: ba8b84087bc36761f2efd1794a87875622718ceb3873996737c47fde6069b029
+dg_otherm_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_otherm_asset_name }}"
+
+# Owned USA (R3OE01, rev 0 or 1) disc image. .rvz is read directly without
+# DolphinTool; .iso/.wbfs/.wia/.gcz/.ciso require DolphinTool in the box.
+dg_otherm_disc: "{{ dg_rom_heavy_root }}/wii/Metroid - Other M (USA) (EnFrEs) (Rev 1)/Metroid - Other M (USA) (En,Fr,Es) (Rev 1).rvz"
+
+# Local install layout inside the gaming box home.
+dg_otherm_root: "{{ dg_box_home }}/tools/otherm-recomp"
+dg_otherm_release_dir: "{{ dg_otherm_root }}/releases/{{ dg_otherm_version }}"
+dg_otherm_appdir: "{{ dg_otherm_release_dir }}/appdir"
+dg_otherm_current: "{{ dg_otherm_root }}/current"
+dg_otherm_data_dir: "{{ dg_otherm_root }}/data"
+dg_otherm_user_dir: "{{ dg_otherm_data_dir }}/UserData"
+dg_otherm_config_file: "{{ dg_otherm_user_dir }}/Config.toml"
+dg_otherm_launcher: "{{ dg_box_home }}/bin/otherm-recomp"
+
+# Maxed RTX 5090 + 4K 240 Hz DP-1 baseline (seeded once via
+# .dg-otherm-settings-v1 so later in-game Options tweaks survive reruns):
+# - 4K native internal render (resolution_multiplier = 4.5 -> 2160p),
+#   borderless fullscreen, aspect_mode = 2 (Fill screen Hor+ 16:9)
+# - 120 FPS frame interpolation (phase-locked 240/2; up to 240 selectable in
+#   Options > Display), V-Sync on, SMAA post-AA, upscaler off (native 4K),
+#   shader_memory = "all", Wii copy filter off
+# - Skip pre-launch screen & Wii strap screens; reopen start screen anytime
+#   with `otherm-recomp launcher`
+dg_otherm_main_output: DP-1
+dg_otherm_display_mode: borderless
+dg_otherm_aspect_mode: 2
+dg_otherm_resolution_multiplier: 4.5
+dg_otherm_frame_interpolation_fps: 120
+dg_otherm_vsync: true
+dg_otherm_upscaler: "off"
+dg_otherm_anti_aliasing: smaa
+dg_otherm_shader_memory: all
+dg_otherm_disable_copy_filter: true
+dg_otherm_show_fps: false
+dg_otherm_skip_startup_screens: true
+dg_otherm_skip_cutscenes: any
+dg_otherm_rumble_enabled: true

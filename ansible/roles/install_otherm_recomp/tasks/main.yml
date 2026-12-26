@@ -1,0 +1,249 @@
+---
+# Metroid: Other M Recompiled (gminustwo/otherm-recomp, native Linux x86_64
+# Vulkan static recompilation). Unpacks the AppImage once into appdir/ (no FUSE
+# required), prepares Disc/DATA headlessly from the owned USA R3OE01 RVZ via
+# `AppRun --prepare`, persists UserData/ via RECOMPLAUNCHER_DATA across release
+# bumps, and seeds a maxed 4K 120 FPS SMAA Config.toml once.
+
+- name: Revert Other M Recompiled when requested
+  when: dg_otherm_revert | bool
+  block:
+    - name: Remove Other M Recompiled launcher, desktop entry, and install tree (registered saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths:
+          - "{{ dg_otherm_launcher }}"
+          - "{{ dg_otherm_root }}"
+          - "{{ dg_desktop_render_dir }}/gaming-otherm-recomp.desktop"
+
+    - name: Remove Other M Recompiled host desktop entry
+      ansible.builtin.file:
+        path: "{{ dg_host_applications_dir }}/gaming-otherm-recomp.desktop"
+        state: absent
+
+    - name: Refresh host launchers after reverting Other M Recompiled
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _otherm_revert_launchers
+      changed_when: >-
+        'installed ' in _otherm_revert_launchers.stdout or
+        'removed stale ' in _otherm_revert_launchers.stdout
+
+- name: Install Metroid Other M Recompiled
+  when: not (dg_otherm_revert | bool)
+  block:
+    - name: Check for a running Other M Recompiled session
+      ansible.builtin.command:
+        argv:
+          - pgrep
+          - -f
+          - "otherm-recomp/.*/appdir/"
+      register: _otherm_running
+      failed_when: false
+      changed_when: false
+
+    - name: Require Other M Recompiled to be closed before install
+      ansible.builtin.assert:
+        that: _otherm_running.rc != 0
+        fail_msg: "Close Metroid: Other M Recompiled before running install-otherm-recomp.yml."
+
+    - name: Check owned Metroid Other M disc image
+      ansible.builtin.stat:
+        path: "{{ dg_otherm_disc }}"
+        get_checksum: false
+      register: _otherm_disc_stat
+
+    - name: Require the owned Metroid Other M USA (R3OE01) disc image
+      ansible.builtin.assert:
+        that: _otherm_disc_stat.stat.isreg | default(false)
+        fail_msg: >-
+          Missing Metroid: Other M disc image at {{ dg_otherm_disc }}.
+          Requires USA R3OE01 (revision 0 or 1, .rvz preferred). See docs/otherm-recomp.md.
+
+    - name: Verify USA R3OE01 (rev 0 or 1) header on owned disc image
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import sys
+            p = sys.argv[1]
+            with open(p, "rb") as f:
+                h = f.read(160)
+            if h[:4] == b"RVZ\x01":
+                gid, rev = h[0x58:0x5e], h[0x5f]
+            elif h[:4] == b"WBFS":
+                with open(p, "rb") as f2:
+                    f2.seek(0x200)
+                    dh = f2.read(16)
+                gid, rev = dh[:6], dh[7]
+            else:
+                gid, rev = h[:6], h[7]
+            if gid != b"R3OE01" or rev not in (0, 1):
+                raise SystemExit(f"Unsupported Other M disc header in {p}: id={gid!r} rev={rev}")
+          - "{{ dg_otherm_disc }}"
+      changed_when: false
+
+    - name: Create Other M Recompiled directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_roms_final_root }}/PC/releases"
+        - "{{ dg_otherm_root }}"
+        - "{{ dg_otherm_root }}/releases"
+        - "{{ dg_otherm_release_dir }}"
+        - "{{ dg_otherm_data_dir }}"
+        - "{{ dg_otherm_user_dir }}"
+        - "{{ dg_box_home }}/bin"
+
+    - name: Stage the pinned Other M Recompiled Linux AppImage in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_otherm_asset_url }}"
+        dest: "{{ dg_otherm_archive }}"
+        checksum: "sha256:{{ dg_otherm_asset_sha256 }}"
+        mode: "0644"
+
+    - name: Extract Other M Recompiled AppImage once into appdir for no-FUSE startup
+      ansible.builtin.shell: |
+        set -eu
+        tmp=$(mktemp -d "{{ dg_otherm_root }}/.unpack.XXXXXX")
+        trap 'rm -rf "$tmp"' EXIT
+        cp "{{ dg_otherm_archive }}" "$tmp/app.AppImage"
+        chmod 0755 "$tmp/app.AppImage"
+        (cd "$tmp" && ./app.AppImage --appimage-extract >/dev/null)
+        rm -rf "{{ dg_otherm_appdir }}"
+        mv "$tmp/squashfs-root" "{{ dg_otherm_appdir }}"
+      args:
+        creates: "{{ dg_otherm_appdir }}/AppRun"
+
+    - name: Point current symlink at the active Other M Recompiled release
+      ansible.builtin.file:
+        src: "{{ dg_otherm_release_dir }}"
+        dest: "{{ dg_otherm_current }}"
+        state: link
+        force: true
+
+    - name: Prepare Metroid Other M Disc/DATA headlessly from owned RVZ once
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/distrobox-enter
+          - -T
+          - -n
+          - "{{ dg_box_name }}"
+          - --
+          - env
+          - "RECOMPLAUNCHER_DATA={{ dg_otherm_data_dir }}"
+          - "{{ dg_otherm_appdir }}/AppRun"
+          - --prepare
+          - "--game={{ dg_otherm_disc }}"
+        chdir: "{{ dg_box_home }}"
+        creates: "{{ dg_otherm_data_dir }}/game-files-ready.txt"
+
+    - name: Find superseded Other M Recompiled release directories
+      ansible.builtin.find:
+        paths: "{{ dg_otherm_root }}/releases"
+        file_type: directory
+        recurse: false
+      register: _otherm_old_releases
+
+    - name: Prune superseded Other M Recompiled release directories
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _otherm_old_releases.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_otherm_release_dir
+
+    - name: Find superseded Other M Recompiled AppImages in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_otherm_archive | dirname }}"
+        patterns:
+          - "OtherMRecompiled-*-x86_64.AppImage"
+        file_type: file
+        recurse: false
+      register: _otherm_old_archives
+
+    - name: Prune superseded Other M Recompiled AppImages from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _otherm_old_archives.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_otherm_archive
+
+    - name: Check whether Other M Recompiled 4K 120 FPS defaults were already seeded
+      ansible.builtin.stat:
+        path: "{{ dg_otherm_root }}/.dg-otherm-settings-v1"
+      register: _otherm_seed
+
+    - name: Seed maxed 4K 120 FPS SMAA Config.toml once (preserves later in-game tweaks)
+      when: not _otherm_seed.stat.exists
+      block:
+        - name: Write initial Other M Recompiled Config.toml
+          ansible.builtin.copy:
+            dest: "{{ dg_otherm_config_file }}"
+            mode: "0644"
+            content: |
+              [video]
+              display_mode = "{{ dg_otherm_display_mode }}"
+              aspect_mode = {{ dg_otherm_aspect_mode | int }}
+              dynamic_resolution = false
+              resolution_multiplier = {{ dg_otherm_resolution_multiplier }}
+              frame_interpolation_fps = {{ dg_otherm_frame_interpolation_fps | int }}
+              vsync = {{ 'true' if (dg_otherm_vsync | bool) else 'false' }}
+              upscaler = "{{ dg_otherm_upscaler }}"
+              anti_aliasing = "{{ dg_otherm_anti_aliasing }}"
+              shader_memory = "{{ dg_otherm_shader_memory }}"
+              disable_copy_filter = {{ 'true' if (dg_otherm_disable_copy_filter | bool) else 'false' }}
+              show_fps = {{ 'true' if (dg_otherm_show_fps | bool) else 'false' }}
+
+              [game]
+              check_updates = false
+              show_launcher = false
+              skip_startup_screens = {{ 'true' if (dg_otherm_skip_startup_screens | bool) else 'false' }}
+              skip_cutscenes = "{{ dg_otherm_skip_cutscenes }}"
+
+              [controller]
+              rumble_enabled = {{ 'true' if (dg_otherm_rumble_enabled | bool) else 'false' }}
+
+        - name: Record Other M Recompiled first-run settings seed
+          ansible.builtin.copy:
+            dest: "{{ dg_otherm_root }}/.dg-otherm-settings-v1"
+            content: "1\n"
+            mode: "0644"
+
+    - name: Install Other M Recompiled launcher script
+      ansible.builtin.template:
+        src: otherm-recomp.sh.j2
+        dest: "{{ dg_otherm_launcher }}"
+        mode: "0755"
+
+    - name: Check for bundled Other M Recompiled icon inside AppDir
+      ansible.builtin.stat:
+        path: "{{ dg_otherm_appdir }}/otherm-recomp.png"
+      register: _otherm_icon_stat
+
+    - name: Render Other M Recompiled desktop entry
+      ansible.builtin.template:
+        src: otherm-recomp.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-otherm-recomp.desktop"
+        mode: "0644"
+
+    - name: Publish Other M Recompiled host desktop entry
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _otherm_host_launchers
+      changed_when: >-
+        'installed ' in _otherm_host_launchers.stdout or
+        'removed stale ' in _otherm_host_launchers.stdout

@@ -1,0 +1,11 @@
+{% from 'ogm-desktop-entry.j2' import ogm_metadata with context -%}
+[Desktop Entry]
+Name=Metroid: Other M · Recompiled (on {{ dg_box_name }})
+Exec={{ dg_otherm_launcher }}
+Terminal=false
+Type=Application
+Icon={{ (dg_otherm_current ~ '/appdir/otherm-recomp.png') if (_otherm_icon_stat.stat.exists | default(false)) else 'applications-games' }}
+Comment=Native Linux Vulkan static recompilation of Metroid: Other M (Wii) using owned USA R3OE01 disc files.
+Categories=Game;ActionGame;AdventureGame;
+Keywords=metroid;other m;otherm;samus;wii;recomp;
+{{ ogm_metadata('gaming-otherm-recomp') }}

@@ -351,6 +351,19 @@
 # dg_smg2_disc_image: "{{ dg_rom_heavy_root }}/wii/Super Mario Galaxy 2 [SB4E01]/Super Mario Galaxy 2 [SB4E01].wbfs"
 # dg_smg2_build_hd_pack: false  # true builds the ~50 min 4x AI HD texture pack during install
 #
+# Metroid: Other M Recompiled — gminustwo/otherm-recomp (opt-in install-otherm-recomp.yml).
+# Requires USA Wii Metroid: Other M (R3OE01, rev 0 or 1; .rvz needs no DolphinTool).
+# dg_otherm_disc: "{{ dg_rom_heavy_root }}/wii/Metroid - Other M (USA) (EnFrEs) (Rev 1)/Metroid - Other M (USA) (En,Fr,Es) (Rev 1).rvz"
+# dg_otherm_main_output: DP-1
+# dg_otherm_frame_interpolation_fps: 120
+#
+# New Super Mario Bros. Wii — NSMBWiicompiled (opt-in install-nsmbw-recomp.yml).
+# Requires USA (SMNE01) or PAL (SMNP01) rev 1 disc image (.rvz/.iso/.wbfs) and host GE-Proton.
+# dg_nsmbw_disc: "{{ dg_rom_heavy_root }}/wii/New Super Mario Bros Wii [SMNE01]/New Super Mario Bros Wii [SMNE01].wbfs"
+# dg_nsmbw_proton: "{{ ansible_facts.env.HOME }}/.steam/steam/compatibilitytools.d/GE-Proton11-1/proton"
+# dg_nsmbw_main_output: DP-1
+# dg_nsmbw_frame_interpolation_fps: 1  # 1 = Match display (240 Hz on DP-1)
+#
 # Final Fantasy XIII Trilogy — ArmyOfOne overhaul (opt-in install-ff13-armyofone.yml / --tags ff13_armyofone).
 # Applies NovaFix 1.0.2, 4GB LAA + XIII CEG dinput8 shim, Save Anywhere, XIII-2
 # Audio Fix, Lightning Returns Engine Fixes / Sharper Shadows / Ambient Occlusion,
@@ -360,6 +373,12 @@
 # dg_ff13_aoo_steam_localconfig: ""  # auto-discovered under dg_ff13_aoo_steam_root/userdata
 # dg_ff13_aoo_nexus_mods_mode: "auto"  # auto | required | off
 # dg_ff13_aoo_nexus_staging_root: "{{ dg_roms_final_root }}/PC/mods/NexusMods/ff13_trilogy"
+#
+# Final Fantasy VII Rebirth — engine/shader layer & IoStore gameplay mods
+# (opt-in install-ff7rebirth-engine.yml / install-ff7rebirth-mods.yml).
+# dg_ff7re_steam_library_root: "{{ dg_steam_iscsi_root }}"
+# dg_ff7re_shader_injector_enabled: true
+# dg_ff7rebirth_steam_library_root: "{{ dg_steam_iscsi_root }}"
 #
 # Jet2 — Jet Set Radio Future native source port (opt-in install-jet2.yml / --tags jet2).
 # Point JSRF_DATA at your own extracted JSRF disc data (a folder with default.xbe

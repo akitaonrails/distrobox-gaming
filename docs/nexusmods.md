@@ -26,7 +26,7 @@ Steam appids resolved 2026-08-06 by scanning all libraries (189 apps).
 | Dark Souls Remastered | darksoulsremastered | `570940` | 3 | ✅ #293 (see below); #220 deferred, #7 dropped |
 | Elden Ring | eldenring | `1245620` | 1 | ✅ (see below) |
 | FINAL FANTASY VII REMAKE Intergrade | finalfantasy7remake | `1462040` | 5 | ✅ (see below) |
-| FINAL FANTASY VII REBIRTH | finalfantasy7rebirth | `2909400` | 7 | ✅ 6/7 (see below) |
+| FINAL FANTASY VII REBIRTH | finalfantasy7rebirth | `2909400` | 8 | ✅ 7/8 (see below) |
 | Grand Theft Auto V Enhanced | gta5enhanced | `3240220` | 7 | ⏸️ deferred (OpenIV/CodeWalker + SHV toolchain) |
 | GRANDIA HD Remaster | grandiahdremaster | `1034860` | 2 | ✅ (see below) |
 | Metal Gear Rising: Revengeance | metalgearrisingrevengeance | `235460` | 4 | ⏸️ deferred (TexMod/patcher/CE) |
@@ -330,19 +330,23 @@ the pinned picks:
 | [479 Invincible Motorcycle](https://www.nexusmods.com/finalfantasy7remake/mods/479) | single file | ✅ |
 | [85 Equipment Rebalance](https://www.nexusmods.com/finalfantasy7remake/mods/85) | — | ⛔ dropped (conflicts with 586) |
 
-## ✅ FINAL FANTASY VII REBIRTH — `install_ff7rebirth_mods`
+## ✅ FINAL FANTASY VII REBIRTH — `install_ff7rebirth_mods` + `install_ff7rebirth_engine`
 
-Role: `install_ff7rebirth_mods` · appid `2909400` (USB library). 5 UE4 IoStore
-gameplay mods (`.pak`+`.ucas`+`.utoc` triplets) into `End/Content/Paks/~mods/`
-(no loader/ReShade). 2 of 7 deferred.
+Roles: `install_ff7rebirth_mods` + `install_ff7rebirth_engine` · appid `2909400`
+(`dg_steam_iscsi_root`). 5 UE4 IoStore gameplay mods (`.pak`+`.ucas`+`.utoc`
+triplets) into `End/Content/Paks/~mods/`, plus the engine/shader stack in
+`End/Binaries/Win64` and the Proton prefix. 1 of 8 deferred.
 
-| Mod | Variant | |
+| Mod | Variant / Type | |
 |---|---|---|
-| [74 Most Combative Team](https://www.nexusmods.com/finalfantasy7rebirth/mods/74) | single | ✅ |
-| [157 100% Steal/Drop](https://www.nexusmods.com/finalfantasy7rebirth/mods/157) | single | ✅ |
-| [61 8 Materia+Skill Slots](https://www.nexusmods.com/finalfantasy7rebirth/mods/61) | MAX LV weapons+armors | ✅ |
-| [140 Fast ATB](https://www.nexusmods.com/finalfantasy7rebirth/mods/140) | Never Stop + Limit | ✅ |
-| [199 Stagger](https://www.nexusmods.com/finalfantasy7rebirth/mods/199) | Rate x2 | ✅ |
+| [74 Most Combative Team](https://www.nexusmods.com/finalfantasy7rebirth/mods/74) | single (`~mods`) | ✅ |
+| [157 100% Steal/Drop](https://www.nexusmods.com/finalfantasy7rebirth/mods/157) | single (`~mods`) | ✅ |
+| [61 8 Materia+Skill Slots](https://www.nexusmods.com/finalfantasy7rebirth/mods/61) | MAX LV weapons+armors (`~mods`) | ✅ |
+| [140 Fast ATB](https://www.nexusmods.com/finalfantasy7rebirth/mods/140) | Never Stop + Limit (`~mods`) | ✅ |
+| [199 Stagger](https://www.nexusmods.com/finalfantasy7rebirth/mods/199) | Rate x2 (`~mods`) | ✅ |
+| [3 Ultimate Engine Tweaks](https://www.nexusmods.com/finalfantasy7rebirth/mods/3) + [4 FFVIIHook](https://www.nexusmods.com/finalfantasy7rebirth/mods/4) | `dxgi.dll` + `Engine.ini` (`install_ff7rebirth_engine`) | ✅ FFVIIHook installed as **`dxgi.dll`** (not `xinput1_3.dll`, which eats the controller under Proton) → `End/Binaries/Win64`; **No-VRR** `Engine.ini` → prefix `AppData/Local/End/Saved/Config/Windows/`. Update FFVIIHook after game patches; re-run if the game regenerates `Engine.ini`. |
+| [2153 Shader Injector](https://www.nexusmods.com/finalfantasy7rebirth/mods/2153) | `dsound.dll` + `ShaderInjector/` (`install_ff7rebirth_engine`) | ✅ v2.2.0 (**Maximum Quality Preset**, SHA256-pinned, staged under `NexusMods/ff7rebirth/2153-shader-injector/`). Coexists with FFVIIHook's `dxgi.dll`; sets launch option `WINEDLLOVERRIDES="dxgi=n,b;dsound=n,b" %command%` and clears `vkd3d-proton.cache*` + UE `*.ushaderprecache` once on install/upgrade so DX12 PSOs recompile through the hook. |
+| [392 Gameplay Enhancement](https://www.nexusmods.com/finalfantasy7rebirth/mods/392) | — | ⏸️ deferred (12 sub-items to curate; conflicts with 61) |
 
 ## ✅ GRANDIA HD Remaster — `install_grandia_mods`
 
@@ -411,8 +415,6 @@ ecosystem; all headless drops. Load order 49 → 52 → 19/122 → 110.
 | [122 UI Textures](https://www.nexusmods.com/metalgearsolid2mc/mods/122) | UI upscale | 2× variant |
 | [110 Stillman Skippable](https://www.nexusmods.com/metalgearsolid2mc/mods/110) | `.gcx` → `assets/gcx/eu/_bp` | EU path; incompatible with JP language pack |
 | [10 Snake Hair Fix](https://www.nexusmods.com/metalgearsolid2mc/mods/10) | — | ⛔ omitted (redundant — 52 bundles it) |
-| [392 Gameplay Enhancement](https://www.nexusmods.com/finalfantasy7rebirth/mods/392) | — | ⏸️ deferred (12 sub-items to curate; conflicts with 61) |
-| [3 Ultimate Engine Tweaks](https://www.nexusmods.com/finalfantasy7rebirth/mods/3) | FFVIIHook + Engine.ini | ✅ now installed via `install_ff7rebirth_engine`: FFVIIHook (installed as **`dxgi.dll`** — the `xinput1_3.dll` name breaks the CONTROLLER under Proton: the game's XInput calls hit the hook and never reach a pad; the mod author documents dxgi as the Proton-safe proxy name) → `End/Binaries/Win64`, the **No-VRR** Engine.ini → the prefix's `AppData/Local/End/Saved/Config/Windows/`, launch option `WINEDLLOVERRIDES="dxgi=n,b" %command%`. Update FFVIIHook after game patches; re-run if the game regenerates Engine.ini. |
 
 ## ✅ MGS1 (Master Collection) — `install_mgs1mc_mods`
 

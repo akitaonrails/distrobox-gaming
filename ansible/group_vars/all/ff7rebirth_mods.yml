@@ -12,9 +12,7 @@
 
 dg_ff7rebirth_appid: "2909400"
 
-dg_ff7rebirth_steam_library_root: >-
-  {{ dg_external_usb_games_root if (dg_external_usb_games_root | length > 0)
-     else dg_box_home + '/.local/share/Steam' }}
+dg_ff7rebirth_steam_library_root: "{{ dg_steam_iscsi_root }}"
 dg_ff7rebirth_game_dir: "{{ dg_ff7rebirth_steam_library_root }}/steamapps/common/FINAL FANTASY VII REBIRTH"
 dg_ff7rebirth_paks_mods_dir: "{{ dg_ff7rebirth_game_dir }}/End/Content/Paks/~mods"
 

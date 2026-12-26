@@ -1,0 +1,65 @@
+---
+# New Super Mario Bros. Wii — NSMBWiicompiled (ral1009/NSMBWiicompiled).
+# Static PowerPC-to-C++ recompilation (Aurora/Vulkan + SDL3), official Windows
+# x64 AVX2 release run from the host through GE-Proton (Vulkan backend).
+# Extracts the owned USA SMNE01 rev 1 WBFS headlessly once via `--prepare` into
+# persistent tools/nsmbw-recomp/disc/, isolates saves & Config.toml in
+# persistent tools/nsmbw-recomp/user/ via RECOMPLAUNCHER_DATA, imports any
+# existing Dolphin SMNE01 wiimj2d.sav once, and seeds a maxed 4K 240 Hz Vulkan
+# Config.toml once. See docs/nsmbw-recomp.md.
+
+dg_nsmbw_revert: false
+
+dg_nsmbw_repo: ral1009/NSMBWiicompiled
+dg_nsmbw_version: v0.4.0
+dg_nsmbw_build_hash: ca7d037
+dg_nsmbw_asset_name: "NSMBWCompiled-{{ dg_nsmbw_version }}-{{ dg_nsmbw_build_hash }}.zip"
+dg_nsmbw_asset_url: >-
+  https://github.com/{{ dg_nsmbw_repo }}/releases/download/{{ dg_nsmbw_version }}/{{ dg_nsmbw_asset_name }}
+dg_nsmbw_asset_sha256: 8309eed6f3481279caa74ea5d6e04c498061deba3ae22b1f4f0c42a765b6d49b
+dg_nsmbw_archive: "{{ dg_roms_final_root }}/PC/releases/{{ dg_nsmbw_asset_name }}"
+
+# Owned USA (SMNE01, rev 1) or PAL (SMNP01, rev 1) disc image (.rvz/.iso/.wbfs).
+dg_nsmbw_disc: "{{ dg_rom_heavy_root }}/wii/New Super Mario Bros Wii [SMNE01]/New Super Mario Bros Wii [SMNE01].wbfs"
+dg_nsmbw_title_hex: "534d4e45"
+dg_nsmbw_dolphin_save: "{{ dg_box_home }}/.local/share/dolphin-emu/Wii/title/00010000/{{ dg_nsmbw_title_hex }}/data/wiimj2d.sav"
+
+# Persistent layout under dg_box_home (outside releases/<ver> so upgrades keep
+# extracted disc, saves, controls, Riivolution mods, and texture packs).
+dg_nsmbw_root: "{{ dg_box_home }}/tools/nsmbw-recomp"
+dg_nsmbw_release_dir: "{{ dg_nsmbw_root }}/releases/{{ dg_nsmbw_version }}"
+dg_nsmbw_app_dir: "{{ dg_nsmbw_release_dir }}/NSMBWCompiled"
+dg_nsmbw_current: "{{ dg_nsmbw_root }}/current"
+dg_nsmbw_disc_dir: "{{ dg_nsmbw_root }}/disc"
+dg_nsmbw_user_dir: "{{ dg_nsmbw_root }}/user"
+dg_nsmbw_data_dir: "{{ dg_nsmbw_root }}/nsmbw_data"
+dg_nsmbw_config_file: "{{ dg_nsmbw_user_dir }}/Config.toml"
+dg_nsmbw_compatdata: "{{ dg_box_home }}/compatdata/nsmbw-recomp"
+dg_nsmbw_proton: "{{ ansible_facts.env.HOME }}/.steam/steam/compatibilitytools.d/GE-Proton11-1/proton"
+dg_nsmbw_steam_root: "{{ ansible_facts.env.HOME }}/.steam/steam"
+dg_nsmbw_launcher: "{{ dg_box_home }}/bin/nsmbw-recomp"
+
+dg_nsmbw_bs: '\'
+dg_nsmbw_disc_win: 'Z:{{ dg_nsmbw_disc | replace("/", dg_nsmbw_bs) }}'
+dg_nsmbw_disc_dir_win: 'Z:{{ dg_nsmbw_disc_dir | replace("/", dg_nsmbw_bs) }}'
+dg_nsmbw_user_dir_win: 'Z:{{ dg_nsmbw_user_dir | replace("/", dg_nsmbw_bs) }}'
+
+# Maxed RTX 5090 + 4K 240 Hz DP-1 baseline (seeded once via
+# .dg-nsmbw-settings-v1 so later in-game F10 / Back+Start Options tweaks
+# survive reruns):
+# - 4K native render (resolution_multiplier = 4.09091 -> 528 * 4.09091 = 2160p;
+#   5K/6K presets also selectable live in F10 > Graphics)
+# - Borderless fullscreen, 16:9 widescreen, Wii CRT copy filter disabled
+# - Frame interpolation = 1 ("Match display", 240 FPS on 240 Hz DP-1 while game
+#   logic stays locked at 60 FPS)
+# - Vulkan API (upstream recommended backend under Proton/Wine)
+dg_nsmbw_main_output: DP-1
+dg_nsmbw_display_mode: borderless
+dg_nsmbw_resolution_multiplier: 4.09091
+dg_nsmbw_aspect_ratio: "16:9"
+dg_nsmbw_frame_interpolation_fps: 1
+dg_nsmbw_disable_copy_filter: true
+dg_nsmbw_graphics_api: vulkan
+dg_nsmbw_show_fps: false
+dg_nsmbw_language: en
+dg_nsmbw_button_icons: auto

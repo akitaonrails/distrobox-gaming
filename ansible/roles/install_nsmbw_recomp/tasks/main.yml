@@ -1,0 +1,315 @@
+---
+# New Super Mario Bros. Wii — NSMBWiicompiled (ral1009/NSMBWiicompiled).
+# Runs the official Windows x64 AVX2 Vulkan build from the host via GE-Proton.
+# Extracts the owned USA SMNE01 rev 1 WBFS headlessly once via `--prepare` into
+# persistent disc/, keeps saves & Config.toml in persistent user/ via
+# RECOMPLAUNCHER_DATA, imports any existing Dolphin SMNE01 save once, and seeds
+# a maxed 4K 240 Hz Vulkan Config.toml once.
+
+- name: Revert NSMBWiicompiled when requested
+  when: dg_nsmbw_revert | bool
+  block:
+    - name: Remove NSMBWiicompiled launcher, desktop entry, compatdata, and install tree (registered saves kept)
+      ansible.builtin.include_role:
+        name: revert_guard
+      vars:
+        revert_paths:
+          - "{{ dg_nsmbw_launcher }}"
+          - "{{ dg_nsmbw_root }}"
+          - "{{ dg_nsmbw_compatdata }}"
+          - "{{ dg_desktop_render_dir }}/gaming-nsmbw-recomp.desktop"
+
+    - name: Remove NSMBWiicompiled host desktop entry
+      ansible.builtin.file:
+        path: "{{ dg_host_applications_dir }}/gaming-nsmbw-recomp.desktop"
+        state: absent
+
+    - name: Refresh host launchers after reverting NSMBWiicompiled
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _nsmbw_revert_launchers
+      changed_when: >-
+        'installed ' in _nsmbw_revert_launchers.stdout or
+        'removed stale ' in _nsmbw_revert_launchers.stdout
+
+- name: Install New Super Mario Bros. Wii Recompiled
+  when: not (dg_nsmbw_revert | bool)
+  block:
+    - name: Check for a running NSMBWiicompiled session
+      ansible.builtin.command:
+        argv:
+          - pgrep
+          - -f
+          - "NSMBWCompiled\\.exe"
+      register: _nsmbw_running
+      failed_when: false
+      changed_when: false
+
+    - name: Require NSMBWiicompiled to be closed before install
+      ansible.builtin.assert:
+        that: _nsmbw_running.rc != 0
+        fail_msg: "Close New Super Mario Bros. Wii (NSMBWiicompiled) before running install-nsmbw-recomp.yml."
+
+    - name: Check owned NSMBW disc image and host GE-Proton
+      ansible.builtin.stat:
+        path: "{{ item }}"
+        get_checksum: false
+      loop:
+        - "{{ dg_nsmbw_disc }}"
+        - "{{ dg_nsmbw_proton }}"
+      register: _nsmbw_prereqs
+
+    - name: Require owned NSMBW disc image (SMNE01/SMNP01 rev 1) and GE-Proton
+      ansible.builtin.assert:
+        that:
+          - _nsmbw_prereqs.results[0].stat.isreg | default(false)
+          - _nsmbw_prereqs.results[1].stat.executable | default(false)
+        fail_msg: >-
+          NSMBWiicompiled needs the owned SMNE01/SMNP01 rev 1 disc image at
+          {{ dg_nsmbw_disc }} and GE-Proton at {{ dg_nsmbw_proton }}.
+          See docs/nsmbw-recomp.md.
+
+    - name: Verify SMNE01 or SMNP01 rev 1 header on owned disc image
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import sys
+            p = sys.argv[1]
+            with open(p, "rb") as f:
+                h = f.read(160)
+            if h[:4] == b"RVZ\x01":
+                gid, rev = h[0x58:0x5e], h[0x5f]
+            elif h[:4] == b"WBFS":
+                with open(p, "rb") as f2:
+                    f2.seek(0x200)
+                    dh = f2.read(16)
+                gid, rev = dh[:6], dh[7]
+            else:
+                gid, rev = h[:6], h[7]
+            if gid not in (b"SMNE01", b"SMNP01") or rev != 1:
+                raise SystemExit(f"Unsupported NSMBW disc header in {p}: id={gid!r} rev={rev} (need SMNE01 or SMNP01 rev 1)")
+          - "{{ dg_nsmbw_disc }}"
+      changed_when: false
+
+    - name: Create NSMBWiicompiled directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ dg_roms_final_root }}/PC/releases"
+        - "{{ dg_nsmbw_root }}"
+        - "{{ dg_nsmbw_root }}/releases"
+        - "{{ dg_nsmbw_release_dir }}"
+        - "{{ dg_nsmbw_disc_dir }}"
+        - "{{ dg_nsmbw_user_dir }}"
+        - "{{ dg_nsmbw_data_dir }}"
+        - "{{ dg_nsmbw_data_dir }}/texture_replacements"
+        - "{{ dg_nsmbw_compatdata }}"
+        - "{{ dg_box_home }}/bin"
+
+    - name: Stage the pinned NSMBWiicompiled Windows zip in PC/releases
+      ansible.builtin.get_url:
+        url: "{{ dg_nsmbw_asset_url }}"
+        dest: "{{ dg_nsmbw_archive }}"
+        checksum: "sha256:{{ dg_nsmbw_asset_sha256 }}"
+        mode: "0644"
+
+    # The release ZIP stores entry names with Windows backslashes; normalize on
+    # POSIX using the repo's zip-extract-posix.py helper.
+    - name: Extract NSMBWiicompiled release into versioned directory
+      ansible.builtin.command:
+        argv:
+          - python3
+          - "{{ dg_project_root }}/scripts/zip-extract-posix.py"
+          - "{{ dg_nsmbw_archive }}"
+          - "{{ dg_nsmbw_release_dir }}"
+        creates: "{{ dg_nsmbw_app_dir }}/NSMBWCompiled.exe"
+
+    - name: Link persistent disc/ and nsmbw_data/ directories into active release
+      ansible.builtin.file:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        state: link
+        force: true
+      loop:
+        - { src: "{{ dg_nsmbw_disc_dir }}", dest: "{{ dg_nsmbw_app_dir }}/disc" }
+        - { src: "{{ dg_nsmbw_data_dir }}", dest: "{{ dg_nsmbw_app_dir }}/nsmbw_data" }
+
+    - name: Point current symlink at the active NSMBWiicompiled release
+      ansible.builtin.file:
+        src: "{{ dg_nsmbw_app_dir }}"
+        dest: "{{ dg_nsmbw_current }}"
+        state: link
+        force: true
+
+    - name: Prepare NSMBW disc data headlessly via Proton `--prepare` once
+      ansible.builtin.command:
+        argv:
+          - "{{ dg_nsmbw_proton }}"
+          - run
+          - "{{ dg_nsmbw_app_dir }}/NSMBWCompiled.exe"
+          - --prepare
+          - "--game={{ dg_nsmbw_disc_win }}"
+        chdir: "{{ dg_nsmbw_app_dir }}"
+        creates: "{{ dg_nsmbw_disc_dir }}/sys/boot.bin"
+      environment:
+        STEAM_COMPAT_CLIENT_INSTALL_PATH: "{{ dg_nsmbw_steam_root }}"
+        STEAM_COMPAT_DATA_PATH: "{{ dg_nsmbw_compatdata }}"
+        SteamAppId: "0"
+        SteamGameId: "0"
+        RECOMPLAUNCHER_DATA: "{{ dg_nsmbw_user_dir_win }}"
+        NSMBW_NO_UPDATE_CHECK: "1"
+
+    - name: Find superseded NSMBWiicompiled release directories
+      ansible.builtin.find:
+        paths: "{{ dg_nsmbw_root }}/releases"
+        file_type: directory
+        recurse: false
+      register: _nsmbw_old_releases
+
+    - name: Prune superseded NSMBWiicompiled release directories
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _nsmbw_old_releases.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_nsmbw_release_dir
+
+    - name: Find superseded NSMBWiicompiled archives in PC/releases
+      ansible.builtin.find:
+        paths: "{{ dg_nsmbw_archive | dirname }}"
+        patterns:
+          - "NSMBWCompiled-*.zip"
+        file_type: file
+        recurse: false
+      register: _nsmbw_old_archives
+
+    - name: Prune superseded NSMBWiicompiled archives from PC/releases
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _nsmbw_old_archives.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: item.path != dg_nsmbw_archive
+
+    - name: Check existing Dolphin and NSMBWiicompiled save files for one-time import
+      ansible.builtin.stat:
+        path: "{{ item }}"
+        get_checksum: false
+      loop:
+        - "{{ dg_nsmbw_dolphin_save }}"
+        - "{{ dg_nsmbw_user_dir }}/NAND/title/00010004/{{ dg_nsmbw_title_hex }}/wiimj2d.sav"
+      register: _nsmbw_save_check
+
+    - name: Import existing Dolphin NSMBW save into NSMBWiicompiled once when present
+      when:
+        - _nsmbw_save_check.results[0].stat.isreg | default(false)
+        - not (_nsmbw_save_check.results[1].stat.exists | default(false))
+      block:
+        - name: Ensure NSMBWiicompiled NAND title save directory exists
+          ansible.builtin.file:
+            path: "{{ dg_nsmbw_user_dir }}/NAND/title/00010004/{{ dg_nsmbw_title_hex }}"
+            state: directory
+            mode: "0755"
+
+        - name: Copy Dolphin wiimj2d.sav into NSMBWiicompiled NAND
+          ansible.builtin.copy:
+            src: "{{ dg_nsmbw_dolphin_save }}"
+            dest: "{{ dg_nsmbw_user_dir }}/NAND/title/00010004/{{ dg_nsmbw_title_hex }}/wiimj2d.sav"
+            remote_src: true
+            mode: "0644"
+
+    - name: Seed maxed 4K 240 Hz Vulkan Config.toml once and keep dvd_root synced
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            {% raw %}
+            import pathlib, re, sys
+
+            cfg_path = pathlib.Path(sys.argv[1])
+            seed_mark = pathlib.Path(sys.argv[2])
+            dvd_root = sys.argv[3]
+            defaults_toml = sys.argv[4]
+
+            def toml_escape(val):
+                return val.replace("\\", "\\\\").replace('"', '\\"')
+
+            dvd_line = f'dvd_root = "{toml_escape(dvd_root)}"'
+
+            if not seed_mark.exists():
+                cfg_path.parent.mkdir(parents=True, exist_ok=True)
+                cfg_path.write_text(defaults_toml.rstrip("\n") + "\n\n[paths]\n" + dvd_line + "\n", encoding="utf-8")
+                seed_mark.write_text("1\n", encoding="utf-8")
+                print("nsmbw-config-updated")
+                raise SystemExit(0)
+
+            if not cfg_path.is_file():
+                cfg_path.parent.mkdir(parents=True, exist_ok=True)
+                cfg_path.write_text(defaults_toml.rstrip("\n") + "\n\n[paths]\n" + dvd_line + "\n", encoding="utf-8")
+                print("nsmbw-config-updated")
+                raise SystemExit(0)
+
+            text = cfg_path.read_text(encoding="utf-8")
+            if re.search(r'(?m)^dvd_root\s*=', text):
+                new_text = re.sub(r'(?m)^dvd_root\s*=.*$', lambda _: dvd_line, text, count=1)
+            elif re.search(r'(?m)^\[paths\]\s*$', text):
+                new_text = re.sub(r'(?m)^(\[paths\]\s*)$', lambda m: m.group(1) + "\n" + dvd_line, text, count=1)
+            else:
+                new_text = text.rstrip("\n") + "\n\n[paths]\n" + dvd_line + "\n"
+            if new_text != text:
+                cfg_path.write_text(new_text, encoding="utf-8")
+                print("nsmbw-config-updated")
+            {% endraw %}
+          - "{{ dg_nsmbw_config_file }}"
+          - "{{ dg_nsmbw_root }}/.dg-nsmbw-settings-v1"
+          - "{{ dg_nsmbw_disc_dir_win }}"
+          - |
+            [video]
+            display_mode = "{{ dg_nsmbw_display_mode }}"
+            resolution_multiplier = {{ dg_nsmbw_resolution_multiplier }}
+            aspect_ratio = "{{ dg_nsmbw_aspect_ratio }}"
+            frame_interpolation_fps = {{ dg_nsmbw_frame_interpolation_fps | int }}
+            disable_copy_filter = {{ 'true' if (dg_nsmbw_disable_copy_filter | bool) else 'false' }}
+            graphics_api = "{{ dg_nsmbw_graphics_api }}"
+            show_fps = {{ 'true' if (dg_nsmbw_show_fps | bool) else 'false' }}
+
+            [game]
+            language = "{{ dg_nsmbw_language }}"
+
+            [input]
+            button_icons = "{{ dg_nsmbw_button_icons }}"
+      register: _nsmbw_cfg
+      changed_when: "'nsmbw-config-updated' in _nsmbw_cfg.stdout"
+
+    - name: Install NSMBWiicompiled launcher script
+      ansible.builtin.template:
+        src: nsmbw-recomp.sh.j2
+        dest: "{{ dg_nsmbw_launcher }}"
+        mode: "0755"
+
+    - name: Render NSMBWiicompiled desktop entry
+      ansible.builtin.template:
+        src: nsmbw-recomp.desktop.j2
+        dest: "{{ dg_desktop_render_dir }}/gaming-nsmbw-recomp.desktop"
+        mode: "0644"
+
+    - name: Publish NSMBWiicompiled host desktop entry
+      ansible.builtin.command:
+        cmd: "{{ dg_project_root }}/scripts/install-host-launchers.sh"
+      environment:
+        DG_DESKTOP_RENDER_DIR: "{{ dg_desktop_render_dir }}"
+        DG_HOST_APPLICATIONS_DIR: "{{ dg_host_applications_dir }}"
+      register: _nsmbw_host_launchers
+      changed_when: >-
+        'installed ' in _nsmbw_host_launchers.stdout or
+        'removed stale ' in _nsmbw_host_launchers.stdout
